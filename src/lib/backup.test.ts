@@ -1,0 +1,63 @@
+import { describe, it, expect } from "vitest";
+import { parseBackup } from "@/lib/backup";
+
+describe("parseBackup", () => {
+  it("rejeita texto que não é JSON", () => {
+    expect(parseBackup("não é json")).toBeNull();
+  });
+  it("rejeita JSON sem transacoes em array", () => {
+    expect(parseBackup('{"contas": []}')).toBeNull();
+    expect(parseBackup('{"transacoes": {}}')).toBeNull();
+    expect(parseBackup("null")).toBeNull();
+  });
+  it("completa um backup mínimo com listas vazias e config padrão", () => {
+    const d = parseBackup('{"transacoes": []}');
+    expect(d).not.toBeNull();
+    expect(d!.categorias).toEqual([]);
+    expect(d!.contas).toEqual([]);
+    expect(d!.cartoes).toEqual([]);
+    expect(d!.metas).toEqual([]);
+    expect(d!.ativosFii).toEqual([]);
+    expect(d!.comprasMercado).toEqual([]);
+    expect(d!.catalogoMercado).toEqual([]);
+    expect(d!.config.moeda).toBe("BRL");
+    expect(d!.config.multiplicadores.reservaEmergencia).toBe(6);
+  });
+  it("descarta operacoesFii e dividendosFii", () => {
+    const d = parseBackup('{"transacoes": [], "operacoesFii": [], "dividendosFii": []}');
+    expect(d).not.toBeNull();
+    expect("operacoesFii" in d!).toBe(false);
+    expect("dividendosFii" in d!).toBe(false);
+  });
+  it("completa multiplicadores ausentes e preserva o resto da config", () => {
+    const d = parseBackup('{"transacoes": [], "config": {"salario": 4000, "tema": "escuro", "moeda": "BRL"}}');
+    expect(d!.config.salario).toBe(4000);
+    expect(d!.config.tema).toBe("escuro");
+    expect(d!.config.multiplicadores.lazer).toBe(0.3);
+  });
+  it("preserva os dados existentes", () => {
+    const d = parseBackup('{"transacoes": [{"id": "a"}], "contas": [{"id": "c"}]}');
+    expect(d!.transacoes).toHaveLength(1);
+    expect(d!.contas).toHaveLength(1);
+  });
+  it("descarta itens que não são objetos nas listas", () => {
+    const d = parseBackup('{"transacoes": [null, {"id": "a"}, 3], "contas": [null, {"id": "c"}], "categorias": ["x"]}');
+    expect(d!.transacoes).toEqual([{ id: "a" }]);
+    expect(d!.contas).toEqual([{ id: "c" }]);
+    expect(d!.categorias).toEqual([]);
+  });
+  it("compra de mercado sem itens ganha lista vazia", () => {
+    const d = parseBackup('{"transacoes": [], "comprasMercado": [{"id": "x"}]}');
+    expect(d!.comprasMercado[0].itens).toEqual([]);
+  });
+  it("multiplicador nulo ou não numérico volta ao padrão", () => {
+    const d = parseBackup('{"transacoes": [], "config": {"multiplicadores": {"lazer": null, "contaFixa": "abc", "guardarPorMes": 0.2}}}');
+    expect(d!.config.multiplicadores.lazer).toBe(0.3);
+    expect(d!.config.multiplicadores.contaFixa).toBe(0.6);
+    expect(d!.config.multiplicadores.guardarPorMes).toBe(0.2);
+  });
+  it("meta com receitasBase nulo ganha lista vazia", () => {
+    const d = parseBackup('{"transacoes": [], "metas": [{"id": "m", "receitasBase": null}]}');
+    expect(d!.metas[0].receitasBase).toEqual([]);
+  });
+});

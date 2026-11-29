@@ -83,7 +83,7 @@ interface FinanceState {
 
 async function salvar(state: DadosApp) {
   const ok = await storage.salvarDados(state);
-  if (!ok) throw new Error("Falha ao salvar dados no servidor");
+  if (!ok) throw new Error("Falha ao salvar dados no aparelho");
 }
 
 let inicializacaoEmAndamento = false;
@@ -116,80 +116,83 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
   inicializar: async () => {
     if (inicializacaoEmAndamento) return;
     inicializacaoEmAndamento = true;
+    try {
 
-    let dados = await storage.carregarDados();
-    let houveMudanca = false;
+      let dados = await storage.carregarDados();
+      let houveMudanca = false;
 
-    const categoriasVistas = new Set<string>();
-    const categoriasSemDuplicatas = dados.categorias.filter((c) => {
-      if (categoriasVistas.has(c.id)) return false;
-      categoriasVistas.add(c.id);
-      return true;
-    });
-    if (categoriasSemDuplicatas.length !== dados.categorias.length) {
-      dados.categorias = categoriasSemDuplicatas;
-      houveMudanca = true;
-    }
-
-    const categoriasDefault = obterCategoriasDefault();
-    const categoriasExistentes = new Set(dados.categorias.map(c => c.id));
-    const novasCategorias = categoriasDefault.filter(c => !categoriasExistentes.has(c.id));
-    
-    if (novasCategorias.length > 0) {
-      dados.categorias = [...dados.categorias, ...novasCategorias];
-      houveMudanca = true;
-    }
-
-    const configDefault = obterConfigDefault();
-    if (!dados.config.criadoEm) {
-      dados.config = {
-        salario: dados.config.salario || configDefault.salario,
-        tema: dados.config.tema || configDefault.tema,
-        moeda: dados.config.moeda || configDefault.moeda,
-        multiplicadores: dados.config.multiplicadores || configDefault.multiplicadores,
-        criadoEm: dados.config.criadoEm || new Date().toISOString(),
-      };
-      houveMudanca = true;
-    }
-
-    if (dados.metas.length === 0) {
-      dados.metas = obterMetasDefault();
-      houveMudanca = true;
-    }
-
-    let itemMercadoMudou = false;
-    const comprasMercadoNormalizadas = dados.comprasMercado.map((compra) => {
-      let itensMudaram = false;
-      const itens = compra.itens.map((item) => {
-        if (item.unidade) return item;
-        itensMudaram = true;
-        return { ...item, unidade: "un" as const };
+      const categoriasVistas = new Set<string>();
+      const categoriasSemDuplicatas = dados.categorias.filter((c) => {
+        if (categoriasVistas.has(c.id)) return false;
+        categoriasVistas.add(c.id);
+        return true;
       });
-      if (!itensMudaram) return compra;
-      itemMercadoMudou = true;
-      return { ...compra, itens };
-    });
-    if (itemMercadoMudou) {
-      dados.comprasMercado = comprasMercadoNormalizadas;
-      houveMudanca = true;
-    }
+      if (categoriasSemDuplicatas.length !== dados.categorias.length) {
+        dados.categorias = categoriasSemDuplicatas;
+        houveMudanca = true;
+      }
 
-    if (dados.catalogoMercado.length === 0 && dados.comprasMercado.length > 0) {
-      const comprasOrdenadas = [...dados.comprasMercado].sort((a, b) =>
-        a.criadoEm.localeCompare(b.criadoEm)
-      );
-      dados.catalogoMercado = comprasOrdenadas.reduce(
-        (catalogo, compra) => atualizarCatalogoMercado(catalogo, compra),
-        [] as CatalogoItemMercado[]
-      );
-      houveMudanca = true;
-    }
+      const categoriasDefault = obterCategoriasDefault();
+      const categoriasExistentes = new Set(dados.categorias.map(c => c.id));
+      const novasCategorias = categoriasDefault.filter(c => !categoriasExistentes.has(c.id));
+      
+      if (novasCategorias.length > 0) {
+        dados.categorias = [...dados.categorias, ...novasCategorias];
+        houveMudanca = true;
+      }
 
-    if (houveMudanca) {
-      await salvar(dados);
+      const configDefault = obterConfigDefault();
+      if (!dados.config.criadoEm) {
+        dados.config = {
+          salario: dados.config.salario || configDefault.salario,
+          tema: dados.config.tema || configDefault.tema,
+          moeda: dados.config.moeda || configDefault.moeda,
+          multiplicadores: dados.config.multiplicadores || configDefault.multiplicadores,
+          criadoEm: dados.config.criadoEm || new Date().toISOString(),
+        };
+        houveMudanca = true;
+      }
+
+      if (dados.metas.length === 0) {
+        dados.metas = obterMetasDefault();
+        houveMudanca = true;
+      }
+
+      let itemMercadoMudou = false;
+      const comprasMercadoNormalizadas = dados.comprasMercado.map((compra) => {
+        let itensMudaram = false;
+        const itens = compra.itens.map((item) => {
+          if (item.unidade) return item;
+          itensMudaram = true;
+          return { ...item, unidade: "un" as const };
+        });
+        if (!itensMudaram) return compra;
+        itemMercadoMudou = true;
+        return { ...compra, itens };
+      });
+      if (itemMercadoMudou) {
+        dados.comprasMercado = comprasMercadoNormalizadas;
+        houveMudanca = true;
+      }
+
+      if (dados.catalogoMercado.length === 0 && dados.comprasMercado.length > 0) {
+        const comprasOrdenadas = [...dados.comprasMercado].sort((a, b) =>
+          a.criadoEm.localeCompare(b.criadoEm)
+        );
+        dados.catalogoMercado = comprasOrdenadas.reduce(
+          (catalogo, compra) => atualizarCatalogoMercado(catalogo, compra),
+          [] as CatalogoItemMercado[]
+        );
+        houveMudanca = true;
+      }
+
+      if (houveMudanca) {
+        await salvar(dados);
+      }
+      set({ dados });
+    } finally {
+      inicializacaoEmAndamento = false;
     }
-    set({ dados });
-    inicializacaoEmAndamento = false;
   },
 
   adicionarTransacao: async (dados) => {
