@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="claro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinTrack — proposta de visual</title>
+<style>
+  :root {
+    --fundo: #f5f5f9;
+    --superficie: #ffffff;
+    --superficie-2: #ecebf3;
+    --borda: #e2e1ec;
+    --texto: #1a1a26;
+    --texto-2: #67667a;
+    --marca: #4338ca;
+    --marca-sobre: #ffffff;
+    --marca-suave: #e3e1f8;
+    --receita: #1b8a57;
+    --despesa: #c4452f;
+    --alerta: #b27414;
+    --sombra: 0 1px 2px rgba(26, 26, 38, .06), 0 8px 24px rgba(26, 26, 38, .06);
+  }
+  :root[data-tema="escuro"] {
+    --fundo: #0e0e14;
+    --superficie: #16161e;
+    --superficie-2: #1e1e28;
+    --borda: #292935;
+    --texto: #eeeef5;
+    --texto-2: #9696a8;
+    --marca: #a5a0ff;
+    --marca-sobre: #17154a;
+    --marca-suave: #25224d;
+    --receita: #4cc58a;
+    --despesa: #ef7b66;
+    --alerta: #e0a94a;
+    --sombra: none;
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--fundo);
+    color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+    padding: 24px 16px 64px;
+  }
+  .num { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+
+  .pagina { max-width: 1180px; margin: 0 auto; }
+  .topo { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; margin-bottom: 28px; }
+  .topo h1 { font-size: 1.6rem; letter-spacing: -.02em; }
+  .topo p { color: var(--texto-2); max-width: 56ch; margin-top: 6px; }
+  .alternar { display: inline-flex; background: var(--superficie-2); border-radius: 999px; padding: 4px; }
+  .alternar button {
+    border: 0; background: transparent; color: var(--texto-2); font: inherit; font-size: .9rem;
+    padding: 8px 16px; border-radius: 999px; cursor: pointer;
+  }
+  .alternar button[aria-pressed="true"] { background: var(--superficie); color: var(--texto); box-shadow: var(--sombra); font-weight: 600; }
+
+  .telas { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center; }
+  figure { width: 340px; }
+  figcaption { text-align: center; margin-top: 12px; color: var(--texto-2); font-size: .85rem; }
+
+  .celular {
+    position: relative; width: 340px; height: 700px; overflow: hidden;
+    background: var(--fundo); border: 1px solid var(--borda); border-radius: 36px; box-shadow: var(--sombra);
+  }
+  .rolagem { height: 100%; overflow-y: auto; padding: 18px 16px 112px; scrollbar-width: none; }
+  .rolagem::-webkit-scrollbar { display: none; }
+  .status { display: flex; justify-content: space-between; font-size: .75rem; color: var(--texto-2); padding: 0 6px 10px; }
+
+  .ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .ico.p { width: 16px; height: 16px; }
+
+  .mes { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .mes button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--borda); background: var(--superficie); color: var(--texto); display: grid; place-items: center; }
+  .mes strong { font-size: 1.05rem; }
+  .mes small { display: block; text-align: center; color: var(--texto-2); font-size: .72rem; }
+
+  .heroi { background: var(--marca); color: var(--marca-sobre); border-radius: 24px; padding: 20px; margin-bottom: 14px; }
+  .heroi .rotulo { font-size: .8rem; opacity: .8; }
+  .heroi .valor { font-size: 2.1rem; font-weight: 700; margin: 2px 0 8px; }
+  .variacao { display: inline-flex; gap: 6px; align-items: center; background: rgba(255,255,255,.16); padding: 4px 10px; border-radius: 999px; font-size: .75rem; }
+  :root[data-tema="escuro"] .variacao { background: rgba(23,21,74,.16); }
+  .heroi .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .heroi .duo > div { background: rgba(255,255,255,.12); border-radius: 16px; padding: 12px; }
+  :root[data-tema="escuro"] .heroi .duo > div { background: rgba(23,21,74,.12); }
+  .heroi .duo span { display: flex; gap: 6px; align-items: center; font-size: .72rem; opacity: .85; }
+  .heroi .duo b { display: block; font-size: 1rem; margin-top: 4px; }
+
+  .cartao { background: var(--superficie); border: 1px solid var(--borda); border-radius: 20px; padding: 16px; margin-bottom: 14px; }
+  .cartao h3 { font-size: .85rem; color: var(--texto-2); font-weight: 600; margin-bottom: 12px; display: flex; justify-content: space-between; }
+  .cartao h3 a { color: var(--marca); font-weight: 600; }
+
+  .barra { display: flex; height: 10px; border-radius: 999px; overflow: hidden; gap: 2px; margin-bottom: 14px; }
+  .linha { display: flex; align-items: center; gap: 12px; padding: 9px 0; }
+  .linha + .linha { border-top: 1px solid var(--borda); }
+  .linha .meio { flex: 1; min-width: 0; }
+  .linha .meio b { display: block; font-size: .92rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .linha .meio small { color: var(--texto-2); font-size: .75rem; }
+  .linha .dir { text-align: right; font-size: .92rem; font-weight: 600; }
+  .linha .dir small { display: block; color: var(--texto-2); font-weight: 400; font-size: .72rem; }
+  .bolinha { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; flex: none; }
+
+  .rec { color: var(--receita); }
+  .des { color: var(--despesa); }
+  .etiqueta { display: inline-block; font-size: .68rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--alerta) 16%, transparent); color: var(--alerta); }
+
+  .tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .mini { background: var(--superficie); border: 1px solid var(--borda); border-radius: 16px; padding: 12px; }
+  .mini small { color: var(--texto-2); font-size: .7rem; display: block; }
+  .mini b { font-size: .95rem; }
+
+  .abas {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 84px; padding: 10px 14px 18px;
+    background: color-mix(in srgb, var(--superficie) 94%, transparent); border-top: 1px solid var(--borda);
+    display: grid; grid-template-columns: 1fr 1fr 64px 1fr 1fr; align-items: center; backdrop-filter: blur(8px);
+  }
+  .aba { display: grid; justify-items: center; gap: 3px; font-size: .68rem; color: var(--texto-2); }
+  .aba.ativa { color: var(--marca); font-weight: 700; }
+  .aba.ativa .pilula { background: var(--marca-suave); }
+  .pilula { width: 52px; height: 28px; border-radius: 999px; display: grid; place-items: center; }
+  .fab { width: 56px; height: 56px; border-radius: 20px; background: var(--marca); color: var(--marca-sobre); display: grid; place-items: center; justify-self: center; margin-top: -26px; box-shadow: 0 6px 18px rgba(67, 56, 202, .35); }
+  .fab .ico { width: 26px; height: 26px; stroke-width: 2.4; }
+
+  .titulo-tela { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; margin-bottom: 12px; }
+  .busca { display: flex; align-items: center; gap: 10px; background: var(--superficie); border: 1px solid var(--borda); border-radius: 16px; padding: 11px 14px; color: var(--texto-2); font-size: .9rem; margin-bottom: 12px; }
+  .filtros { display: flex; gap: 8px; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
+  .filtro { white-space: nowrap; font-size: .82rem; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--borda); background: var(--superficie); color: var(--texto); }
+  .filtro.ativo { background: var(--marca); border-color: var(--marca); color: var(--marca-sobre); font-weight: 600; }
+  .dia { display: flex; justify-content: space-between; font-size: .75rem; color: var(--texto-2); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin: 16px 4px 4px; }
+
+  .valor-grande { text-align: center; padding: 14px 0 18px; }
+  .valor-grande small { color: var(--texto-2); font-size: .8rem; }
+  .valor-grande .num { font-size: 2.6rem; font-weight: 700; color: var(--despesa); }
+  .segmento { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--superficie-2); border-radius: 16px; padding: 4px; margin-bottom: 14px; }
+  .segmento span { text-align: center; padding: 9px 4px; font-size: .85rem; color: var(--texto-2); border-radius: 12px; }
+  .segmento .sel { background: var(--superficie); color: var(--despesa); font-weight: 700; box-shadow: var(--sombra); }
+  .rotulo-campo { font-size: .72rem; color: var(--texto-2); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin: 14px 2px 8px; }
+  .categorias { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .cat { display: grid; justify-items: center; gap: 6px; padding: 10px 2px; border-radius: 16px; border: 1.5px solid transparent; background: var(--superficie); font-size: .7rem; }
+  .cat.sel { border-color: var(--marca); background: var(--marca-suave); font-weight: 700; }
+  .campo { display: flex; align-items: center; justify-content: space-between; background: var(--superficie); border: 1px solid var(--borda); border-radius: 16px; padding: 13px 14px; margin-bottom: 8px; font-size: .92rem; }
+  .campo span { color: var(--texto-2); }
+  .campo.chave b { color: var(--texto); }
+  .liga { width: 44px; height: 26px; border-radius: 999px; background: var(--marca); position: relative; }
+  .liga::after { content: ""; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--marca-sobre); }
+  .salvar { position: absolute; left: 16px; right: 16px; bottom: 18px; background: var(--marca); color: var(--marca-sobre); text-align: center; font-weight: 700; padding: 16px; border-radius: 18px; }
+
+  .decisoes { margin-top: 48px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .decisoes section { background: var(--superficie); border: 1px solid var(--borda); border-radius: 20px; padding: 20px; }
+  .decisoes h2 { font-size: 1rem; margin-bottom: 10px; }
+  .decisoes ul { padding-left: 18px; color: var(--texto-2); font-size: .9rem; display: grid; gap: 6px; }
+  .decisoes li b { color: var(--texto); }
+  .paleta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .paleta i { display: block; height: 36px; border-radius: 10px; border: 1px solid var(--borda); }
+  .paleta span { display: block; font-size: .68rem; color: var(--texto-2); margin-top: 4px; text-align: center; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></symbol>
+    <symbol id="i-lista" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-conta" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/></symbol>
+    <symbol id="i-mais" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-esq" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="i-dir" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+    <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></symbol>
+    <symbol id="i-sobe" viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></symbol>
+    <symbol id="i-desce" viewBox="0 0 24 24"><path d="M17 7L7 17M16 17H7V8"/></symbol>
+    <symbol id="i-rep" viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-comida" viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><path d="M6 1v3M10 1v3M14 1v3"/></symbol>
+    <symbol id="i-carro" viewBox="0 0 24 24"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></symbol>
+    <symbol id="i-lazer" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 8l6 4-6 4z"/></symbol>
+    <symbol id="i-saude" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></symbol>
+    <symbol id="i-salario" viewBox="0 0 24 24"><path d="M12 1v22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></symbol>
+    <symbol id="i-invest" viewBox="0 0 24 24"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></symbol>
+  </defs>
+</svg>
+
+<div class="pagina">
+  <header class="topo">
+    <div>
+      <h1>FinTrack — proposta de visual</h1>
+      <p>Mockup das 3 telas mais usadas. Os valores são fictícios. A troca claro/escuro funciona e é a mesma de Configurações.</p>
+    </div>
+    <div class="alternar" role="group" aria-label="Tema">
+      <button type="button" data-tema="claro" aria-pressed="true">Claro</button>
+      <button type="button" data-tema="escuro" aria-pressed="false">Escuro</button>
+    </div>
+  </header>
+
+  <div class="telas">
+
+    <figure>
+      <div class="celular">
+        <div class="rolagem">
+          <div class="status"><span>09:41</span><span>FinTrack</span></div>
+
+          <div class="mes">
+            <button type="button" aria-label="Mês anterior"><svg class="ico p"><use href="#i-esq"/></svg></button>
+            <div><strong>Novembro 2026</strong></div>
+            <button type="button" aria-label="Próximo mês"><svg class="ico p"><use href="#i-dir"/></svg></button>
+          </div>
+
+          <div class="heroi">
+            <div class="rotulo">Saldo em conta corrente</div>
+            <div class="valor num">R$ 4.820,35</div>
+            <span class="variacao"><svg class="ico p"><use href="#i-sobe"/></svg>8,2% vs outubro</span>
+            <div class="duo">
+              <div><span><svg class="ico p"><use href="#i-desce"/></svg>Receitas</span><b class="num">R$ 6.200,00</b></div>
+              <div><span><svg class="ico p"><use href="#i-sobe"/></svg>Despesas</span><b class="num">R$ 3.842,10</b></div>
+            </div>
+          </div>
+
+          <div class="tres">
+            <div class="mini"><small>Média/dia</small><b class="num">R$ 128</b></div>
+            <div class="mini"><small>Maior</small><b class="num">R$ 1.450</b></div>
+            <div class="mini"><small>Economia</small><b class="num rec">38%</b></div>
+          </div>
+
+          <div class="cartao">
+            <h3>Para onde foi o dinheiro <a>Ver tudo</a></h3>
+            <div class="barra">
+              <i style="flex:42;background:#f97316"></i><i style="flex:27;background:#8b5cf6"></i><i style="flex:16;background:#3b82f6"></i><i style="flex:15;background:#ec4899"></i>
+            </div>
+            <div class="linha">
+              <div class="bolinha" style="background:#f9731622;color:#f97316"><svg class="ico"><use href="#i-comida"/></svg></div>
+              <div class="meio"><b>Alimentação</b><small>42% das despesas</small></div>
+              <div class="dir num">R$ 1.613,70</div>
+            </div>
+            <div class="linha">
+              <div class="bolinha" style="background:#8b5cf622;color:#8b5cf6"><svg class="ico"><use href="#i-home"/></svg></div>
+              <div class="meio"><b>Moradia</b><small>27% das despesas</small></div>
+              <div class="dir num">R$ 1.037,40</div>
+            </div>
+            <div class="linha">
+              <div class="bolinha" style="background:#3b82f622;color:#3b82f6"><svg class="ico"><use href="#i-carro"/></svg></div>
+              <div class="meio"><b>Transporte</b><small>16% das despesas</small></div>
+              <div class="dir num">R$ 614,74</div>
+            </div>
+          </div>
+
+          <div class="cartao">
+            <h3>Próximas <a>Ver todas</a></h3>
+            <div class="linha">
+              <div class="bolinha" style="background:#8b5cf622;color:#8b5cf6"><svg class="ico"><use href="#i-home"/></svg></div>
+              <div class="meio"><b>Aluguel</b><small>vence em 2 dias</small></div>
+              <div class="dir num des">− R$ 1.037,40</div>
+            </div>
+            <div class="linha">
+              <div class="bolinha" style="background:#ec489922;color:#ec4899"><svg class="ico"><use href="#i-lazer"/></svg></div>
+              <div class="meio"><b>Streaming</b><small>vence em 5 dias</small></div>
+              <div class="dir num des">− R$ 39,90</div>
+            </div>
+          </div>
+        </div>
+
+        <nav class="abas" aria-label="Abas">
+          <div class="aba ativa"><div class="pilula"><svg class="ico"><use href="#i-home"/></svg></div>Início</div>
+          <div class="aba"><div class="pilula"><svg class="ico"><use href="#i-lista"/></svg></div>Extrato</div>
+          <div class="fab"><svg class="ico"><use href="#i-plus"/></svg></div>
+          <div class="aba"><div class="pilula"><svg class="ico"><use href="#i-conta"/></svg></div>Contas</div>
+          <div class="aba"><div class="pilula"><svg class="ico"><use href="#i-mais"/></svg></div>Mais</div>
+        </nav>
+      </div>
+      <figcaption>Início</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular">
+        <div class="rolagem">
+          <div class="status"><span>09:41</span><span>FinTrack</span></div>
+          <div class="titulo-tela">Extrato</div>
+          <div class="busca"><svg class="ico p"><use href="#i-busca"/></svg>Buscar por descrição</div>
+          <div class="filtros">
+            <span class="filtro ativo">Todas</span><span class="filtro">Receitas</span><span class="filtro">Despesas</span><span class="filtro">Pendentes</span>
+          </div>
+
+          <div class="dia"><span>Hoje · 30 nov</span><span class="num">− R$ 86,40</span></div>
+          <div class="cartao" style="padding:4px 14px">
+            <div class="linha">
+              <div class="bolinha" style="background:#f9731622;color:#f97316"><svg class="ico"><use href="#i-comida"/></svg></div>
+              <div class="meio"><b>Mercado do bairro</b><small>Alimentação · Nubank</small></div>
+              <div class="dir num des">− R$ 64,90</div>
+            </div>
+            <div class="linha">
+              <div class="bolinha" style="background:#3b82f622;color:#3b82f6"><svg class="ico"><use href="#i-carro"/></svg></div>
+              <div class="meio"><b>Aplicativo de corrida</b><small>Transporte · Nubank</small></div>
+              <div class="dir num des">− R$ 21,50</div>
+            </div>
+          </div>
+
+          <div class="dia"><span>Ontem · 29 nov</span><span class="num">+ R$ 6.200,00</span></div>
+          <div class="cartao" style="padding:4px 14px">
+            <div class="linha">
+              <div class="bolinha" style="background:#16a34a22;color:#16a34a"><svg class="ico"><use href="#i-salario"/></svg></div>
+              <div class="meio"><b>Salário</b><small>Salário · Conta corrente</small></div>
+              <div class="dir num rec">+ R$ 6.200,00</div>
+            </div>
+          </div>
+
+          <div class="dia"><span>Sex · 28 nov</span><span class="num">− R$ 39,90</span></div>
+          <div class="cartao" style="padding:4px 14px">
+            <div class="linha">
+              <div class="bolinha" style="background:#ec489922;color:#ec4899"><svg class="ico"><use href="#i-lazer"/></svg></div>
+              <div class="meio"><b>Streaming</b><small>Lazer · Nubank · <svg class="ico p" style="width:11px;height:11px;vertical-align:-1px"><use href="#i-rep"/></svg> mensal</small></div>
+              <div class="dir num des">− R$ 39,90<small><span class="etiqueta">Pendente</span></small></div>
+            </div>
+          </div>
+
+          <div class="dia"><span>Qui · 27 nov</span><span class="num">− R$ 280,00</span></div>
+          <div class="cartao" style="padding:4px 14px">
+            <div class="linha">
+              <div class="bolinha" style="background:#10b98122;color:#10b981"><svg class="ico"><use href="#i-saude"/></svg></div>
+              <div class="meio"><b>Consulta</b><small>Saúde · Conta corrente · 2/3</small></div>
+              <div class="dir num des">− R$ 280,00</div>
+            </div>
+          </div>
+        </div>
+
+        <nav class="abas" aria-label="Abas">
+          <div class="aba"><div class="pilula"><svg class="ico"><use href="#i-home"/></svg></div>Início</div>
+          <div class="aba ativa"><div class="pilula"><svg class="ico"><use href="#i-lista"/></svg></div>Extrato</div>
+          <div class="fab"><svg class="ico"><use href="#i-plus"/></svg></div>
+          <div class="aba"><div class="pilula"><svg class="ico"><use href="#i-conta"/></svg></div>Contas</div>
+          <div class="aba"><div class="pilula"><svg class="ico"><use href="#i-mais"/></svg></div>Mais</div>
+        </nav>
+      </div>
+      <figcaption>Extrato, agrupado por dia</figcaption>
+    </figure>
+
+    <figure>
+      <div class="celular">
+        <div class="rolagem" style="padding-bottom:100px">
+          <div class="status"><span>09:41</span><span>FinTrack</span></div>
+          <div class="mes" style="margin-bottom:4px">
+            <button type="button" aria-label="Voltar"><svg class="ico p"><use href="#i-esq"/></svg></button>
+            <strong>Nova transação</strong>
+            <span style="width:36px"></span>
+          </div>
+
+          <div class="valor-grande"><small>Valor</small><div class="num">R$ 64,90</div></div>
+          <div class="segmento"><span class="sel">Despesa</span><span>Receita</span><span>Transferência</span></div>
+
+          <div class="campo"><span>Descrição</span><b>Mercado do bairro</b></div>
+
+          <div class="rotulo-campo">Categoria</div>
+          <div class="categorias">
+            <div class="cat sel"><div class="bolinha" style="background:#f9731622;color:#f97316;width:36px;height:36px"><svg class="ico"><use href="#i-comida"/></svg></div>Alimentação</div>
+            <div class="cat"><div class="bolinha" style="background:#3b82f622;color:#3b82f6;width:36px;height:36px"><svg class="ico"><use href="#i-carro"/></svg></div>Transporte</div>
+            <div class="cat"><div class="bolinha" style="background:#8b5cf622;color:#8b5cf6;width:36px;height:36px"><svg class="ico"><use href="#i-home"/></svg></div>Moradia</div>
+            <div class="cat"><div class="bolinha" style="background:#ec489922;color:#ec4899;width:36px;height:36px"><svg class="ico"><use href="#i-lazer"/></svg></div>Lazer</div>
+          </div>
+
+          <div class="rotulo-campo">Detalhes</div>
+          <div class="campo"><span>Conta</span><b>Nubank</b></div>
+          <div class="campo"><span>Data</span><b>Hoje, 30 nov</b></div>
+          <div class="campo"><span>Recorrência</span><b>Única</b></div>
+          <div class="campo chave"><b>Já foi paga</b><i class="liga"></i></div>
+        </div>
+        <div class="salvar">Salvar despesa</div>
+      </div>
+      <figcaption>Nova transação</figcaption>
+    </figure>
+
+  </div>
+
+  <div class="decisoes">
+    <section>
+      <h2>O que muda em relação ao atual</h2>
+      <ul>
+        <li><b>Cor de marca:</b> do azul genérico para um índigo profundo, que dá identidade sem competir com o verde de receita e o terracota de despesa.</li>
+        <li><b>Saldo como protagonista:</b> um cartão de destaque no topo, com receitas e despesas dentro dele, no lugar de 5 cartões iguais.</li>
+        <li><b>Ícone por categoria:</b> acaba a letra "R"/"D" na bolinha; entram ícone e cor da própria categoria.</li>
+        <li><b>Extrato por dia:</b> cada dia tem o total no cabeçalho. O saldo acumulado sai de cada linha para a leitura ficar leve.</li>
+        <li><b>Lançar é o gesto principal:</b> botão "+" fixo no centro da barra, em vez de ficar escondido dentro de Transações.</li>
+        <li><b>Nova transação:</b> o valor vira o elemento grande da tela, e a categoria vira grade de ícones.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Base visual</h2>
+      <ul>
+        <li><b>Fundo:</b> off-white levemente arroxeado no claro e azul quase preto no escuro, em vez de cinza puro.</li>
+        <li><b>Receita e despesa:</b> verde e terracota, com contraste ajustado em cada tema.</li>
+        <li><b>Números:</b> sempre tabulares, para as colunas de valores alinharem.</li>
+        <li><b>Formas:</b> cantos de 16 a 24 px, bordas finas e sombra só no tema claro.</li>
+      </ul>
+      <div class="paleta">
+        <div><i style="background:var(--fundo)"></i><span>fundo</span></div>
+        <div><i style="background:var(--marca)"></i><span>marca</span></div>
+        <div><i style="background:var(--receita)"></i><span>receita</span></div>
+        <div><i style="background:var(--despesa)"></i><span>despesa</span></div>
+      </div>
+    </section>
+    <section>
+      <h2>Como seria feito</h2>
+      <ul>
+        <li>Os tokens ficam em <b>src/tema.ts</b> e no <b>tailwind.config.js</b>, e todo componente passa a usar nomes semânticos (fundo, superfície, marca).</li>
+        <li>Ícones com o <b>Ionicons</b> que já está instalado. Nenhuma dependência nova.</li>
+        <li>Mexe só em <b>app/</b> e <b>src/components/</b>. A regra de negócio em <b>src/lib</b> e o store não mudam.</li>
+        <li>Fica para depois: gráficos, metas, cartões e mercado, que ainda não foram portados do web.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<script>
+  const raiz = document.documentElement;
+  const botoes = document.querySelectorAll(".alternar button");
+  function aplicar(tema) {
+    raiz.dataset.tema = tema;
+    botoes.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tema === tema)));
+  }
+  botoes.forEach((b) => b.addEventListener("click", () => aplicar(b.dataset.tema)));
+  if (matchMedia("(prefers-color-scheme: dark)").matches) aplicar("escuro");
+</script>
+</body>
+</html>
