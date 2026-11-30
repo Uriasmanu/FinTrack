@@ -1,4 +1,4 @@
-export const NIVEIS = 20;
+export const NIVEIS = 16;
 const S_MIN = -0.15;
 const S_MAX = 1;
 

@@ -26,7 +26,7 @@ const Z_TETO = 144;
 const COROA = 3.5;
 
 function arredondar(n) {
-  return Math.round(n * 10) / 10;
+  return Math.round(n * 2) / 2;
 }
 
 const P = k.fitProjection(
@@ -126,7 +126,7 @@ const alturaDoTeto = (x, y) => {
 };
 
 // ---- malha da carroceria ----
-const SECOES = 45;
+const SECOES = 41;
 const grade = [];
 for (let i = 0; i < SECOES; i++) {
   const x = X_FRENTE + ((X_TRAS - X_FRENTE) * i) / (SECOES - 1);
@@ -182,7 +182,7 @@ function repartirPorTom(triangulo) {
     if (nivel > 0) parte = cortar(parte, (s, l) => s >= l, centroDoNivel(nivel) - PASSO_LUZ / 2);
     if (nivel < NIVEIS - 1 && parte.length > 2) parte = cortar(parte, (s, l) => s <= l, centroDoNivel(nivel) + PASSO_LUZ / 2);
     if (parte.length < 3) continue;
-    niveis[nivel].push(`M${parte.map(({ p }) => `${arredondar(p[0])} ${arredondar(p[1])}`).join("L")}Z`);
+    niveis[nivel].push(`M${parte.map(({ p }) => `${arredondar(p[0])} ${arredondar(p[1])}`).join(" ")}Z`);
   }
 }
 

@@ -16,7 +16,7 @@ Acompanha o abastecimento, o consumo e a calibragem do carro. Decisões em [ADR 
 - Edição de série e validação: `src/lib/edicao-transacao.ts`, `src/lib/validacao.ts`; backup: `src/lib/backup.ts`.
 - Telas: `app/carro.tsx`, `app/configuracoes.tsx`, `src/components/carro/`.
 - Notificações: `src/lib/notificacoes.ts` (adaptador fino, sem teste unitário).
-- Desenho do carro: `src/components/carro/carro-208.tsx` usa `carro-208-arte.ts`, gerado por `node tools/carro-208/build.mjs` com o kit da skill anatomy (`ANATOMY_KIT` aponta a pasta `kit`); `tools/carro-208/previa.html` mostra os dois temas.
+- Desenho do carro: `src/components/carro/carro-208.tsx` usa `carro-208-arte.ts`, gerado por `node tools/carro-208/build.mjs` com o kit da skill anatomy (`ANATOMY_KIT` aponta a pasta `kit`); `tools/carro-208/previa.html` mostra os dois temas. A carroceria é uma malha lisa (seções transversais costuradas, sombreada por curvas de nível de luz); rodas, retrovisores e faróis vêm do kit.
 
 ## Só verificado em aparelho
 
