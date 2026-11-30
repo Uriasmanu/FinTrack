@@ -1,0 +1,114 @@
+import type { CompraMercado, Embalagem, ItemMercado, LinhaEntradaMercado, ProdutoMercado } from "@/types";
+
+export function normalizarTexto(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function chaveNome(nome: string): string {
+  return normalizarTexto(nome);
+}
+
+export function chaveProduto(nome: string, marca?: string): string {
+  return `${normalizarTexto(nome)}|${normalizarTexto(marca ?? "")}`;
+}
+
+function marcaLimpa(marca?: string): string | undefined {
+  const limpa = marca?.trim();
+  return limpa ? limpa : undefined;
+}
+
+export function resolverProdutos(
+  produtos: ProdutoMercado[],
+  linhas: LinhaEntradaMercado[],
+  novoId: () => string
+): { produtos: ProdutoMercado[]; itens: ItemMercado[] } {
+  const lista = [...produtos];
+  const porChave = new Map(lista.map((p) => [chaveProduto(p.nome, p.marca), p]));
+  const itens: ItemMercado[] = [];
+
+  for (const l of linhas) {
+    const chave = chaveProduto(l.nome, l.marca);
+    let produto = porChave.get(chave);
+    if (!produto) {
+      produto = { id: novoId(), nome: l.nome.trim(), marca: marcaLimpa(l.marca) };
+      porChave.set(chave, produto);
+      lista.push(produto);
+    }
+    itens.push({
+      id: novoId(),
+      produtoId: produto.id,
+      embalagem: l.embalagem,
+      quantidade: l.quantidade,
+      precoPorEmbalagem: l.precoPorEmbalagem,
+    });
+  }
+  return { produtos: lista, itens };
+}
+
+export function renomearProduto(
+  produtos: ProdutoMercado[],
+  id: string,
+  nome: string,
+  marca?: string
+): ProdutoMercado[] | "duplicado" {
+  const chave = chaveProduto(nome, marca);
+  if (produtos.some((p) => p.id !== id && chaveProduto(p.nome, p.marca) === chave)) return "duplicado";
+  return produtos.map((p) => (p.id === id ? { ...p, nome: nome.trim(), marca: marcaLimpa(marca) } : p));
+}
+
+export function mesclarProdutos(
+  produtos: ProdutoMercado[],
+  compras: CompraMercado[],
+  manterId: string,
+  absorverId: string
+): { produtos: ProdutoMercado[]; compras: CompraMercado[] } {
+  return {
+    produtos: produtos.filter((p) => p.id !== absorverId),
+    compras: compras.map((c) => ({
+      ...c,
+      itens: c.itens.map((i) => (i.produtoId === absorverId ? { ...i, produtoId: manterId } : i)),
+    })),
+  };
+}
+
+export function removerProdutosSemCompra(produtos: ProdutoMercado[], compras: CompraMercado[]): ProdutoMercado[] {
+  const usados = new Set(compras.flatMap((c) => c.itens.map((i) => i.produtoId)));
+  return produtos.filter((p) => usados.has(p.id));
+}
+
+export function buscarProdutos(produtos: ProdutoMercado[], texto: string, limite = 8): ProdutoMercado[] {
+  const busca = normalizarTexto(texto);
+  if (!busca) return [];
+  return produtos
+    .filter((p) => normalizarTexto(p.nome).includes(busca))
+    .sort((a, b) => {
+      const prefixoA = normalizarTexto(a.nome).startsWith(busca) ? 0 : 1;
+      const prefixoB = normalizarTexto(b.nome).startsWith(busca) ? 0 : 1;
+      return prefixoA - prefixoB || a.nome.localeCompare(b.nome, "pt-BR");
+    })
+    .slice(0, limite);
+}
+
+export function sugerirProdutosParecidos(produtos: ProdutoMercado[], nome: string): ProdutoMercado[] {
+  const alvo = chaveNome(nome);
+  return produtos.filter((p) => {
+    const outro = chaveNome(p.nome);
+    if (outro === alvo) return false;
+    const [curto, longo] = alvo.length <= outro.length ? [alvo, outro] : [outro, alvo];
+    return curto.length >= 3 && longo.includes(curto);
+  });
+}
+
+export function ultimaEmbalagem(produtoId: string, compras: CompraMercado[]): Embalagem | null {
+  const ordenadas = [...compras].sort((a, b) => a.data.localeCompare(b.data) || a.criadoEm.localeCompare(b.criadoEm));
+  for (let i = ordenadas.length - 1; i >= 0; i--) {
+    const itens = ordenadas[i].itens.filter((x) => x.produtoId === produtoId);
+    if (itens.length > 0) return itens[itens.length - 1].embalagem;
+  }
+  return null;
+}

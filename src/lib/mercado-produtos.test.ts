@@ -1,0 +1,104 @@
+import { describe, it, expect } from "vitest";
+import {
+  buscarProdutos,
+  chaveProduto,
+  mesclarProdutos,
+  normalizarTexto,
+  removerProdutosSemCompra,
+  renomearProduto,
+  resolverProdutos,
+  sugerirProdutosParecidos,
+  ultimaEmbalagem,
+} from "@/lib/mercado-produtos";
+import type { CompraMercado, ItemMercado, LinhaEntradaMercado, ProdutoMercado } from "@/types";
+
+function sequencia() {
+  let n = 0;
+  return () => `n${++n}`;
+}
+
+function linha(nome: string, marca?: string): LinhaEntradaMercado {
+  return { nome, marca, embalagem: { valor: 1, unidade: "kg" }, quantidade: 1, precoPorEmbalagem: 5 };
+}
+
+function item(id: string, produtoId: string, valor = 1): ItemMercado {
+  return { id, produtoId, embalagem: { valor, unidade: "kg" }, quantidade: 1, precoPorEmbalagem: 5 };
+}
+
+function compra(id: string, data: string, itens: ItemMercado[], criadoEm = "2026-01-01T00:00:00Z"): CompraMercado {
+  return { id, data, origem: "presencial", itens, taxas: [], descontos: [], criadoEm };
+}
+
+const CAFE: ProdutoMercado = { id: "p1", nome: "Café", marca: "Pilão" };
+
+describe("mercado-produtos", () => {
+  it("normaliza espaços, caixa e acentos", () => {
+    expect(normalizarTexto("  Café   Preto ")).toBe("cafe preto");
+  });
+  it("Café Três Corações é o mesmo Produto que cafe tres coracoes", () => {
+    expect(chaveProduto("Café", "Três Corações")).toBe(chaveProduto("cafe", "tres coracoes"));
+  });
+  it("marca vazia e marca ausente têm a mesma chave", () => {
+    expect(chaveProduto("Arroz", "")).toBe(chaveProduto("Arroz", undefined));
+  });
+  it("resolverProdutos reaproveita o existente e cria o novo", () => {
+    const r = resolverProdutos([CAFE], [linha("cafe", "pilao"), linha("  Leite ", "Italac")], sequencia());
+    expect(r.produtos).toHaveLength(2);
+    expect(r.itens[0].produtoId).toBe("p1");
+    expect(r.itens[1].produtoId).toBe(r.produtos[1].id);
+    expect(r.produtos[1].nome).toBe("Leite");
+    expect(r.produtos[1].marca).toBe("Italac");
+  });
+  it("duas linhas do mesmo Produto novo criam um só Produto", () => {
+    const r = resolverProdutos([], [linha("Leite", "Italac"), linha("leite", "italac")], sequencia());
+    expect(r.produtos).toHaveLength(1);
+    expect(r.itens[0].produtoId).toBe(r.itens[1].produtoId);
+  });
+  it("renomear para a chave de outro Produto devolve 'duplicado'", () => {
+    const outro: ProdutoMercado = { id: "p2", nome: "Café", marca: "Melitta" };
+    expect(renomearProduto([CAFE, outro], "p2", "cafe", "pilao")).toBe("duplicado");
+  });
+  it("renomear mantém o id e troca nome e marca", () => {
+    const r = renomearProduto([CAFE], "p1", " Café torrado ", "3 Corações");
+    expect(r).toEqual([{ id: "p1", nome: "Café torrado", marca: "3 Corações" }]);
+  });
+  it("mesclar aponta os itens do absorvido para o mantido e remove o absorvido", () => {
+    const outro: ProdutoMercado = { id: "p2", nome: "Cafe", marca: "Pilao" };
+    const compras = [compra("c1", "2026-01-01", [item("a", "p1")]), compra("c2", "2026-02-01", [item("b", "p2")])];
+    const r = mesclarProdutos([CAFE, outro], compras, "p1", "p2");
+    expect(r.produtos.map((p) => p.id)).toEqual(["p1"]);
+    expect(r.compras.flatMap((c) => c.itens).map((i) => i.produtoId)).toEqual(["p1", "p1"]);
+  });
+  it("removerProdutosSemCompra tira o Produto que nenhuma compra usa", () => {
+    const outro: ProdutoMercado = { id: "p2", nome: "Leite" };
+    const r = removerProdutosSemCompra([CAFE, outro], [compra("c1", "2026-01-01", [item("a", "p1")])]);
+    expect(r.map((p) => p.id)).toEqual(["p1"]);
+  });
+  it("buscar: prefixo antes de contido; texto vazio devolve []", () => {
+    const produtos: ProdutoMercado[] = [
+      { id: "1", nome: "Creme de leite" },
+      { id: "2", nome: "Leite integral" },
+      { id: "3", nome: "Leite condensado" },
+    ];
+    expect(buscarProdutos(produtos, "leite").map((p) => p.nome)).toEqual([
+      "Leite condensado",
+      "Leite integral",
+      "Creme de leite",
+    ]);
+    expect(buscarProdutos(produtos, "  ")).toEqual([]);
+  });
+  it("sugere parecido quando um nome contém o outro e ignora o mesmo nome", () => {
+    const comMarca: ProdutoMercado[] = [{ id: "1", nome: "Creme de leite Mococa" }];
+    expect(sugerirProdutosParecidos(comMarca, "Creme de leite")).toHaveLength(1);
+    const mesmo: ProdutoMercado[] = [{ id: "1", nome: "Creme de leite", marca: "Mococa" }];
+    expect(sugerirProdutosParecidos(mesmo, "creme de leite")).toEqual([]);
+  });
+  it("ultimaEmbalagem pega a do item da compra mais recente", () => {
+    const compras = [
+      compra("c1", "2026-01-01", [item("a", "p1", 500)]),
+      compra("c2", "2026-03-01", [item("b", "p1", 250)]),
+    ];
+    expect(ultimaEmbalagem("p1", compras)).toEqual({ valor: 250, unidade: "kg" });
+    expect(ultimaEmbalagem("p9", compras)).toBeNull();
+  });
+});

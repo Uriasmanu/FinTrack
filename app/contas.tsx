@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Alert, ScrollView, Text } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { FolhaAcoes } from "@/components/folha-acoes";
-import { Cabecalho, Pagina } from "@/components/pagina";
+import { Botao } from "@/components/botao";
+import { RolagemSegura } from "@/components/pagina";
 import { confirmar } from "@/components/confirmacao";
 import { CartaoConta } from "@/components/contas/cartao-conta";
 import { FormularioConta } from "@/components/contas/formulario-conta";
@@ -45,9 +46,9 @@ export default function TelaContas() {
     : [];
 
   return (
-    <Pagina>
-      <Cabecalho titulo="Contas" onAdicionar={() => setFormulario({})} />
-      <ScrollView contentContainerClassName="gap-3 p-4 pb-8">
+    <View className="flex-1 bg-fundo">
+      <RolagemSegura contentContainerClassName="gap-3 p-4">
+        <Botao titulo="Nova conta" onPress={() => setFormulario({})} />
         {dados.contas.length === 0 ? (
           <Text className="text-center text-suave">Nenhuma conta cadastrada</Text>
         ) : (
@@ -73,7 +74,7 @@ export default function TelaContas() {
             }
           />
         ) : null}
-      </ScrollView>
-    </Pagina>
+      </RolagemSegura>
+    </View>
   );
 }

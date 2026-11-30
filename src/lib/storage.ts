@@ -5,6 +5,7 @@ import { lerArmazenado, parseBackup } from "@/lib/backup";
 
 const CHAVE = "dados";
 const CHAVE_CORROMPIDO = "dados-corrompidos";
+const CHAVE_RASCUNHO_MERCADO = "rascunho-mercado";
 const mmkv = createMMKV({ id: "fintrack" });
 
 function criarDadosNovos(): DadosApp {
@@ -15,8 +16,8 @@ function criarDadosNovos(): DadosApp {
     cartoes: [],
     metas: [],
     ativosFii: [],
+    produtosMercado: [],
     comprasMercado: [],
-    catalogoMercado: [],
     config: {
       salario: 0,
       tema: Appearance.getColorScheme() === "dark" ? "escuro" : "claro",
@@ -54,6 +55,18 @@ async function salvarDados(dados: DadosApp): Promise<boolean> {
   }
 }
 
+function lerRascunhoMercado(): string | undefined {
+  return mmkv.getString(CHAVE_RASCUNHO_MERCADO);
+}
+
+function salvarRascunhoMercado(texto: string): void {
+  mmkv.set(CHAVE_RASCUNHO_MERCADO, texto);
+}
+
+function limparRascunhoMercado(): void {
+  mmkv.remove(CHAVE_RASCUNHO_MERCADO);
+}
+
 async function excluirDados(): Promise<boolean> {
   return mmkv.remove(CHAVE);
 }
@@ -76,4 +89,7 @@ export const storage = {
   excluirDados,
   exportarDados,
   importarDados,
+  lerRascunhoMercado,
+  salvarRascunhoMercado,
+  limparRascunhoMercado,
 };

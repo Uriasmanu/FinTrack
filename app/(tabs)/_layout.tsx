@@ -12,7 +12,7 @@ type BarraProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>
 const ABAS: Record<string, { titulo: string; ativo: NomeIcone; inativo: NomeIcone }> = {
   index: { titulo: "Início", ativo: "home", inativo: "home-outline" },
   transacoes: { titulo: "Extrato", ativo: "list", inativo: "list-outline" },
-  contas: { titulo: "Contas", ativo: "wallet", inativo: "wallet-outline" },
+  mercado: { titulo: "Mercado", ativo: "cart", inativo: "cart-outline" },
   mais: { titulo: "Mais", ativo: "ellipsis-horizontal-circle", inativo: "ellipsis-horizontal-circle-outline" },
 };
 
@@ -36,7 +36,7 @@ function BarraAbas({ state, navigation }: BarraProps) {
       return;
     }
     Alert.alert("Cadastre uma conta", "Para lançar uma transação, crie uma conta primeiro.");
-    irPara("contas");
+    router.push("/contas" as never);
   }
 
   function aba(nome: string) {
@@ -71,7 +71,7 @@ function BarraAbas({ state, navigation }: BarraProps) {
           <Ionicons name="add" size={30} color={cores.marcaSobre} />
         </Pressable>
       </View>
-      {aba("contas")}
+      {aba("mercado")}
       {aba("mais")}
     </View>
   );
@@ -86,7 +86,7 @@ export default function AbasLayout() {
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="transacoes" />
-      <Tabs.Screen name="contas" />
+      <Tabs.Screen name="mercado" />
       <Tabs.Screen name="mais" />
     </Tabs>
   );

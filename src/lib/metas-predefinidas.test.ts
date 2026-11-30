@@ -30,7 +30,7 @@ function dados(transacoes: Transacao[], multiplicadores?: DadosApp["config"]["mu
   return {
     transacoes, categorias,
     contas: [{ id: "p1", banco: "Poup", saldoInicial: 1000, tipo: "poupanca" }],
-    cartoes: [], metas: [], ativosFii: [], comprasMercado: [], catalogoMercado: [],
+    cartoes: [], metas: [], ativosFii: [], produtosMercado: [], comprasMercado: [],
     config: { salario: 0, tema: "claro", moeda: "BRL", multiplicadores: multiplicadores as never },
   };
 }

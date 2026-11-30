@@ -110,30 +110,58 @@ export interface AtivoFii {
 
 export type UnidadeMedida = "un" | "kg" | "g" | "L" | "ml";
 
-export interface ItemMercado {
+export type OrigemCompra = "ifood" | "presencial" | "outra";
+
+export interface ProdutoMercado {
   id: string;
   nome: string;
   marca?: string;
+}
+
+export interface Embalagem {
+  valor: number;
   unidade: UnidadeMedida;
-  precoUnitario: number;
+}
+
+export interface ItemMercado {
+  id: string;
+  produtoId: string;
+  embalagem: Embalagem;
   quantidade: number;
+  precoPorEmbalagem: number;
+}
+
+export interface AjusteCompra {
+  descricao: string;
+  valor: number;
 }
 
 export interface CompraMercado {
   id: string;
   data: string;
+  origem: OrigemCompra;
   itens: ItemMercado[];
+  taxas: AjusteCompra[];
+  descontos: AjusteCompra[];
   observacoes?: string;
   criadoEm: string;
 }
 
-export interface CatalogoItemMercado {
-  nomeNormalizado: string;
-  nomeExibicao: string;
-  marcas: string[];
-  ultimaUnidade: UnidadeMedida;
-  ultimoPreco: number;
-  atualizadoEm: string;
+export interface LinhaEntradaMercado {
+  nome: string;
+  marca?: string;
+  embalagem: Embalagem;
+  quantidade: number;
+  precoPorEmbalagem: number;
+}
+
+export interface EntradaCompraMercado {
+  data: string;
+  origem: OrigemCompra;
+  linhas: LinhaEntradaMercado[];
+  taxas: AjusteCompra[];
+  descontos: AjusteCompra[];
+  observacoes?: string;
 }
 
 export interface DadosApp {
@@ -144,6 +172,6 @@ export interface DadosApp {
   metas: Meta[];
   config: Config;
   ativosFii: AtivoFii[];
+  produtosMercado: ProdutoMercado[];
   comprasMercado: CompraMercado[];
-  catalogoMercado: CatalogoItemMercado[];
 }

@@ -19,7 +19,7 @@ describe("parseBackup", () => {
     expect(d!.metas).toEqual([]);
     expect(d!.ativosFii).toEqual([]);
     expect(d!.comprasMercado).toEqual([]);
-    expect(d!.catalogoMercado).toEqual([]);
+    expect(d!.produtosMercado).toEqual([]);
     expect(d!.config.moeda).toBe("BRL");
     expect(d!.config.multiplicadores.reservaEmergencia).toBe(6);
   });
@@ -46,9 +46,25 @@ describe("parseBackup", () => {
     expect(d!.contas).toEqual([{ id: "c" }]);
     expect(d!.categorias).toEqual([]);
   });
-  it("compra de mercado sem itens ganha lista vazia", () => {
-    const d = parseBackup('{"transacoes": [], "comprasMercado": [{"id": "x"}]}');
-    expect(d!.comprasMercado[0].itens).toEqual([]);
+  it("descarta compra de mercado no formato antigo (itens sem produtoId)", () => {
+    const d = parseBackup(
+      '{"transacoes": [], "comprasMercado": [{"id":"x","data":"2026-01-01","itens":[{"id":"i","nome":"Leite","unidade":"un","precoUnitario":5,"quantidade":1}]}], "catalogoMercado": [{"nomeNormalizado":"leite"}]}'
+    );
+    expect(d!.comprasMercado).toEqual([]);
+    expect(d!.produtosMercado).toEqual([]);
+    expect("catalogoMercado" in d!).toBe(false);
+  });
+  it("compra nova ganha taxas, descontos e origem padrão", () => {
+    const d = parseBackup(
+      '{"transacoes": [], "comprasMercado": [{"id":"x","data":"2026-01-01","itens":[{"id":"i","produtoId":"p","embalagem":{"valor":1,"unidade":"kg"},"quantidade":1,"precoPorEmbalagem":5}]}]}'
+    );
+    expect(d!.comprasMercado[0].taxas).toEqual([]);
+    expect(d!.comprasMercado[0].descontos).toEqual([]);
+    expect(d!.comprasMercado[0].origem).toBe("outra");
+  });
+  it("descarta compra de mercado sem itens", () => {
+    const d = parseBackup('{"transacoes": [], "comprasMercado": [{"id":"x","itens":[]}]}');
+    expect(d!.comprasMercado).toEqual([]);
   });
   it("multiplicador nulo ou não numérico volta ao padrão", () => {
     const d = parseBackup('{"transacoes": [], "config": {"multiplicadores": {"lazer": null, "contaFixa": "abc", "guardarPorMes": 0.2}}}');

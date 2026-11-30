@@ -8,17 +8,12 @@ import type {
   Meta,
   Config,
   AtivoFii,
-  CompraMercado,
-  CatalogoItemMercado,
+  EntradaCompraMercado,
 } from "@/types";
 import { storage } from "@/lib/storage";
 import { gerarId } from "@/lib/uuid";
-import {
-  atualizarCatalogoMercado,
-  editarEntradaCatalogoMercado,
-  excluirEntradaCatalogoMercado,
-  renomearItemNasCompras,
-} from "@/lib/calculos-mercado";
+import { registrarCompra, removerCompra, substituirCompra, type EstadoMercado } from "@/lib/mercado-compras";
+import { mesclarProdutos, renomearProduto } from "@/lib/mercado-produtos";
 import { obterCategoriasDefault, obterConfigDefault, obterMetasDefault } from "@/data/defaults";
 import {
   criarTransacoesRecorrentes,
@@ -68,14 +63,11 @@ interface FinanceState {
   obterAtivosFiiAtivos: () => AtivoFii[];
 
   // Mercado
-  adicionarCompraMercado: (dados: Omit<CompraMercado, "id" | "criadoEm">) => Promise<void>;
-  editarCompraMercado: (id: string, dados: Partial<CompraMercado>) => Promise<void>;
+  salvarCompraMercado: (entrada: EntradaCompraMercado) => Promise<void>;
+  atualizarCompraMercado: (id: string, entrada: EntradaCompraMercado) => Promise<void>;
   excluirCompraMercado: (id: string) => Promise<void>;
-  editarItemCatalogoMercado: (
-    nomeNormalizadoAntigo: string,
-    dados: { nome: string; marcas: string[]; marcaComprasAntigas?: string }
-  ) => Promise<void>;
-  excluirItemCatalogoMercado: (nomeNormalizado: string) => Promise<void>;
+  renomearProdutoMercado: (id: string, nome: string, marca?: string) => Promise<"ok" | "duplicado">;
+  mesclarProdutosMercado: (manterId: string, absorverId: string) => Promise<void>;
 }
 
 async function salvar(state: DadosApp) {
@@ -105,6 +97,21 @@ function excluirItemArray<T extends { id: string }>(
   id: string
 ): T[] {
   return array.filter((item) => item.id !== id);
+}
+
+async function gravarMercado(
+  set: (parcial: { dados: DadosApp }) => void,
+  anterior: DadosApp,
+  novo: EstadoMercado
+) {
+  const dados: DadosApp = { ...anterior, ...novo };
+  set({ dados });
+  try {
+    await salvar(dados);
+  } catch (erro) {
+    set({ dados: anterior });
+    throw erro;
+  }
 }
 
 export const useFinanceStore = create<FinanceState>((set, get) => ({
@@ -152,34 +159,6 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
       if (dados.metas.length === 0) {
         dados.metas = obterMetasDefault();
-        houveMudanca = true;
-      }
-
-      let itemMercadoMudou = false;
-      const comprasMercadoNormalizadas = dados.comprasMercado.map((compra) => {
-        let itensMudaram = false;
-        const itens = compra.itens.map((item) => {
-          if (item.unidade) return item;
-          itensMudaram = true;
-          return { ...item, unidade: "un" as const };
-        });
-        if (!itensMudaram) return compra;
-        itemMercadoMudou = true;
-        return { ...compra, itens };
-      });
-      if (itemMercadoMudou) {
-        dados.comprasMercado = comprasMercadoNormalizadas;
-        houveMudanca = true;
-      }
-
-      if (dados.catalogoMercado.length === 0 && dados.comprasMercado.length > 0) {
-        const comprasOrdenadas = [...dados.comprasMercado].sort((a, b) =>
-          a.criadoEm.localeCompare(b.criadoEm)
-        );
-        dados.catalogoMercado = comprasOrdenadas.reduce(
-          (catalogo, compra) => atualizarCatalogoMercado(catalogo, compra),
-          [] as CatalogoItemMercado[]
-        );
         houveMudanca = true;
       }
 
@@ -834,117 +813,38 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   // ==================== Mercado ====================
 
-  adicionarCompraMercado: async (dados) => {
+  salvarCompraMercado: async (entrada) => {
     const state = get().dados;
     if (!state) return;
-
-    const novaCompra: CompraMercado = {
-      ...dados,
-      id: gerarId(),
-      criadoEm: new Date().toISOString(),
-    };
-
-    const novoState: DadosApp = {
-      ...state,
-      comprasMercado: adicionarItensArray(state.comprasMercado, novaCompra),
-      catalogoMercado: atualizarCatalogoMercado(state.catalogoMercado, novaCompra),
-    };
-
-    set({ dados: novoState });
-    try {
-      await salvar(novoState);
-    } catch (erro) {
-      set({ dados: state });
-      throw erro;
-    }
+    const novo = registrarCompra(state, entrada, { novoId: gerarId, agora: new Date().toISOString() });
+    await gravarMercado(set, state, novo);
   },
 
-  editarCompraMercado: async (id, dados) => {
+  atualizarCompraMercado: async (id, entrada) => {
     const state = get().dados;
     if (!state) return;
-
-    const comprasAtualizadas = editarItemArray(state.comprasMercado, id, dados);
-    const compraEditada = comprasAtualizadas.find((c) => c.id === id);
-
-    const novoState: DadosApp = {
-      ...state,
-      comprasMercado: comprasAtualizadas,
-      catalogoMercado: compraEditada
-        ? atualizarCatalogoMercado(state.catalogoMercado, compraEditada)
-        : state.catalogoMercado,
-    };
-
-    set({ dados: novoState });
-    try {
-      await salvar(novoState);
-    } catch (erro) {
-      set({ dados: state });
-      throw erro;
-    }
+    await gravarMercado(set, state, substituirCompra(state, id, entrada, gerarId));
   },
 
   excluirCompraMercado: async (id) => {
     const state = get().dados;
     if (!state) return;
-
-    const novoState: DadosApp = {
-      ...state,
-      comprasMercado: excluirItemArray(state.comprasMercado, id),
-    };
-
-    set({ dados: novoState });
-    try {
-      await salvar(novoState);
-    } catch (erro) {
-      set({ dados: state });
-      throw erro;
-    }
+    await gravarMercado(set, state, removerCompra(state, id));
   },
 
-  editarItemCatalogoMercado: async (nomeNormalizadoAntigo, dados) => {
+  renomearProdutoMercado: async (id, nome, marca) => {
     const state = get().dados;
-    if (!state) return;
-
-    const marcaComprasAntigas = dados.marcaComprasAntigas?.trim();
-
-    const novoState: DadosApp = {
-      ...state,
-      comprasMercado: renomearItemNasCompras(
-        state.comprasMercado,
-        nomeNormalizadoAntigo,
-        dados.nome,
-        marcaComprasAntigas
-      ),
-      catalogoMercado: editarEntradaCatalogoMercado(state.catalogoMercado, nomeNormalizadoAntigo, {
-        nome: dados.nome,
-        marcas: marcaComprasAntigas ? [...dados.marcas, marcaComprasAntigas] : dados.marcas,
-      }),
-    };
-
-    set({ dados: novoState });
-    try {
-      await salvar(novoState);
-    } catch (erro) {
-      set({ dados: state });
-      throw erro;
-    }
+    if (!state) return "ok";
+    const produtos = renomearProduto(state.produtosMercado, id, nome, marca);
+    if (produtos === "duplicado") return "duplicado";
+    await gravarMercado(set, state, { produtosMercado: produtos, comprasMercado: state.comprasMercado });
+    return "ok";
   },
 
-  excluirItemCatalogoMercado: async (nomeNormalizado) => {
+  mesclarProdutosMercado: async (manterId, absorverId) => {
     const state = get().dados;
     if (!state) return;
-
-    const novoState: DadosApp = {
-      ...state,
-      catalogoMercado: excluirEntradaCatalogoMercado(state.catalogoMercado, nomeNormalizado),
-    };
-
-    set({ dados: novoState });
-    try {
-      await salvar(novoState);
-    } catch (erro) {
-      set({ dados: state });
-      throw erro;
-    }
+    const { produtos, compras } = mesclarProdutos(state.produtosMercado, state.comprasMercado, manterId, absorverId);
+    await gravarMercado(set, state, { produtosMercado: produtos, comprasMercado: compras });
   },
 }));

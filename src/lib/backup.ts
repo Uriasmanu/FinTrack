@@ -24,6 +24,23 @@ function normalizarMultiplicadores(
   return resultado;
 }
 
+const ORIGENS = ["ifood", "presencial", "outra"];
+
+// Compra sem itens novos (com produtoId e embalagem) é do formato antigo e é descartada.
+function normalizarCompra(c: Objeto): DadosApp["comprasMercado"][number] | null {
+  if (!Array.isArray(c.itens) || c.itens.length === 0) return null;
+  const itensValidos = c.itens.every(
+    (i) => ehObjeto(i) && typeof i.produtoId === "string" && ehObjeto(i.embalagem)
+  );
+  if (!itensValidos) return null;
+  return {
+    ...(c as unknown as DadosApp["comprasMercado"][number]),
+    origem: ORIGENS.includes(c.origem as string) ? (c.origem as "ifood") : "outra",
+    taxas: Array.isArray(c.taxas) ? (c.taxas as never[]) : [],
+    descontos: Array.isArray(c.descontos) ? (c.descontos as never[]) : [],
+  };
+}
+
 /** Separa "nada armazenado" de "armazenado mas ilegível", para não apagar o segundo em silêncio. */
 export function lerArmazenado(texto: string | undefined): { dados: DadosApp | null; corrompido: boolean } {
   if (!texto) return { dados: null, corrompido: false };
@@ -54,11 +71,11 @@ export function parseBackup(json: string): DadosApp | null {
       receitasBase: Array.isArray(m.receitasBase) ? m.receitasBase : [],
     })),
     ativosFii: lista(bruto.ativosFii),
-    comprasMercado: lista<DadosApp["comprasMercado"][number]>(bruto.comprasMercado).map((c) => ({
-      ...c,
-      itens: Array.isArray(c.itens) ? c.itens : [],
-    })),
-    catalogoMercado: lista(bruto.catalogoMercado),
+    produtosMercado: lista(bruto.produtosMercado),
+    comprasMercado: lista<Objeto>(bruto.comprasMercado).flatMap((c) => {
+      const compra = normalizarCompra(c);
+      return compra ? [compra] : [];
+    }),
     config: {
       ...padrao,
       ...config,

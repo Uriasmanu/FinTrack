@@ -1,3 +1,5 @@
+> **Substituído** por `2026-11-30-mercado-reformulado-design.md`: o modelo de item, catálogo e comparação mensal descrito aqui não está mais vigente.
+
 # Mercado: Quantidade, Peso/Volume e Preço por Medida
 
 Data: 2026-10-02

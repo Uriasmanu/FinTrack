@@ -1,3 +1,5 @@
+> **Substituído:** o módulo Mercado foi refeito do zero no app mobile. O modelo vigente está em `docs/superpowers/specs/2026-11-30-mercado-reformulado-design.md` e no ADR 0002. Este documento descreve a versão web anterior.
+
 # Feature: Mercado — Registro de Compras e Comparativo de Preços
 
 ## Status

@@ -42,6 +42,7 @@ export default function Mais() {
       <Cabecalho titulo="Mais" />
       <View className="gap-4 p-4">
         <Cartao>
+          <Linha texto="Contas" destino="/contas" icone="wallet-outline" />
           <Linha texto="Categorias" destino="/categorias" icone="pricetags-outline" />
           <Linha texto="Configurações" destino="/configuracoes" icone="settings-outline" />
         </Cartao>
