@@ -1,3 +1,4 @@
+import { Appearance } from "react-native";
 import { createMMKV } from "react-native-mmkv";
 import type { DadosApp } from "@/types";
 import { parseBackup } from "@/lib/backup";
@@ -17,7 +18,7 @@ function criarDadosNovos(): DadosApp {
     catalogoMercado: [],
     config: {
       salario: 0,
-      tema: "claro",
+      tema: Appearance.getColorScheme() === "dark" ? "escuro" : "claro",
       moeda: "BRL",
       multiplicadores: {
         viverDeRenda: 200,

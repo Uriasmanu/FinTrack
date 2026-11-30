@@ -1,4 +1,5 @@
 import type { Conta, DadosApp, TipoConta, Transacao } from "@/types";
+import { doMes, type Periodo } from "@/lib/periodo";
 
 type DadosSaldo = Pick<DadosApp, "contas" | "transacoes">;
 
@@ -52,4 +53,18 @@ export function variacaoSaldo(
   const diferenca = atual - anterior;
   const baseEhZero = Math.abs(anterior) < 0.01;
   return { diferenca, percentual: baseEhZero ? 0 : (diferenca / Math.abs(anterior)) * 100 };
+}
+
+export function saldoContaAte(conta: Conta, transacoes: Transacao[], hoje: string): number {
+  const movimento = transacoes
+    .filter((t) => t.contaId === conta.id && t.confirmada && t.data <= hoje)
+    .reduce((acc, t) => acc + efeito(t), 0);
+  return conta.saldoInicial + movimento;
+}
+
+export function saldoContaDoMes(conta: Conta, transacoes: Transacao[], p: Periodo): number {
+  const movimento = transacoes
+    .filter((t) => t.contaId === conta.id && doMes(t.data, p))
+    .reduce((acc, t) => acc + efeito(t), 0);
+  return conta.saldoInicial + movimento;
 }

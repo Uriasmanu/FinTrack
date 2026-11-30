@@ -36,6 +36,7 @@ interface FinanceState {
   editarTransacoesEmLote: (ids: string[], dados: Partial<Transacao>) => Promise<void>;
   excluirTransacao: (id: string) => Promise<void>;
   salvarEstado: () => Promise<void>;
+  substituirTransacoes: (transacoes: Transacao[]) => Promise<void>;
   excluirParcelasFuturas: (grupoParcelaId: string, dataLimite: string) => Promise<void>;
   recalcularParcelas: (grupoParcelaId: string, novoTotal: number) => Promise<void>;
   adicionarCategoria: (dados: Omit<Categoria, "id">) => Promise<void>;
@@ -213,8 +214,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -261,6 +263,19 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     const state = get().dados;
     if (!state) return;
     await salvar(state);
+  },
+
+  substituirTransacoes: async (transacoes) => {
+    const state = get().dados;
+    if (!state) return;
+
+    set({ dados: { ...state, transacoes } });
+    try {
+      await salvar({ ...state, transacoes });
+    } catch (erro) {
+      set({ dados: state });
+      throw erro;
+    }
   },
 
   excluirTransacao: async (id) => {
@@ -372,8 +387,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -389,8 +405,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -406,8 +423,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -426,8 +444,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -446,8 +465,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -458,13 +478,15 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     const novoState: DadosApp = {
       ...state,
       contas: excluirItemArray(state.contas, id),
+      transacoes: state.transacoes.filter((t) => t.contaId !== id),
     };
 
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -482,8 +504,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -499,8 +522,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -516,8 +540,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -535,8 +560,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -552,8 +578,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -569,8 +596,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -586,8 +614,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -727,8 +756,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -744,8 +774,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -761,8 +792,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -795,8 +827,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -834,8 +867,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -866,8 +900,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -889,8 +924,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -906,8 +942,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -934,8 +971,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 
@@ -951,8 +989,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     set({ dados: novoState });
     try {
       await salvar(novoState);
-    } catch {
+    } catch (erro) {
       set({ dados: state });
+      throw erro;
     }
   },
 }));

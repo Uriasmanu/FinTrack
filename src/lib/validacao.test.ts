@@ -1,0 +1,79 @@
+import { describe, it, expect } from "vitest";
+import { validarTransacao, validarConta, validarCategoria, valorDigitado } from "@/lib/validacao";
+
+const valida = {
+  descricao: "Aluguel", valor: "1.234,56", data: "2026-11-05", categoriaId: "cat", contaId: "c1",
+  tipoRecorrencia: "unica" as const, parcelaAtual: 1, totalParcelas: 1, intervaloDias: null,
+};
+
+describe("valorDigitado", () => {
+  it("lê vírgula decimal e ponto de milhar", () => {
+    expect(valorDigitado("1.234,56")).toBe(1234.56);
+    expect(valorDigitado("12,5")).toBe(12.5);
+    expect(valorDigitado("7")).toBe(7);
+  });
+  it("devolve NaN para vazio e texto", () => {
+    expect(valorDigitado("")).toBeNaN();
+    expect(valorDigitado("abc")).toBeNaN();
+  });
+});
+
+describe("validarTransacao", () => {
+  it("formulário válido não tem erros", () => {
+    expect(validarTransacao(valida)).toEqual({});
+  });
+  it("exige descrição, data, categoria e conta", () => {
+    const e = validarTransacao({ ...valida, descricao: "  ", data: "", categoriaId: "", contaId: "" });
+    expect(e.descricao).toBe("Descrição é obrigatória");
+    expect(e.data).toBe("Data é obrigatória");
+    expect(e.categoriaId).toBe("Categoria é obrigatória");
+    expect(e.contaId).toBe("Conta é obrigatória");
+  });
+  it("valor vazio ou texto é inválido", () => {
+    expect(validarTransacao({ ...valida, valor: "" }).valor).toBe("Informe um valor válido");
+    expect(validarTransacao({ ...valida, valor: "abc" }).valor).toBe("Informe um valor válido");
+  });
+  it("valor zero ou negativo deve ser maior que zero", () => {
+    for (const v of ["0", "0,00", "-5"]) {
+      expect(validarTransacao({ ...valida, valor: v }).valor).toBe("Valor deve ser maior que zero");
+    }
+  });
+  it("parcelado: parcela atual não passa do total", () => {
+    const e = validarTransacao({ ...valida, tipoRecorrencia: "parcelado", parcelaAtual: 6, totalParcelas: 5 });
+    expect(e.parcelaAtual).toBe("Parcela atual não pode ser maior que o total");
+  });
+  it("parcelado: total precisa ser ao menos 1", () => {
+    const e = validarTransacao({ ...valida, tipoRecorrencia: "parcelado", parcelaAtual: 1, totalParcelas: 0 });
+    expect(e.totalParcelas).toBe("Informe ao menos 1 parcela");
+  });
+  it("personalizado exige intervalo em dias", () => {
+    const base = { ...valida, tipoRecorrencia: "recorrente_personalizado" as const };
+    expect(validarTransacao({ ...base, intervaloDias: null }).intervaloDias).toBe("Informe o intervalo em dias");
+    expect(validarTransacao({ ...base, intervaloDias: 0 }).intervaloDias).toBe("Informe o intervalo em dias");
+    expect(validarTransacao({ ...base, intervaloDias: 25 })).toEqual({});
+  });
+  it("regras de parcela e intervalo só valem para o tipo correspondente", () => {
+    const e = validarTransacao({ ...valida, parcelaAtual: 9, totalParcelas: 0, intervaloDias: 0 });
+    expect(e).toEqual({});
+  });
+});
+
+describe("validarConta", () => {
+  it("exige banco e aceita saldo negativo", () => {
+    expect(validarConta({ banco: "", saldoInicial: "0" }).banco).toBe("Banco é obrigatório");
+    expect(validarConta({ banco: "Itaú", saldoInicial: "-10,5" })).toEqual({});
+  });
+  it("saldo em branco vale zero; texto é inválido", () => {
+    expect(validarConta({ banco: "Itaú", saldoInicial: "" })).toEqual({});
+    expect(validarConta({ banco: "Itaú", saldoInicial: "x" }).saldoInicial).toBe("Informe um valor válido");
+  });
+});
+
+describe("validarCategoria", () => {
+  it("exige nome e cor", () => {
+    const e = validarCategoria({ nome: " ", cor: "" });
+    expect(e.nome).toBe("Nome é obrigatório");
+    expect(e.cor).toBe("Cor é obrigatória");
+    expect(validarCategoria({ nome: "Lazer", cor: "#3B82F6" })).toEqual({});
+  });
+});

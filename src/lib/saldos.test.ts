@@ -5,6 +5,8 @@ import {
   saldoCorrenteAte,
   saldoCorrenteAntesDoMes,
   variacaoSaldo,
+  saldoContaAte,
+  saldoContaDoMes,
 } from "@/lib/saldos";
 import type { Conta, Transacao } from "@/types";
 
@@ -79,5 +81,28 @@ describe("variacaoSaldo", () => {
   });
   it("base próxima de zero dá percentual 0", () => {
     expect(variacaoSaldo(100, 0)).toEqual({ diferenca: 100, percentual: 0 });
+  });
+});
+
+describe("saldoContaAte", () => {
+  it("ignora não confirmadas e datas depois de hoje", () => {
+    const ts = [
+      tx({ valor: 100, data: "2026-11-29" }),
+      tx({ tipo: "despesa", valor: 50, data: "2026-11-30" }),
+      tx({ valor: 999, confirmada: false, data: "2026-11-01" }),
+    ];
+    expect(saldoContaAte(corrente, ts, "2026-11-29")).toBe(1100);
+  });
+});
+
+describe("saldoContaDoMes", () => {
+  it("soma saldo inicial e o movimento do mês, confirmado ou não", () => {
+    const ts = [
+      tx({ valor: 200, data: "2026-11-05" }),
+      tx({ tipo: "despesa", valor: 50, data: "2026-11-20", confirmada: false }),
+      tx({ valor: 999, data: "2026-10-31" }),
+      tx({ valor: 777, data: "2026-11-05", contaId: "p1" }),
+    ];
+    expect(saldoContaDoMes(corrente, ts, { mes: 10, ano: 2026 })).toBe(1150);
   });
 });

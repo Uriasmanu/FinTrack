@@ -1,0 +1,180 @@
+import { useState } from "react";
+import { Alert, Switch, Text, View } from "react-native";
+import { Botao } from "@/components/botao";
+import { Campo } from "@/components/campo";
+import { Chips } from "@/components/chips";
+import { Seletor } from "@/components/seletor";
+import { SeletorData } from "@/components/seletor-data";
+import { hojeISO } from "@/lib/datas";
+import type { DadosFormTransacao } from "@/lib/edicao-transacao";
+import { CATEGORIA_ALIMENTACAO, SUBTIPO_IDS } from "@/lib/categorias-ids";
+import { rotuloConta } from "@/lib/rotulos";
+import { valorDigitado, validarTransacao } from "@/lib/validacao";
+import { useFinanceStore } from "@/stores/useFinanceStore";
+import type { TipoRecorrencia, TipoTransacao, Transacao } from "@/types";
+
+type Props = {
+  inicial?: Transacao;
+  rotuloBotao: string;
+  mensagemErro: string;
+  onSalvar: (dados: DadosFormTransacao) => Promise<void>;
+};
+
+const RECORRENCIAS: { valor: TipoRecorrencia; texto: string }[] = [
+  { valor: "unica", texto: "Única" },
+  { valor: "recorrente", texto: "Recorrente (mensal)" },
+  { valor: "recorrente_personalizado", texto: "Recorrente (personalizado)" },
+  { valor: "parcelado", texto: "Parcelado" },
+];
+
+export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Props) {
+  const dados = useFinanceStore((s) => s.dados);
+  const [tipo, setTipo] = useState<TipoTransacao>(inicial?.tipo ?? "despesa");
+  const [descricao, setDescricao] = useState(inicial?.descricao ?? "");
+  const [valor, setValor] = useState(inicial ? String(inicial.valor).replace(".", ",") : "");
+  const [data, setData] = useState(inicial?.data ?? hojeISO());
+  const [categoriaId, setCategoriaId] = useState(inicial?.categoriaId ?? "");
+  const [subtipoId, setSubtipoId] = useState(inicial?.subtipoId ?? "");
+  const [contaId, setContaId] = useState(inicial?.contaId ?? dados?.contas[0]?.id ?? "");
+  const [tipoRecorrencia, setTipoRecorrencia] = useState<TipoRecorrencia>(inicial?.tipoRecorrencia ?? "unica");
+  const [parcelaAtual, setParcelaAtual] = useState(String(inicial?.parcelaAtual ?? 1));
+  const [totalParcelas, setTotalParcelas] = useState(String(inicial?.totalParcelas ?? 1));
+  const [intervaloDias, setIntervaloDias] = useState(inicial?.intervaloDias ? String(inicial.intervaloDias) : "");
+  const [confirmada, setConfirmada] = useState(inicial?.confirmada ?? false);
+  const [erros, setErros] = useState<ReturnType<typeof validarTransacao>>({});
+  const [salvando, setSalvando] = useState(false);
+
+  if (!dados) return null;
+
+  function categoriasDo(t: TipoTransacao) {
+    return dados!.categorias.filter(
+      (c) => (c.tipo === t || c.tipo === "ambos") && !SUBTIPO_IDS.includes(c.id)
+    );
+  }
+
+  function mudarTipo(novo: TipoTransacao) {
+    setTipo(novo);
+    const lista = categoriasDo(novo);
+    if (!lista.some((c) => c.id === categoriaId)) setCategoriaId(lista[0]?.id ?? "");
+  }
+
+  async function salvar() {
+    const numeroOuZero = (texto: string) => (texto.trim() === "" ? 0 : Number(texto));
+    const encontrados = validarTransacao({
+      descricao,
+      valor,
+      data,
+      categoriaId,
+      contaId,
+      tipoRecorrencia,
+      parcelaAtual: numeroOuZero(parcelaAtual),
+      totalParcelas: numeroOuZero(totalParcelas),
+      intervaloDias: intervaloDias.trim() === "" ? null : Number(intervaloDias),
+    });
+    setErros(encontrados);
+    if (Object.keys(encontrados).length > 0) return;
+
+    const parcelado = tipoRecorrencia === "parcelado";
+    setSalvando(true);
+    try {
+      await onSalvar({
+        tipo,
+        tipoRecorrencia,
+        descricao: descricao.trim(),
+        valor: valorDigitado(valor),
+        data,
+        categoriaId,
+        subtipoId: categoriaId === CATEGORIA_ALIMENTACAO && subtipoId ? subtipoId : null,
+        contaId,
+        cartaoId: inicial?.cartaoId ?? null,
+        parcelaAtual: parcelado ? Number(parcelaAtual) : 1,
+        totalParcelas: parcelado ? Number(totalParcelas) : 1,
+        intervaloDias: tipoRecorrencia === "recorrente_personalizado" ? Number(intervaloDias) : null,
+        confirmada: tipoRecorrencia === "unica" ? confirmada : (inicial?.confirmada ?? false),
+      });
+    } catch {
+      Alert.alert("Não foi possível salvar", mensagemErro);
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <View className="gap-4 p-4">
+      <Chips<TipoTransacao>
+        opcoes={[
+          { valor: "despesa", texto: "Despesa" },
+          { valor: "receita", texto: "Receita" },
+        ]}
+        valor={tipo}
+        onChange={mudarTipo}
+      />
+      <Campo rotulo="Descrição" valor={descricao} onChangeText={setDescricao} erro={erros.descricao} placeholder="Ex: Salário, Aluguel..." />
+      <Campo
+        rotulo={tipoRecorrencia === "parcelado" ? "Valor da parcela" : "Valor"}
+        valor={valor}
+        onChangeText={setValor}
+        erro={erros.valor}
+        teclado="decimal-pad"
+        placeholder="0,00"
+      />
+      <SeletorData rotulo="Data" valor={data} onChange={setData} erro={erros.data} />
+      <Seletor
+        rotulo="Categoria"
+        valor={categoriaId}
+        opcoes={categoriasDo(tipo).map((c) => ({ valor: c.id, texto: c.nome }))}
+        onChange={setCategoriaId}
+        erro={erros.categoriaId}
+      />
+      {categoriaId === CATEGORIA_ALIMENTACAO ? (
+        <Seletor
+          rotulo="Subtipo"
+          valor={subtipoId}
+          opcoes={[
+            { valor: "", texto: "Nenhum" },
+            ...dados.categorias.filter((c) => SUBTIPO_IDS.includes(c.id)).map((c) => ({ valor: c.id, texto: c.nome })),
+          ]}
+          onChange={setSubtipoId}
+        />
+      ) : null}
+      <Seletor
+        rotulo="Conta"
+        valor={contaId}
+        opcoes={dados.contas.map((c) => ({ valor: c.id, texto: rotuloConta(c) }))}
+        onChange={setContaId}
+        erro={erros.contaId}
+      />
+      <View className="gap-1">
+        <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-300">Recorrência</Text>
+        <Chips<TipoRecorrencia> opcoes={RECORRENCIAS} valor={tipoRecorrencia} onChange={setTipoRecorrencia} />
+      </View>
+      {tipoRecorrencia === "parcelado" ? (
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <Campo rotulo="Parcela atual" valor={parcelaAtual} onChangeText={setParcelaAtual} teclado="number-pad" erro={erros.parcelaAtual} />
+          </View>
+          <View className="flex-1">
+            <Campo rotulo="Total de parcelas" valor={totalParcelas} onChangeText={setTotalParcelas} teclado="number-pad" erro={erros.totalParcelas} />
+          </View>
+        </View>
+      ) : null}
+      {tipoRecorrencia === "recorrente_personalizado" ? (
+        <Campo
+          rotulo="Repetir a cada (dias)"
+          valor={intervaloDias}
+          onChangeText={setIntervaloDias}
+          teclado="number-pad"
+          erro={erros.intervaloDias}
+          placeholder="Ex: 25"
+        />
+      ) : null}
+      {tipoRecorrencia === "unica" ? (
+        <View className="flex-row items-center justify-between">
+          <Text className="text-neutral-900 dark:text-neutral-100">Transação efetivada</Text>
+          <Switch value={confirmada} onValueChange={setConfirmada} />
+        </View>
+      ) : null}
+      <Botao titulo={salvando ? "Salvando..." : rotuloBotao} desabilitado={salvando} onPress={() => void salvar()} />
+    </View>
+  );
+}

@@ -52,7 +52,7 @@ function Botao({ titulo, onPress }: { titulo: string; onPress: () => void }) {
 
 export default function Configuracoes() {
   return (
-    <View className="flex-1 gap-3 bg-white p-4">
+    <View className="flex-1 gap-3 bg-white p-4 dark:bg-neutral-950">
       <Botao titulo="Exportar backup" onPress={() => void exportar()} />
       <Botao titulo="Importar backup" onPress={() => void importar()} />
     </View>
