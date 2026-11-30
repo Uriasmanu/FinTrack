@@ -109,14 +109,16 @@ export default function TelaTransacoes() {
   return (
     <Pagina>
       <Cabecalho titulo="Extrato" onAdicionar={semContas ? undefined : () => router.push("/transacoes/nova" as never)} />
+      <View className="px-4 pb-2 pt-2">
+        <SeletorMes periodo={periodo} onChange={mudarPeriodo} />
+      </View>
       <SectionList
         sections={secoes}
         keyExtractor={(item) => item.transacao.id}
         stickySectionHeadersEnabled={false}
         contentContainerClassName="pb-8"
         ListHeaderComponent={
-          <View className="gap-3 p-4 pt-2">
-            <SeletorMes periodo={periodo} onChange={mudarPeriodo} />
+          <View className="gap-3 p-4 pt-1">
             {semContas ? (
               <Cartao>
                 <Text className="font-semibold text-texto">Nenhuma conta cadastrada</Text>
