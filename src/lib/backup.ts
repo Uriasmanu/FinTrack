@@ -1,4 +1,5 @@
-import type { DadosApp } from "@/types";
+import type { DadosApp, LinhaFinalizacao, Tecnica, TipoTecnica } from "@/types";
+import { confiancaValida, TIPOS_TECNICA } from "@/lib/jiujitsu";
 import { obterConfigDefault } from "@/data/defaults";
 import { dataExiste } from "@/lib/datas";
 
@@ -77,6 +78,46 @@ function normalizarCalibragem(c: Objeto): DadosApp["calibragens"][number] | null
   return ehNumeroFinito(c.psi) && c.psi > 0 ? { id: c.id, data: c.data, psi: c.psi } : { id: c.id, data: c.data };
 }
 
+function linhasValidas(bruto: unknown, finalizacoes: Set<string>): LinhaFinalizacao[] {
+  if (!Array.isArray(bruto)) return [];
+  const soma = new Map<string, number>();
+  for (const l of bruto) {
+    if (!ehObjeto(l) || typeof l.finalizacaoId !== "string" || !finalizacoes.has(l.finalizacaoId)) continue;
+    if (!Number.isInteger(l.vezes) || (l.vezes as number) < 1) continue;
+    soma.set(l.finalizacaoId, (soma.get(l.finalizacaoId) ?? 0) + (l.vezes as number));
+  }
+  return [...soma].map(([finalizacaoId, vezes]) => ({ finalizacaoId, vezes }));
+}
+
+function normalizarTecnicas(bruto: unknown): Tecnica[] {
+  const vistos = new Set<string>();
+  const validas: Objeto[] = [];
+  for (const t of lista<Objeto>(bruto)) {
+    if (typeof t.id !== "string" || vistos.has(t.id)) continue;
+    if (typeof t.nome !== "string" || !t.nome.trim()) continue;
+    if (!TIPOS_TECNICA.includes(t.tipo as TipoTecnica) || !confiancaValida(t.confianca)) continue;
+    vistos.add(t.id);
+    validas.push(t);
+  }
+  const finalizacoes = new Set(validas.filter((t) => t.tipo === "finalizacao").map((t) => t.id as string));
+  return validas.map((t) => {
+    const base: Tecnica = {
+      id: t.id as string,
+      nome: (t.nome as string).trim(),
+      tipo: t.tipo as TipoTecnica,
+      confianca: t.confianca as number,
+    };
+    if (base.tipo === "finalizacao") return base;
+    const sofridas = linhasValidas(t.finalizacoesSofridas, finalizacoes);
+    const aplicadas = linhasValidas(t.finalizacoesAplicadas, finalizacoes);
+    return {
+      ...base,
+      ...(sofridas.length ? { finalizacoesSofridas: sofridas } : {}),
+      ...(aplicadas.length ? { finalizacoesAplicadas: aplicadas } : {}),
+    };
+  });
+}
+
 function normalizarTransacao(t: Objeto): Objeto {
   const { litros, kmRodados, ...resto } = t;
   return {
@@ -138,6 +179,7 @@ export function parseBackup(json: string): DadosApp | null {
       const calibragem = normalizarCalibragem(c);
       return calibragem ? [calibragem] : [];
     }),
+    tecnicas: normalizarTecnicas(bruto.tecnicas),
     config: {
       ...padrao,
       ...config,

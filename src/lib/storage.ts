@@ -19,6 +19,7 @@ function criarDadosNovos(): DadosApp {
     produtosMercado: [],
     comprasMercado: [],
     calibragens: [],
+    tecnicas: [],
     config: {
       salario: 0,
       tema: Appearance.getColorScheme() === "dark" ? "escuro" : "claro",

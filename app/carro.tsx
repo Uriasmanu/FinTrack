@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
-import { Alert, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
-import { Carro208 } from "@/components/carro/carro-208";
 import { FolhaCalibragem } from "@/components/carro/folha-calibragem";
 import { GraficoConsumo } from "@/components/carro/grafico-consumo";
 import { Cartao } from "@/components/cartao";
@@ -35,7 +34,6 @@ export default function Carro() {
   const adicionarCalibragem = useFinanceStore((s) => s.adicionarCalibragem);
   const excluirCalibragem = useFinanceStore((s) => s.excluirCalibragem);
   const [registrando, setRegistrando] = useState(false);
-  const larguraCarro = Math.min(useWindowDimensions().width - 64, 480);
 
   const resumo = useMemo(() => (dados ? resumirCarro(dados.transacoes) : null), [dados]);
   if (!dados || !resumo) return null;
@@ -59,9 +57,6 @@ export default function Carro() {
   return (
     <RolagemSegura className="flex-1 bg-fundo" contentContainerClassName="gap-3 p-4">
       <Cartao>
-        <View className="items-center">
-          <Carro208 largura={larguraCarro} />
-        </View>
         <Text className="text-lg font-bold tracking-tight text-texto">Peugeot 208 1.0</Text>
         <View className="flex-row justify-between">
           <Text className="text-sm text-suave">Tanque</Text>

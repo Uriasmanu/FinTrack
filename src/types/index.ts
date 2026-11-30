@@ -37,6 +37,24 @@ export interface Calibragem {
   psi?: number;
 }
 
+export type TipoTecnica = "guarda" | "passagem" | "contencao" | "raspagem" | "finalizacao";
+
+export interface LinhaFinalizacao {
+  finalizacaoId: string;
+  vezes: number;
+}
+
+export interface Tecnica {
+  id: string;
+  nome: string;
+  tipo: TipoTecnica;
+  confianca: number;
+  finalizacoesSofridas?: LinhaFinalizacao[];
+  finalizacoesAplicadas?: LinhaFinalizacao[];
+}
+
+export type EntradaTecnica = Omit<Tecnica, "id">;
+
 export interface Categoria {
   id: string;
   nome: string;
@@ -186,4 +204,5 @@ export interface DadosApp {
   produtosMercado: ProdutoMercado[];
   comprasMercado: CompraMercado[];
   calibragens: Calibragem[];
+  tecnicas: Tecnica[];
 }

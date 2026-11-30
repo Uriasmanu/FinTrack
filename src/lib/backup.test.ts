@@ -1,6 +1,58 @@
 import { describe, it, expect } from "vitest";
 import { parseBackup, lerArmazenado } from "@/lib/backup";
 
+describe("parseBackup — técnicas", () => {
+  it("backup sem tecnicas ganha lista vazia", () => {
+    expect(parseBackup('{"transacoes": []}')!.tecnicas).toEqual([]);
+  });
+  it("técnica inválida é descartada", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        tecnicas: [
+          { id: "g1", nome: "  Guarda fechada ", tipo: "guarda", confianca: 7 },
+          { id: "a", nome: "  ", tipo: "guarda", confianca: 5 },
+          { id: "b", nome: "B", tipo: "voo", confianca: 5 },
+          { id: "c", nome: "C", tipo: "guarda", confianca: 11 },
+          { id: "d", nome: "D", tipo: "guarda", confianca: 7.5 },
+          { nome: "E", tipo: "guarda", confianca: 1 },
+          { id: "g1", nome: "Repetida", tipo: "guarda", confianca: 2 },
+        ],
+      })
+    );
+    expect(d!.tecnicas).toEqual([{ id: "g1", nome: "Guarda fechada", tipo: "guarda", confianca: 7 }]);
+  });
+  it("linhas de finalização inválidas são descartadas e repetidas são somadas", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        tecnicas: [
+          { id: "tri", nome: "Triângulo", tipo: "finalizacao", confianca: 6, finalizacoesSofridas: [{ finalizacaoId: "tri", vezes: 1 }] },
+          {
+            id: "gf",
+            nome: "Guarda fechada",
+            tipo: "guarda",
+            confianca: 7,
+            finalizacoesSofridas: [
+              { finalizacaoId: "tri", vezes: 2 },
+              { finalizacaoId: "tri", vezes: 1 },
+              { finalizacaoId: "nao", vezes: 3 },
+              { finalizacaoId: "gf", vezes: 1 },
+              { finalizacaoId: "tri", vezes: 0 },
+            ],
+            finalizacoesAplicadas: [{ finalizacaoId: "tri", vezes: 2.5 }],
+          },
+        ],
+      })
+    )!;
+    const [tri, gf] = d.tecnicas;
+    expect(tri).toEqual({ id: "tri", nome: "Triângulo", tipo: "finalizacao", confianca: 6 });
+    expect("finalizacoesSofridas" in tri).toBe(false);
+    expect(gf.finalizacoesSofridas).toEqual([{ finalizacaoId: "tri", vezes: 3 }]);
+    expect("finalizacoesAplicadas" in gf).toBe(false);
+  });
+});
+
 describe("parseBackup", () => {
   it("rejeita texto que não é JSON", () => {
     expect(parseBackup("não é json")).toBeNull();

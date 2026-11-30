@@ -9,7 +9,9 @@ import type {
   Config,
   AtivoFii,
   EntradaCompraMercado,
+  EntradaTecnica,
 } from "@/types";
+import { incluirTecnica, removerTecnica, substituirTecnica } from "@/lib/jiujitsu";
 import { storage } from "@/lib/storage";
 import { gerarId } from "@/lib/uuid";
 import { registrarCompra, removerCompra, substituirCompra, type EstadoMercado } from "@/lib/mercado-compras";
@@ -70,6 +72,9 @@ interface FinanceState {
   mesclarProdutosMercado: (manterId: string, absorverId: string) => Promise<void>;
   adicionarCalibragem: (dados: { data: string; psi?: number }) => Promise<void>;
   excluirCalibragem: (id: string) => Promise<void>;
+  adicionarTecnica: (entrada: EntradaTecnica) => Promise<"ok" | "duplicado">;
+  editarTecnica: (id: string, entrada: EntradaTecnica) => Promise<"ok" | "duplicado" | "em-uso">;
+  excluirTecnica: (id: string) => Promise<"ok" | "em-uso">;
 }
 
 async function salvar(state: DadosApp) {
@@ -120,6 +125,21 @@ async function gravarCarro(
   set: (parcial: { dados: DadosApp }) => void,
   anterior: DadosApp,
   novo: Pick<DadosApp, "calibragens">
+) {
+  const dados: DadosApp = { ...anterior, ...novo };
+  set({ dados });
+  try {
+    await salvar(dados);
+  } catch (erro) {
+    set({ dados: anterior });
+    throw erro;
+  }
+}
+
+async function gravarJiujitsu(
+  set: (parcial: { dados: DadosApp }) => void,
+  anterior: DadosApp,
+  novo: Pick<DadosApp, "tecnicas">
 ) {
   const dados: DadosApp = { ...anterior, ...novo };
   set({ dados });
@@ -878,5 +898,34 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     const state = get().dados;
     if (!state) return;
     await gravarCarro(set, state, { calibragens: state.calibragens.filter((c) => c.id !== id) });
+  },
+
+  // ==================== Jiu-jitsu ====================
+
+  adicionarTecnica: async (entrada) => {
+    const state = get().dados;
+    if (!state) return "ok";
+    const r = incluirTecnica(state.tecnicas, entrada, gerarId());
+    if (typeof r === "string") return r;
+    await gravarJiujitsu(set, state, { tecnicas: r });
+    return "ok";
+  },
+
+  editarTecnica: async (id, entrada) => {
+    const state = get().dados;
+    if (!state) return "ok";
+    const r = substituirTecnica(state.tecnicas, id, entrada);
+    if (typeof r === "string") return r;
+    await gravarJiujitsu(set, state, { tecnicas: r });
+    return "ok";
+  },
+
+  excluirTecnica: async (id) => {
+    const state = get().dados;
+    if (!state) return "ok";
+    const r = removerTecnica(state.tecnicas, id);
+    if (typeof r === "string") return r;
+    await gravarJiujitsu(set, state, { tecnicas: r });
+    return "ok";
   },
 }));
