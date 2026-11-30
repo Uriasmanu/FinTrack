@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Alert, ScrollView, Text } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Formulario } from "@/components/transacoes/formulario";
@@ -7,17 +8,17 @@ import { useFinanceStore } from "@/stores/useFinanceStore";
 export default function EditarTransacao() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const transacao = useFinanceStore((s) => s.dados?.transacoes.find((t) => t.id === id));
   const substituirTransacoes = useFinanceStore((s) => s.substituirTransacoes);
+  // Fixada na abertura: salvar pode remover a original da store antes do router.back().
+  const [original] = useState(() => useFinanceStore.getState().dados?.transacoes.find((t) => t.id === id));
 
-  if (!transacao) {
+  if (!original) {
     return <Text className="p-4 text-neutral-900 dark:text-neutral-100">Transação não encontrada</Text>;
   }
-  const original = transacao;
 
   async function gravar(dados: DadosFormTransacao, escopo?: EscopoEdicao) {
     const atuais = useFinanceStore.getState().dados?.transacoes ?? [];
-    await substituirTransacoes(aplicarEdicao(atuais, original, dados, escopo));
+    await substituirTransacoes(aplicarEdicao(atuais, original!, dados, escopo));
     router.back();
   }
 
@@ -30,7 +31,7 @@ export default function EditarTransacao() {
   }
 
   async function salvar(dados: DadosFormTransacao) {
-    if (!exigeEscopo(original, dados)) {
+    if (!exigeEscopo(original!, dados)) {
       await gravar(dados);
       return;
     }

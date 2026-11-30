@@ -55,36 +55,6 @@ export function calcularSaldo(transacoes: Transacao[]): number {
   }, 0);
 }
 
-export function calcularReceitasMes(
-  transacoes: Transacao[],
-  mes: number,
-  ano: number
-): number {
-  return transacoes
-    .filter(
-      (t) =>
-        t.tipo === "receita" &&
-        new Date(t.data).getMonth() === mes &&
-        new Date(t.data).getFullYear() === ano
-    )
-    .reduce((total, t) => total + t.valor, 0);
-}
-
-export function calcularDespesasMes(
-  transacoes: Transacao[],
-  mes: number,
-  ano: number
-): number {
-  return transacoes
-    .filter(
-      (t) =>
-        t.tipo === "despesa" &&
-        new Date(t.data).getMonth() === mes &&
-        new Date(t.data).getFullYear() === ano
-    )
-    .reduce((total, t) => total + t.valor, 0);
-}
-
 export function calcularVariacaoMes(atual: number, anterior: number): number {
   if (anterior === 0) return 0;
   return ((atual - anterior) / Math.abs(anterior)) * 100;

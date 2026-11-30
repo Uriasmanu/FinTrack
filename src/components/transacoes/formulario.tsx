@@ -9,9 +9,9 @@ import { hojeISO } from "@/lib/datas";
 import type { DadosFormTransacao } from "@/lib/edicao-transacao";
 import { CATEGORIA_ALIMENTACAO, SUBTIPO_IDS } from "@/lib/categorias-ids";
 import { rotuloConta } from "@/lib/rotulos";
-import { valorDigitado, validarTransacao } from "@/lib/validacao";
+import { idOuVazio, valorDigitado, validarTransacao } from "@/lib/validacao";
 import { useFinanceStore } from "@/stores/useFinanceStore";
-import type { TipoRecorrencia, TipoTransacao, Transacao } from "@/types";
+import type { Categoria, TipoRecorrencia, TipoTransacao, Transacao } from "@/types";
 
 type Props = {
   inicial?: Transacao;
@@ -27,15 +27,26 @@ const RECORRENCIAS: { valor: TipoRecorrencia; texto: string }[] = [
   { valor: "parcelado", texto: "Parcelado" },
 ];
 
+function categoriasDoTipo(categorias: Categoria[], tipo: TipoTransacao): Categoria[] {
+  return categorias.filter((c) => (c.tipo === tipo || c.tipo === "ambos") && !SUBTIPO_IDS.includes(c.id));
+}
+
 export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Props) {
   const dados = useFinanceStore((s) => s.dados);
   const [tipo, setTipo] = useState<TipoTransacao>(inicial?.tipo ?? "despesa");
   const [descricao, setDescricao] = useState(inicial?.descricao ?? "");
   const [valor, setValor] = useState(inicial ? String(inicial.valor).replace(".", ",") : "");
   const [data, setData] = useState(inicial?.data ?? hojeISO());
-  const [categoriaId, setCategoriaId] = useState(inicial?.categoriaId ?? "");
+  const [categoriaId, setCategoriaId] = useState(() =>
+    idOuVazio(
+      inicial?.categoriaId ?? "",
+      categoriasDoTipo(dados?.categorias ?? [], inicial?.tipo ?? "despesa").map((c) => c.id)
+    )
+  );
   const [subtipoId, setSubtipoId] = useState(inicial?.subtipoId ?? "");
-  const [contaId, setContaId] = useState(inicial?.contaId ?? dados?.contas[0]?.id ?? "");
+  const [contaId, setContaId] = useState(() =>
+    idOuVazio(inicial?.contaId ?? dados?.contas[0]?.id ?? "", (dados?.contas ?? []).map((c) => c.id))
+  );
   const [tipoRecorrencia, setTipoRecorrencia] = useState<TipoRecorrencia>(inicial?.tipoRecorrencia ?? "unica");
   const [parcelaAtual, setParcelaAtual] = useState(String(inicial?.parcelaAtual ?? 1));
   const [totalParcelas, setTotalParcelas] = useState(String(inicial?.totalParcelas ?? 1));
@@ -47,9 +58,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
   if (!dados) return null;
 
   function categoriasDo(t: TipoTransacao) {
-    return dados!.categorias.filter(
-      (c) => (c.tipo === t || c.tipo === "ambos") && !SUBTIPO_IDS.includes(c.id)
-    );
+    return categoriasDoTipo(dados!.categorias, t);
   }
 
   function mudarTipo(novo: TipoTransacao) {

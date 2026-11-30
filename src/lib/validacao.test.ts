@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validarTransacao, validarConta, validarCategoria, valorDigitado } from "@/lib/validacao";
+import { validarTransacao, validarConta, validarCategoria, valorDigitado, idOuVazio } from "@/lib/validacao";
 
 const valida = {
   descricao: "Aluguel", valor: "1.234,56", data: "2026-11-05", categoriaId: "cat", contaId: "c1",
@@ -51,6 +51,7 @@ describe("validarTransacao", () => {
     expect(validarTransacao({ ...base, intervaloDias: null }).intervaloDias).toBe("Informe o intervalo em dias");
     expect(validarTransacao({ ...base, intervaloDias: 0 }).intervaloDias).toBe("Informe o intervalo em dias");
     expect(validarTransacao({ ...base, intervaloDias: 25 })).toEqual({});
+    expect(validarTransacao({ ...base, intervaloDias: 2.5 }).intervaloDias).toBe("Informe o intervalo em dias");
   });
   it("regras de parcela e intervalo só valem para o tipo correspondente", () => {
     const e = validarTransacao({ ...valida, parcelaAtual: 9, totalParcelas: 0, intervaloDias: 0 });
@@ -75,5 +76,13 @@ describe("validarCategoria", () => {
     expect(e.nome).toBe("Nome é obrigatório");
     expect(e.cor).toBe("Cor é obrigatória");
     expect(validarCategoria({ nome: "Lazer", cor: "#3B82F6" })).toEqual({});
+  });
+});
+
+describe("idOuVazio", () => {
+  it("mantém o id que ainda existe e esvazia o que sumiu", () => {
+    expect(idOuVazio("a", ["a", "b"])).toBe("a");
+    expect(idOuVazio("excluida", ["a", "b"])).toBe("");
+    expect(idOuVazio("a", [])).toBe("");
   });
 });

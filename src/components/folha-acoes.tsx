@@ -1,4 +1,4 @@
-import { Modal, Pressable, Text, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 type Props = {
   visivel: boolean;
@@ -9,7 +9,8 @@ type Props = {
 export function FolhaAcoes({ visivel, acoes, onFechar }: Props) {
   return (
     <Modal visible={visivel} transparent animationType="slide" onRequestClose={onFechar}>
-      <Pressable className="flex-1 justify-end bg-black/50" onPress={onFechar}>
+      <View className="flex-1 justify-end">
+        <Pressable style={StyleSheet.absoluteFill} className="bg-black/50" onPress={onFechar} />
         <View className="gap-1 rounded-t-2xl bg-white p-4 dark:bg-neutral-900">
           {acoes.map((a) => (
             <Pressable
@@ -29,7 +30,7 @@ export function FolhaAcoes({ visivel, acoes, onFechar }: Props) {
             <Text className="text-center text-base text-neutral-500">Cancelar</Text>
           </Pressable>
         </View>
-      </Pressable>
+      </View>
     </Modal>
   );
 }

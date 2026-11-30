@@ -93,18 +93,6 @@ export function criarTransacoesRecorrentes({
   return [];
 }
 
-export function gerarParcelasMesAtual(
-  transacoes: Transacao[],
-  mes: number,
-  ano: number
-): Transacao[] {
-  return transacoes.filter((t) => {
-    if (t.tipoRecorrencia !== "recorrente") return false;
-    const data = new Date(t.data);
-    return data.getDate() <= new Date(ano, mes + 1, 0).getDate();
-  });
-}
-
 export function excluirParcelasFuturas(
   transacoes: Transacao[],
   grupoParcelaId: string,

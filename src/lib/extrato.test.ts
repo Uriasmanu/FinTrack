@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { montarExtrato, type FiltrosTransacao } from "@/lib/extrato";
+import { montarExtrato, filtrosValidos, type FiltrosTransacao } from "@/lib/extrato";
 import type { Conta, Transacao } from "@/types";
 
 const c1: Conta = { id: "c1", banco: "Itaú", saldoInicial: 1000, tipo: "corrente" };
@@ -84,5 +84,18 @@ describe("montarExtrato", () => {
     expect(e.total).toBe(0);
     expect(e.saldoFinal).toBe(1150);
     expect(e.saldoConfirmadoFinal).toBe(1200);
+  });
+});
+
+describe("filtrosValidos", () => {
+  const categorias = [{ id: "catA", nome: "A", cor: "#000", icone: "x", tipo: "despesa" as const }];
+
+  it("mantém filtros que ainda apontam para conta e categoria existentes", () => {
+    const f = { ...todos, contaId: "c1", categoriaId: "catA" };
+    expect(filtrosValidos(f, [c1], categorias)).toEqual(f);
+  });
+  it("volta para todas quando a conta ou a categoria foi excluída", () => {
+    const f = { ...todos, contaId: "excluida", categoriaId: "sumiu", busca: "x" };
+    expect(filtrosValidos(f, [c1], categorias)).toEqual({ ...todos, busca: "x" });
   });
 });

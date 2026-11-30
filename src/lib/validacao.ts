@@ -43,7 +43,9 @@ export function validarTransacao(f: {
   }
 
   if (f.tipoRecorrencia === "recorrente_personalizado") {
-    if (!f.intervaloDias || f.intervaloDias < 1) erros.intervaloDias = "Informe o intervalo em dias";
+    if (!Number.isInteger(f.intervaloDias) || (f.intervaloDias ?? 0) < 1) {
+      erros.intervaloDias = "Informe o intervalo em dias";
+    }
   }
 
   return erros;
@@ -63,4 +65,9 @@ export function validarCategoria(f: { nome: string; cor: string }): Erros<"nome"
   if (!f.nome.trim()) erros.nome = "Nome é obrigatório";
   if (!f.cor) erros.cor = "Cor é obrigatória";
   return erros;
+}
+
+/** Evita gravar referência a conta ou categoria que não existe mais. */
+export function idOuVazio(id: string, validos: string[]): string {
+  return validos.includes(id) ? id : "";
 }

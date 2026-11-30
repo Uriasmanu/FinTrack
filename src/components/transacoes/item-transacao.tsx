@@ -7,11 +7,12 @@ type Props = {
   transacao: Transacao;
   categoria?: Categoria;
   conta?: Conta;
+  subtipo?: Categoria;
   saldoAcumulado: number;
   onPress: () => void;
 };
 
-export function ItemTransacao({ transacao: t, categoria, conta, saldoAcumulado, onPress }: Props) {
+export function ItemTransacao({ transacao: t, categoria, conta, subtipo, saldoAcumulado, onPress }: Props) {
   const recorrente = t.tipoRecorrencia === "recorrente" || t.tipoRecorrencia === "recorrente_personalizado";
   const receita = t.tipo === "receita";
 
@@ -34,6 +35,11 @@ export function ItemTransacao({ transacao: t, categoria, conta, saldoAcumulado, 
           {categoria ? (
             <Text style={{ color: categoria.cor }} className="text-xs">
               {categoria.nome}
+            </Text>
+          ) : null}
+          {subtipo ? (
+            <Text style={{ color: subtipo.cor }} className="text-xs">
+              {subtipo.nome}
             </Text>
           ) : null}
           {conta ? <Text className="text-xs text-neutral-500">{rotuloConta(conta)}</Text> : null}

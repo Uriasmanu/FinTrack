@@ -20,7 +20,6 @@ import {
   renomearItemNasCompras,
 } from "@/lib/calculos-mercado";
 import { obterCategoriasDefault, obterConfigDefault, obterMetasDefault } from "@/data/defaults";
-import { CATEGORIA_TRANSFERENCIA } from "@/lib/categorias-ids";
 import {
   criarTransacoesRecorrentes,
   excluirParcelasFuturas,
@@ -53,9 +52,6 @@ interface FinanceState {
   excluirMeta: (id: string) => Promise<void>;
   atualizarConfig: (dados: Partial<Config>) => Promise<void>;
   obterSaldoAtual: () => number;
-  obterReceitasMes: (mes: number, ano: number) => number;
-  obterDespesasMes: (mes: number, ano: number) => number;
-  obterTransacoesMes: (mes: number, ano: number) => Transacao[];
   obterUltimasTransacoes: (quantidade: number) => Transacao[];
   obterSaldoConta: (contaId: string) => number;
   obterFaturaCartao: (cartaoId: string) => number;
@@ -629,49 +625,6 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       .reduce((saldo, t) => {
         return t.tipo === "receita" ? saldo + t.valor : saldo - t.valor;
       }, 0);
-  },
-
-  obterReceitasMes: (mes, ano) => {
-    const state = get().dados;
-    if (!state) return 0;
-
-    return state.transacoes
-      .filter(
-        (t) =>
-          t.confirmada &&
-          t.tipo === "receita" &&
-          t.categoriaId !== CATEGORIA_TRANSFERENCIA &&
-          new Date(t.data).getMonth() === mes &&
-          new Date(t.data).getFullYear() === ano
-      )
-      .reduce((total, t) => total + t.valor, 0);
-  },
-
-  obterDespesasMes: (mes, ano) => {
-    const state = get().dados;
-    if (!state) return 0;
-
-    return state.transacoes
-      .filter(
-        (t) =>
-          t.confirmada &&
-          t.tipo === "despesa" &&
-          t.categoriaId !== CATEGORIA_TRANSFERENCIA &&
-          new Date(t.data).getMonth() === mes &&
-          new Date(t.data).getFullYear() === ano
-      )
-      .reduce((total, t) => total + t.valor, 0);
-  },
-
-  obterTransacoesMes: (mes, ano) => {
-    const state = get().dados;
-    if (!state) return [];
-
-    return state.transacoes.filter((t) => {
-      if (!t.confirmada) return false;
-      const data = new Date(t.data);
-      return data.getMonth() === mes && data.getFullYear() === ano;
-    });
   },
 
   obterUltimasTransacoes: (quantidade) => {

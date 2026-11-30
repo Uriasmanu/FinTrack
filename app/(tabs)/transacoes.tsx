@@ -11,7 +11,7 @@ import { ItemTransacao } from "@/components/transacoes/item-transacao";
 import { formatarData, formatarMoeda } from "@/lib/calculos";
 import { hojeISO } from "@/lib/datas";
 import { excluirEstaEAsSeguintes, excluirSomenteEsta } from "@/lib/edicao-transacao";
-import { montarExtrato, type FiltrosTransacao } from "@/lib/extrato";
+import { filtrosValidos, montarExtrato, type FiltrosTransacao } from "@/lib/extrato";
 import { periodoDe, primeiroDia, ultimoDia, type Periodo } from "@/lib/periodo";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import type { Transacao } from "@/types";
@@ -41,9 +41,13 @@ export default function TelaTransacoes() {
   const [filtros, setFiltros] = useState<FiltrosTransacao>(() => filtrosDoPeriodo(periodoDe(hojeISO())));
   const [selecionada, setSelecionada] = useState<Transacao | null>(null);
 
-  const extrato = useMemo(
-    () => (dados ? montarExtrato(dados, filtros) : null),
+  const filtrosEfetivos = useMemo(
+    () => (dados ? filtrosValidos(filtros, dados.contas, dados.categorias) : filtros),
     [dados, filtros]
+  );
+  const extrato = useMemo(
+    () => (dados ? montarExtrato(dados, filtrosEfetivos) : null),
+    [dados, filtrosEfetivos]
   );
   if (!dados || !extrato) return null;
 
@@ -117,7 +121,7 @@ export default function TelaTransacoes() {
             ) : null}
             <Botao titulo="Nova transação" desabilitado={semContas} onPress={() => router.push("/transacoes/nova" as never)} />
             <Filtros
-              filtros={filtros}
+              filtros={filtrosEfetivos}
               onChange={setFiltros}
               onLimpar={limpar}
               categorias={dados.categorias}
@@ -140,6 +144,11 @@ export default function TelaTransacoes() {
             transacao={item.transacao}
             categoria={dados.categorias.find((c) => c.id === item.transacao.categoriaId)}
             conta={dados.contas.find((c) => c.id === item.transacao.contaId)}
+            subtipo={
+              item.transacao.subtipoId
+                ? dados.categorias.find((c) => c.id === item.transacao.subtipoId)
+                : undefined
+            }
             saldoAcumulado={item.saldoAcumulado}
             onPress={() => setSelecionada(item.transacao)}
           />

@@ -1,4 +1,4 @@
-import type { DadosApp, Transacao } from "@/types";
+import type { Categoria, Conta, DadosApp, Transacao } from "@/types";
 
 export type FiltrosTransacao = {
   busca: string;
@@ -88,4 +88,19 @@ export function montarExtrato(
   }
 
   return { dias, saldoFinal: acumulado, saldoConfirmadoFinal: confirmado, total: lista.length };
+}
+
+export function filtrosValidos(
+  filtros: FiltrosTransacao,
+  contas: Conta[],
+  categorias: Categoria[]
+): FiltrosTransacao {
+  const contaExiste = filtros.contaId === "todas" || contas.some((c) => c.id === filtros.contaId);
+  const categoriaExiste =
+    filtros.categoriaId === "todas" || categorias.some((c) => c.id === filtros.categoriaId);
+  return {
+    ...filtros,
+    contaId: contaExiste ? filtros.contaId : "todas",
+    categoriaId: categoriaExiste ? filtros.categoriaId : "todas",
+  };
 }

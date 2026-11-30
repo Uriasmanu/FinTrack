@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FlatList, Modal, Pressable, Text, View } from "react-native";
+import { FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 type Props<T extends string> = {
   rotulo: string;
@@ -24,7 +24,8 @@ export function Seletor<T extends string>({ rotulo, valor, opcoes, onChange, err
       </Pressable>
       {erro ? <Text className="text-xs text-red-600">{erro}</Text> : null}
       <Modal visible={aberto} transparent animationType="fade" onRequestClose={() => setAberto(false)}>
-        <Pressable className="flex-1 justify-center bg-black/50 p-6" onPress={() => setAberto(false)}>
+        <View className="flex-1 justify-center p-6">
+          <Pressable style={StyleSheet.absoluteFill} className="bg-black/50" onPress={() => setAberto(false)} />
           <View className="max-h-96 rounded-xl bg-white p-2 dark:bg-neutral-900">
             <FlatList
               data={opcoes}
@@ -46,7 +47,7 @@ export function Seletor<T extends string>({ rotulo, valor, opcoes, onChange, err
               )}
             />
           </View>
-        </Pressable>
+        </View>
       </Modal>
     </View>
   );
