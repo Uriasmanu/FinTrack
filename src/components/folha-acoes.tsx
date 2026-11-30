@@ -11,7 +11,8 @@ export function FolhaAcoes({ visivel, acoes, onFechar }: Props) {
     <Modal visible={visivel} transparent animationType="slide" onRequestClose={onFechar}>
       <View className="flex-1 justify-end">
         <Pressable style={StyleSheet.absoluteFill} className="bg-black/50" onPress={onFechar} />
-        <View className="gap-1 rounded-t-2xl bg-white p-4 dark:bg-neutral-900">
+        <View className="gap-1 rounded-t-3xl bg-superficie p-4 pb-8">
+          <View className="mb-2 h-1 w-10 self-center rounded-full bg-borda" />
           {acoes.map((a) => (
             <Pressable
               key={a.texto}
@@ -19,15 +20,13 @@ export function FolhaAcoes({ visivel, acoes, onFechar }: Props) {
                 onFechar();
                 a.onPress();
               }}
-              className="rounded-lg p-4 active:bg-neutral-100 dark:active:bg-neutral-800"
+              className="rounded-2xl p-4 active:bg-elevada"
             >
-              <Text className={`text-base ${a.perigo ? "text-red-600" : "text-neutral-900 dark:text-neutral-100"}`}>
-                {a.texto}
-              </Text>
+              <Text className={`text-base font-medium ${a.perigo ? "text-despesa" : "text-texto"}`}>{a.texto}</Text>
             </Pressable>
           ))}
-          <Pressable onPress={onFechar} className="rounded-lg p-4">
-            <Text className="text-center text-base text-neutral-500">Cancelar</Text>
+          <Pressable onPress={onFechar} className="rounded-2xl p-4">
+            <Text className="text-center text-base text-suave">Cancelar</Text>
           </Pressable>
         </View>
       </View>

@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { formatarData } from "@/lib/calculos";
 import { hojeISO } from "@/lib/datas";
+import { useCores } from "@/tema";
 
 type Props = { rotulo: string; valor: string; onChange: (data: string) => void; erro?: string };
 
@@ -12,18 +14,20 @@ function paraDate(texto: string): Date {
 }
 
 export function SeletorData({ rotulo, valor, onChange, erro }: Props) {
+  const cores = useCores();
   const [aberto, setAberto] = useState(false);
 
   return (
-    <View className="gap-1">
-      <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-300">{rotulo}</Text>
+    <View className="gap-1.5">
+      <Text className="text-xs font-semibold uppercase tracking-wide text-suave">{rotulo}</Text>
       <Pressable
         onPress={() => setAberto(true)}
-        className="rounded-xl border border-neutral-300 bg-white p-3 dark:border-neutral-700 dark:bg-neutral-900"
+        className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3.5"
       >
-        <Text className="text-neutral-900 dark:text-neutral-100">{valor ? formatarData(valor) : "Selecione"}</Text>
+        <Text className="text-base text-texto">{valor ? formatarData(valor) : "Selecione"}</Text>
+        <Ionicons name="calendar-outline" size={18} color={cores.suave} />
       </Pressable>
-      {erro ? <Text className="text-xs text-red-600">{erro}</Text> : null}
+      {erro ? <Text className="text-xs text-despesa">{erro}</Text> : null}
       {aberto ? (
         <DateTimePicker
           value={paraDate(valor)}

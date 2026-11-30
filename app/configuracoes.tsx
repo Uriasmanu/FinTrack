@@ -92,12 +92,12 @@ export default function Configuracoes() {
   const [corrompido] = useState(() => storage.lerDadosCorrompidos());
 
   return (
-    <View className="flex-1 gap-3 bg-white p-4 dark:bg-neutral-950">
+    <View className="flex-1 gap-3 bg-fundo p-4">
       <Botao titulo="Exportar backup" onPress={() => void exportar()} />
       <Botao titulo="Importar backup" onPress={() => void importar()} />
       {corrompido ? (
         <View className="gap-2 pt-4">
-          <Text className="text-sm text-neutral-600 dark:text-neutral-400">
+          <Text className="text-sm text-suave">
             Dados ilegíveis foram encontrados num carregamento anterior. A cópia foi guardada e pode ser exportada.
           </Text>
           <Botao

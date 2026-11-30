@@ -1,5 +1,4 @@
 import { Text, View } from "react-native";
-import { Cartao } from "@/components/cartao";
 import { formatarMoeda } from "@/lib/calculos";
 import type { Periodo } from "@/lib/periodo";
 import { resumoMensal } from "@/lib/resumo-mensal";
@@ -7,26 +6,29 @@ import type { Transacao } from "@/types";
 
 type Props = { transacoes: Transacao[]; periodo: Periodo; hoje: string };
 
-function Linha({ rotulo, valor, cor }: { rotulo: string; valor: string; cor?: string }) {
+function Mini({ rotulo, valor, cor = "text-texto" }: { rotulo: string; valor: string; cor?: string }) {
   return (
-    <View className="flex-row justify-between">
-      <Text className="text-neutral-600 dark:text-neutral-400">{rotulo}</Text>
-      <Text className={`font-medium ${cor ?? "text-neutral-900 dark:text-neutral-100"}`}>{valor}</Text>
+    <View className="flex-1 gap-0.5 rounded-2xl border border-borda bg-superficie p-3">
+      <Text className="text-xs text-suave">{rotulo}</Text>
+      <Text className={`text-base font-bold ${cor}`} numberOfLines={1} adjustsFontSizeToFit>
+        {valor}
+      </Text>
     </View>
   );
 }
 
 export function ResumoDoMes({ transacoes, periodo, hoje }: Props) {
   const r = resumoMensal(transacoes, periodo, hoje);
-  const corEconomia = r.percentualEconomia > 0 ? "text-green-600" : r.percentualEconomia < 0 ? "text-red-600" : undefined;
+  const corEconomia = r.percentualEconomia > 0 ? "text-receita" : r.percentualEconomia < 0 ? "text-despesa" : undefined;
 
   return (
-    <Cartao>
-      <Text className="text-sm text-neutral-500 dark:text-neutral-400">Resumo mensal</Text>
-      <Linha rotulo="Transações no mês" valor={String(r.quantidade)} />
-      <Linha rotulo="Média de gasto por dia" valor={formatarMoeda(r.mediaGastoDiario)} />
-      <Linha rotulo="Maior transação" valor={formatarMoeda(r.maiorTransacao)} />
-      <Linha rotulo="Economia" valor={`${r.percentualEconomia.toFixed(1)}%`} cor={corEconomia} />
-    </Cartao>
+    <View className="gap-2">
+      <View className="flex-row gap-3">
+        <Mini rotulo="Média por dia" valor={formatarMoeda(r.mediaGastoDiario)} />
+        <Mini rotulo="Maior transação" valor={formatarMoeda(r.maiorTransacao)} />
+        <Mini rotulo="Economia" valor={`${r.percentualEconomia.toFixed(0)}%`} cor={corEconomia} />
+      </View>
+      <Text className="px-1 text-xs text-suave">{r.quantidade} transação(ões) efetivada(s) no mês</Text>
+    </View>
   );
 }

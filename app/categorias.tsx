@@ -46,7 +46,7 @@ export default function TelaCategorias() {
     <ScrollView contentContainerClassName="gap-3 p-4">
       <Botao titulo="Nova categoria" onPress={() => setFormulario({})} />
       {dados.categorias.length === 0 ? (
-        <Text className="text-center text-neutral-500">Nenhuma categoria cadastrada</Text>
+        <Text className="text-center text-suave">Nenhuma categoria cadastrada</Text>
       ) : (
         dados.categorias.map((c) => (
           <CartaoCategoria

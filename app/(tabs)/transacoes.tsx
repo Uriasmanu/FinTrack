@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
 import { FolhaAcoes } from "@/components/folha-acoes";
+import { Cabecalho, Pagina } from "@/components/pagina";
 import { SeletorMes } from "@/components/seletor-mes";
 import { confirmar } from "@/components/confirmacao";
 import { Filtros } from "@/components/transacoes/filtros";
@@ -28,7 +29,7 @@ function filtrosDoPeriodo(p: Periodo): FiltrosTransacao {
 }
 
 function corSaldo(valor: number): string {
-  return Math.round(valor * 100) / 100 >= 0 ? "text-green-600" : "text-red-600";
+  return Math.round(valor * 100) / 100 >= 0 ? "text-receita" : "text-despesa";
 }
 
 export default function TelaTransacoes() {
@@ -103,23 +104,25 @@ export default function TelaTransacoes() {
     : [];
 
   const secoes = extrato.dias.map((dia) => ({ dia, data: dia.itens }));
+  const hoje = hojeISO();
 
   return (
-    <View className="flex-1">
+    <Pagina>
+      <Cabecalho titulo="Extrato" onAdicionar={semContas ? undefined : () => router.push("/transacoes/nova" as never)} />
       <SectionList
         sections={secoes}
         keyExtractor={(item) => item.transacao.id}
         stickySectionHeadersEnabled={false}
+        contentContainerClassName="pb-8"
         ListHeaderComponent={
-          <View className="gap-3 p-4">
+          <View className="gap-3 p-4 pt-2">
             <SeletorMes periodo={periodo} onChange={mudarPeriodo} />
             {semContas ? (
               <Cartao>
-                <Text className="font-medium text-neutral-900 dark:text-neutral-100">Nenhuma conta cadastrada</Text>
+                <Text className="font-semibold text-texto">Nenhuma conta cadastrada</Text>
                 <Botao titulo="Ir para Contas" variante="secundario" onPress={() => router.push("/contas" as never)} />
               </Cartao>
             ) : null}
-            <Botao titulo="Nova transação" desabilitado={semContas} onPress={() => router.push("/transacoes/nova" as never)} />
             <Filtros
               filtros={filtrosEfetivos}
               onChange={setFiltros}
@@ -127,19 +130,33 @@ export default function TelaTransacoes() {
               categorias={dados.categorias}
               contas={dados.contas}
             />
-            <Text className="text-xs text-neutral-500">{extrato.total} transação(ões)</Text>
+            <Text className="text-xs text-suave">{extrato.total} transação(ões)</Text>
           </View>
         }
-        renderSectionHeader={({ section }) => (
-          <View className="flex-row justify-between bg-neutral-100 px-4 py-2 dark:bg-neutral-800">
-            <Text className="font-medium text-neutral-900 dark:text-neutral-100">{formatarData(section.dia.data)}</Text>
-            <Text className="text-xs text-neutral-500">
-              Início: {formatarMoeda(section.dia.saldoInicio)}
-              {section.dia.temPendente ? ` · Efetivado: ${formatarMoeda(section.dia.saldoConfirmadoFim)}` : ""}
-            </Text>
-          </View>
-        )}
-        renderItem={({ item }) => (
+        renderSectionHeader={({ section }) => {
+          const liquido = section.dia.itens.reduce(
+            (total, { transacao: t }) => total + (t.tipo === "receita" ? t.valor : -t.valor),
+            0
+          );
+          return (
+            <View className="mx-4 mb-1 mt-3 flex-row items-end justify-between px-1">
+              <View>
+                <Text className="text-xs font-bold uppercase tracking-wide text-suave">
+                  {section.dia.data === hoje ? "Hoje · " : ""}
+                  {formatarData(section.dia.data)}
+                </Text>
+                <Text className={`text-[11px] ${corSaldo(section.dia.saldoFim)}`}>
+                  Saldo do dia {formatarMoeda(section.dia.saldoFim)}
+                </Text>
+              </View>
+              <Text className={`text-sm font-bold ${corSaldo(liquido)}`}>
+                {liquido >= 0 ? "+ " : "− "}
+                {formatarMoeda(Math.abs(liquido))}
+              </Text>
+            </View>
+          );
+        }}
+        renderItem={({ item, index, section }) => (
           <ItemTransacao
             transacao={item.transacao}
             categoria={dados.categorias.find((c) => c.id === item.transacao.categoriaId)}
@@ -149,32 +166,23 @@ export default function TelaTransacoes() {
                 ? dados.categorias.find((c) => c.id === item.transacao.subtipoId)
                 : undefined
             }
-            saldoAcumulado={item.saldoAcumulado}
+            primeiro={index === 0}
+            ultimo={index === section.data.length - 1}
             onPress={() => setSelecionada(item.transacao)}
           />
         )}
-        renderSectionFooter={({ section }) => (
-          <Text className={`px-4 py-2 text-right text-xs font-medium ${corSaldo(section.dia.saldoFim)}`}>
-            Saldo do dia: {formatarMoeda(section.dia.saldoFim)}
-          </Text>
-        )}
-        ListEmptyComponent={
-          <Text className="p-4 text-center text-neutral-500">Nenhuma transação encontrada</Text>
-        }
+        ListEmptyComponent={<Text className="p-4 text-center text-suave">Nenhuma transação encontrada</Text>}
         ListFooterComponent={
-          <View className="gap-1 p-4">
-            <Text className={`text-right font-semibold ${corSaldo(extrato.saldoFinal)}`}>
-              Saldo final (projetado): {formatarMoeda(extrato.saldoFinal)}
-            </Text>
+          <View className="m-4 gap-1 rounded-[20px] border border-borda bg-superficie p-4">
+            <Text className="text-xs text-suave">Saldo final (projetado)</Text>
+            <Text className={`text-xl font-bold ${corSaldo(extrato.saldoFinal)}`}>{formatarMoeda(extrato.saldoFinal)}</Text>
             {extrato.saldoConfirmadoFinal !== extrato.saldoFinal ? (
-              <Text className="text-right text-xs text-neutral-500">
-                Efetivado: {formatarMoeda(extrato.saldoConfirmadoFinal)}
-              </Text>
+              <Text className="text-xs text-suave">Efetivado: {formatarMoeda(extrato.saldoConfirmadoFinal)}</Text>
             ) : null}
           </View>
         }
       />
       <FolhaAcoes visivel={selecionada !== null} acoes={acoes} onFechar={() => setSelecionada(null)} />
-    </View>
+    </Pagina>
   );
 }

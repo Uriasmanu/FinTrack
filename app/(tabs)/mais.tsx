@@ -1,15 +1,26 @@
+import type { ComponentProps } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Chips } from "@/components/chips";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Cartao } from "@/components/cartao";
+import { Pagina, Cabecalho } from "@/components/pagina";
+import { Segmento } from "@/components/segmento";
 import { useFinanceStore } from "@/stores/useFinanceStore";
+import { useCores } from "@/tema";
 import type { Tema } from "@/types";
 
-function Linha({ texto, destino }: { texto: string; destino: string }) {
+type NomeIcone = ComponentProps<typeof Ionicons>["name"];
+
+function Linha({ texto, destino, icone }: { texto: string; destino: string; icone: NomeIcone }) {
   const router = useRouter();
+  const cores = useCores();
   return (
-    <Pressable onPress={() => router.push(destino as never)} className="py-3">
-      <Text className="text-base text-neutral-900 dark:text-neutral-100">{texto}</Text>
+    <Pressable onPress={() => router.push(destino as never)} className="flex-row items-center gap-3 py-2 active:opacity-70">
+      <View className="h-10 w-10 items-center justify-center rounded-[14px] bg-marca-clara">
+        <Ionicons name={icone} size={20} color={cores.marca} />
+      </View>
+      <Text className="flex-1 text-base font-medium text-texto">{texto}</Text>
+      <Ionicons name="chevron-forward" size={18} color={cores.suave} />
     </Pressable>
   );
 }
@@ -27,22 +38,25 @@ export default function Mais() {
   }
 
   return (
-    <View className="flex-1 gap-4 p-4">
-      <Cartao>
-        <Linha texto="Categorias" destino="/categorias" />
-        <Linha texto="Configurações" destino="/configuracoes" />
-      </Cartao>
-      <Cartao>
-        <Text className="font-medium text-neutral-900 dark:text-neutral-100">Tema</Text>
-        <Chips<Tema>
-          opcoes={[
-            { valor: "claro", texto: "Claro" },
-            { valor: "escuro", texto: "Escuro" },
-          ]}
-          valor={tema}
-          onChange={(t) => void trocarTema(t)}
-        />
-      </Cartao>
-    </View>
+    <Pagina>
+      <Cabecalho titulo="Mais" />
+      <View className="gap-4 p-4">
+        <Cartao>
+          <Linha texto="Categorias" destino="/categorias" icone="pricetags-outline" />
+          <Linha texto="Configurações" destino="/configuracoes" icone="settings-outline" />
+        </Cartao>
+        <Cartao>
+          <Text className="text-sm font-semibold text-suave">Tema</Text>
+          <Segmento<Tema>
+            opcoes={[
+              { valor: "claro", texto: "Claro" },
+              { valor: "escuro", texto: "Escuro" },
+            ]}
+            valor={tema}
+            onChange={(t) => void trocarTema(t)}
+          />
+        </Cartao>
+      </View>
+    </Pagina>
   );
 }

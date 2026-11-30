@@ -47,9 +47,9 @@ export function FormularioConta({ inicial, onFechar, onSalvar }: Props) {
 
   return (
     <Modal visible animationType="slide" onRequestClose={onFechar}>
-      <ScrollView className="flex-1 bg-neutral-50 dark:bg-neutral-950" keyboardShouldPersistTaps="handled">
+      <ScrollView className="flex-1 bg-fundo" keyboardShouldPersistTaps="handled">
         <View className="gap-4 p-4 pt-12">
-          <Text className="text-xl font-bold text-neutral-900 dark:text-neutral-100">
+          <Text className="text-2xl font-bold tracking-tight text-texto">
             {inicial ? "Editar conta" : "Nova conta"}
           </Text>
           <Campo rotulo="Banco" valor={banco} onChangeText={setBanco} erro={erros.banco} placeholder="Ex: Nubank, Itaú..." />
@@ -60,8 +60,8 @@ export function FormularioConta({ inicial, onFechar, onSalvar }: Props) {
             erro={erros.saldoInicial}
             teclado="decimal-pad"
           />
-          <View className="gap-1">
-            <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-300">Tipo</Text>
+          <View className="gap-1.5">
+            <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Tipo</Text>
             <Chips<TipoConta> opcoes={TIPOS} valor={tipo} onChange={setTipo} />
           </View>
           <Botao titulo={salvando ? "Salvando..." : inicial ? "Salvar" : "Cadastrar"} desabilitado={salvando} onPress={() => void salvar()} />

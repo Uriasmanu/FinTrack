@@ -1,9 +1,12 @@
+import type { ComponentProps } from "react";
 import { Pressable, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { formatarMoeda } from "@/lib/calculos";
 import type { Periodo } from "@/lib/periodo";
 import { ROTULO_TIPO_CONTA } from "@/lib/rotulos";
 import { saldoContaAte, saldoContaDoMes } from "@/lib/saldos";
-import type { Conta, Transacao } from "@/types";
+import { useCores } from "@/tema";
+import type { Conta, TipoConta, Transacao } from "@/types";
 
 type Props = {
   conta: Conta;
@@ -13,28 +16,49 @@ type Props = {
   onPress: () => void;
 };
 
-function Saldo({ rotulo, valor }: { rotulo: string; valor: number }) {
-  return (
-    <View>
-      <Text className="text-xs text-neutral-500">{rotulo}</Text>
-      <Text className={`font-semibold ${valor >= 0 ? "text-green-600" : "text-red-600"}`}>{formatarMoeda(valor)}</Text>
-    </View>
-  );
+type NomeIcone = ComponentProps<typeof Ionicons>["name"];
+
+const ICONE_TIPO: Record<TipoConta, NomeIcone> = {
+  corrente: "card-outline",
+  poupanca: "wallet-outline",
+  investimento: "trending-up-outline",
+  ticket: "ticket-outline",
+};
+
+function corSaldo(valor: number): string {
+  return valor >= 0 ? "text-receita" : "text-despesa";
 }
 
 export function CartaoConta({ conta, transacoes, hoje, periodo, onPress }: Props) {
+  const cores = useCores();
+  const saldoHoje = saldoContaAte(conta, transacoes, hoje);
+  const saldoMes = saldoContaDoMes(conta, transacoes, periodo);
+
   return (
     <Pressable
       onPress={onPress}
-      className="gap-2 rounded-xl border border-neutral-200 bg-white p-4 active:opacity-80 dark:border-neutral-800 dark:bg-neutral-900"
+      className="gap-4 rounded-[20px] border border-borda bg-superficie p-4 active:opacity-80"
     >
-      <View>
-        <Text className="text-base font-semibold text-neutral-900 dark:text-neutral-100">{conta.banco}</Text>
-        <Text className="text-xs text-neutral-500">{ROTULO_TIPO_CONTA[conta.tipo]}</Text>
+      <View className="flex-row items-center gap-3">
+        <View className="h-10 w-10 items-center justify-center rounded-[14px] bg-marca-clara">
+          <Ionicons name={ICONE_TIPO[conta.tipo]} size={20} color={cores.marca} />
+        </View>
+        <View className="flex-1">
+          <Text className="text-base font-bold text-texto" numberOfLines={1}>
+            {conta.banco}
+          </Text>
+          <Text className="text-xs text-suave">{ROTULO_TIPO_CONTA[conta.tipo]}</Text>
+        </View>
       </View>
-      <View className="flex-row justify-between">
-        <Saldo rotulo="Saldo hoje" valor={saldoContaAte(conta, transacoes, hoje)} />
-        <Saldo rotulo="Saldo do mês" valor={saldoContaDoMes(conta, transacoes, periodo)} />
+      <View className="flex-row items-end justify-between">
+        <View>
+          <Text className="text-xs text-suave">Saldo hoje</Text>
+          <Text className={`text-2xl font-bold tracking-tight ${corSaldo(saldoHoje)}`}>{formatarMoeda(saldoHoje)}</Text>
+        </View>
+        <View className="items-end">
+          <Text className="text-xs text-suave">Saldo do mês</Text>
+          <Text className={`font-semibold ${corSaldo(saldoMes)}`}>{formatarMoeda(saldoMes)}</Text>
+        </View>
       </View>
     </Pressable>
   );

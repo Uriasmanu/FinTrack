@@ -41,28 +41,28 @@ export function FormularioCategoria({ inicial, onFechar, onSalvar }: Props) {
 
   return (
     <Modal visible animationType="slide" onRequestClose={onFechar}>
-      <ScrollView className="flex-1 bg-neutral-50 dark:bg-neutral-950" keyboardShouldPersistTaps="handled">
+      <ScrollView className="flex-1 bg-fundo" keyboardShouldPersistTaps="handled">
         <View className="gap-4 p-4 pt-12">
-          <Text className="text-xl font-bold text-neutral-900 dark:text-neutral-100">
+          <Text className="text-2xl font-bold tracking-tight text-texto">
             {inicial ? "Editar categoria" : "Nova categoria"}
           </Text>
           <Campo rotulo="Nome" valor={nome} onChangeText={setNome} erro={erros.nome} placeholder="Ex: Alimentação" />
-          <View className="gap-1">
-            <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-300">Cor</Text>
+          <View className="gap-1.5">
+            <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Cor</Text>
             <View className="flex-row flex-wrap gap-3">
               {CORES.map((c) => (
                 <Pressable
                   key={c}
                   onPress={() => setCor(c)}
                   style={{ backgroundColor: c }}
-                  className={`h-9 w-9 rounded-full border-2 ${cor === c ? "border-neutral-900 dark:border-white" : "border-transparent"}`}
+                  className={`h-9 w-9 rounded-full border-2 ${cor === c ? "border-texto" : "border-transparent"}`}
                 />
               ))}
             </View>
-            {erros.cor ? <Text className="text-xs text-red-600">{erros.cor}</Text> : null}
+            {erros.cor ? <Text className="text-xs text-despesa">{erros.cor}</Text> : null}
           </View>
-          <View className="gap-1">
-            <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-300">Tipo</Text>
+          <View className="gap-1.5">
+            <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Tipo</Text>
             <Chips<Categoria["tipo"]>
               opcoes={[
                 { valor: "receita", texto: "Receita" },

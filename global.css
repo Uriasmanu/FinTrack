@@ -1,3 +1,36 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Canais RGB; manter iguais aos hex de src/tema.ts. */
+@layer base {
+  :root {
+    --fundo: 245 245 249;
+    --superficie: 255 255 255;
+    --elevada: 236 235 243;
+    --borda: 226 225 236;
+    --texto: 26 26 38;
+    --suave: 103 102 122;
+    --marca: 67 56 202;
+    --marca-sobre: 255 255 255;
+    --marca-clara: 227 225 248;
+    --receita: 27 138 87;
+    --despesa: 196 69 47;
+    --alerta: 178 116 20;
+  }
+
+  .dark:root {
+    --fundo: 14 14 20;
+    --superficie: 22 22 30;
+    --elevada: 30 30 40;
+    --borda: 41 41 53;
+    --texto: 238 238 245;
+    --suave: 150 150 168;
+    --marca: 165 160 255;
+    --marca-sobre: 23 21 74;
+    --marca-clara: 37 34 77;
+    --receita: 76 197 138;
+    --despesa: 239 123 102;
+    --alerta: 224 169 74;
+  }
+}

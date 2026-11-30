@@ -8,22 +8,25 @@ type Props = {
 };
 
 const FUNDO = {
-  primario: "bg-blue-600",
-  secundario: "bg-neutral-200 dark:bg-neutral-800",
-  perigo: "bg-red-600",
+  primario: "bg-marca",
+  secundario: "bg-elevada",
+  perigo: "bg-despesa",
+};
+
+const TEXTO = {
+  primario: "text-marca-sobre",
+  secundario: "text-texto",
+  perigo: "text-white",
 };
 
 export function Botao({ titulo, onPress, variante = "primario", desabilitado }: Props) {
-  const claro = variante === "secundario";
   return (
     <Pressable
       onPress={onPress}
       disabled={desabilitado}
-      className={`rounded-xl p-4 active:opacity-80 ${FUNDO[variante]} ${desabilitado ? "opacity-50" : ""}`}
+      className={`rounded-2xl px-4 py-4 active:opacity-80 ${FUNDO[variante]} ${desabilitado ? "opacity-50" : ""}`}
     >
-      <Text className={`text-center font-semibold ${claro ? "text-neutral-900 dark:text-neutral-100" : "text-white"}`}>
-        {titulo}
-      </Text>
+      <Text className={`text-center text-base font-bold ${TEXTO[variante]}`}>{titulo}</Text>
     </Pressable>
   );
 }

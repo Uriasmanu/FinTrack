@@ -3,6 +3,7 @@ import "../global.css";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "nativewind";
 import { Botao } from "@/components/botao";
 import { useFinanceStore } from "@/stores/useFinanceStore";
@@ -33,8 +34,8 @@ export default function RootLayout() {
 
   if (falhou && !dados) {
     return (
-      <View className="flex-1 items-center justify-center gap-4 bg-white p-6 dark:bg-neutral-950">
-        <Text className="text-center text-neutral-900 dark:text-neutral-100">Não foi possível carregar os dados.</Text>
+      <View className="flex-1 items-center justify-center gap-4 bg-fundo p-6">
+        <Text className="text-center text-texto">Não foi possível carregar os dados.</Text>
         <Botao titulo="Tentar novamente" onPress={iniciar} />
       </View>
     );
@@ -42,25 +43,30 @@ export default function RootLayout() {
 
   if (!dados || !temaPronto) {
     return (
-      <View className="flex-1 items-center justify-center bg-white dark:bg-neutral-950">
-        <ActivityIndicator />
+      <View className="flex-1 items-center justify-center bg-fundo">
+        <ActivityIndicator color={cores.marca} />
       </View>
     );
   }
 
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: cores.superficie },
-        headerTintColor: cores.texto,
-        contentStyle: { backgroundColor: cores.fundo },
-      }}
-    >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="categorias" options={{ title: "Categorias" }} />
-      <Stack.Screen name="configuracoes" options={{ title: "Configurações" }} />
-      <Stack.Screen name="transacoes/nova" options={{ title: "Nova transação" }} />
-      <Stack.Screen name="transacoes/[id]" options={{ title: "Editar transação" }} />
-    </Stack>
+    <>
+      <StatusBar style={cores.escuro ? "light" : "dark"} />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: cores.fundo },
+          headerTintColor: cores.texto,
+          headerTitleStyle: { fontWeight: "700" },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: cores.fundo },
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="categorias" options={{ title: "Categorias" }} />
+        <Stack.Screen name="configuracoes" options={{ title: "Configurações" }} />
+        <Stack.Screen name="transacoes/nova" options={{ title: "Nova transação" }} />
+        <Stack.Screen name="transacoes/[id]" options={{ title: "Editar transação" }} />
+      </Stack>
+    </>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, ScrollView, Text } from "react-native";
-import { Botao } from "@/components/botao";
 import { FolhaAcoes } from "@/components/folha-acoes";
+import { Cabecalho, Pagina } from "@/components/pagina";
 import { confirmar } from "@/components/confirmacao";
 import { CartaoConta } from "@/components/contas/cartao-conta";
 import { FormularioConta } from "@/components/contas/formulario-conta";
@@ -45,33 +45,35 @@ export default function TelaContas() {
     : [];
 
   return (
-    <ScrollView contentContainerClassName="gap-3 p-4">
-      <Botao titulo="Nova conta" onPress={() => setFormulario({})} />
-      {dados.contas.length === 0 ? (
-        <Text className="text-center text-neutral-500">Nenhuma conta cadastrada</Text>
-      ) : (
-        dados.contas.map((conta) => (
-          <CartaoConta
-            key={conta.id}
-            conta={conta}
-            transacoes={dados.transacoes}
-            hoje={hoje}
-            periodo={periodo}
-            onPress={() => setSelecionada(conta)}
+    <Pagina>
+      <Cabecalho titulo="Contas" onAdicionar={() => setFormulario({})} />
+      <ScrollView contentContainerClassName="gap-3 p-4 pb-8">
+        {dados.contas.length === 0 ? (
+          <Text className="text-center text-suave">Nenhuma conta cadastrada</Text>
+        ) : (
+          dados.contas.map((conta) => (
+            <CartaoConta
+              key={conta.id}
+              conta={conta}
+              transacoes={dados.transacoes}
+              hoje={hoje}
+              periodo={periodo}
+              onPress={() => setSelecionada(conta)}
+            />
+          ))
+        )}
+        <FolhaAcoes visivel={selecionada !== null} acoes={acoes} onFechar={() => setSelecionada(null)} />
+        {formulario ? (
+          <FormularioConta
+            key={formulario.conta?.id ?? "nova"}
+            inicial={formulario.conta}
+            onFechar={() => setFormulario(null)}
+            onSalvar={(campos) =>
+              formulario.conta ? editarConta(formulario.conta.id, campos) : adicionarConta(campos)
+            }
           />
-        ))
-      )}
-      <FolhaAcoes visivel={selecionada !== null} acoes={acoes} onFechar={() => setSelecionada(null)} />
-      {formulario ? (
-        <FormularioConta
-          key={formulario.conta?.id ?? "nova"}
-          inicial={formulario.conta}
-          onFechar={() => setFormulario(null)}
-          onSalvar={(campos) =>
-            formulario.conta ? editarConta(formulario.conta.id, campos) : adicionarConta(campos)
-          }
-        />
-      ) : null}
-    </ScrollView>
+        ) : null}
+      </ScrollView>
+    </Pagina>
   );
 }

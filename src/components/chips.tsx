@@ -15,11 +15,9 @@ export function Chips<T extends string>({ opcoes, valor, onChange }: Props<T>) {
           <Pressable
             key={o.valor}
             onPress={() => onChange(o.valor)}
-            className={`rounded-full border px-3 py-2 ${
-              ativo ? "border-blue-600 bg-blue-600" : "border-neutral-300 dark:border-neutral-700"
-            }`}
+            className={`rounded-full border px-4 py-2.5 ${ativo ? "border-marca bg-marca" : "border-borda bg-superficie"}`}
           >
-            <Text className={ativo ? "text-white" : "text-neutral-800 dark:text-neutral-200"}>{o.texto}</Text>
+            <Text className={`text-sm ${ativo ? "font-semibold text-marca-sobre" : "text-texto"}`}>{o.texto}</Text>
           </Pressable>
         );
       })}

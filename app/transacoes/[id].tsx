@@ -13,7 +13,7 @@ export default function EditarTransacao() {
   const [original] = useState(() => useFinanceStore.getState().dados?.transacoes.find((t) => t.id === id));
 
   if (!original) {
-    return <Text className="p-4 text-neutral-900 dark:text-neutral-100">Transação não encontrada</Text>;
+    return <Text className="p-4 text-texto">Transação não encontrada</Text>;
   }
 
   async function gravar(dados: DadosFormTransacao, escopo?: EscopoEdicao) {

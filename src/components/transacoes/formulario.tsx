@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Alert, Switch, Text, View } from "react-native";
+import { Alert, Pressable, Switch, Text, TextInput, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
+import { BolinhaCategoria } from "@/components/icone-categoria";
+import { Segmento } from "@/components/segmento";
 import { Seletor } from "@/components/seletor";
 import { SeletorData } from "@/components/seletor-data";
 import { hojeISO } from "@/lib/datas";
@@ -11,6 +13,7 @@ import { CATEGORIA_ALIMENTACAO, SUBTIPO_IDS } from "@/lib/categorias-ids";
 import { rotuloConta } from "@/lib/rotulos";
 import { idOuVazio, valorDigitado, validarTransacao } from "@/lib/validacao";
 import { useFinanceStore } from "@/stores/useFinanceStore";
+import { useCores } from "@/tema";
 import type { Categoria, TipoRecorrencia, TipoTransacao, Transacao } from "@/types";
 
 type Props = {
@@ -33,6 +36,7 @@ function categoriasDoTipo(categorias: Categoria[], tipo: TipoTransacao): Categor
 
 export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Props) {
   const dados = useFinanceStore((s) => s.dados);
+  const cores = useCores();
   const [tipo, setTipo] = useState<TipoTransacao>(inicial?.tipo ?? "despesa");
   const [descricao, setDescricao] = useState(inicial?.descricao ?? "");
   const [valor, setValor] = useState(inicial ? String(inicial.valor).replace(".", ",") : "");
@@ -110,31 +114,51 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
 
   return (
     <View className="gap-4 p-4">
-      <Chips<TipoTransacao>
+      <Segmento<TipoTransacao>
         opcoes={[
-          { valor: "despesa", texto: "Despesa" },
-          { valor: "receita", texto: "Receita" },
+          { valor: "despesa", texto: "Despesa", classeAtiva: "text-despesa" },
+          { valor: "receita", texto: "Receita", classeAtiva: "text-receita" },
         ]}
         valor={tipo}
         onChange={mudarTipo}
       />
+      <View className="items-center gap-1 py-2">
+        <Text className="text-sm text-suave">{tipoRecorrencia === "parcelado" ? "Valor da parcela" : "Valor"}</Text>
+        <View className="flex-row items-center justify-center gap-2">
+          <Text className={`text-2xl font-bold ${tipo === "receita" ? "text-receita" : "text-despesa"}`}>R$</Text>
+          <TextInput
+            value={valor}
+            onChangeText={setValor}
+            keyboardType="decimal-pad"
+            placeholder="0,00"
+            placeholderTextColor={cores.suave}
+            className={`min-w-[120px] text-center text-5xl font-bold ${tipo === "receita" ? "text-receita" : "text-despesa"}`}
+          />
+        </View>
+        {erros.valor ? <Text className="text-xs text-despesa">{erros.valor}</Text> : null}
+      </View>
       <Campo rotulo="Descrição" valor={descricao} onChangeText={setDescricao} erro={erros.descricao} placeholder="Ex: Salário, Aluguel..." />
-      <Campo
-        rotulo={tipoRecorrencia === "parcelado" ? "Valor da parcela" : "Valor"}
-        valor={valor}
-        onChangeText={setValor}
-        erro={erros.valor}
-        teclado="decimal-pad"
-        placeholder="0,00"
-      />
-      <SeletorData rotulo="Data" valor={data} onChange={setData} erro={erros.data} />
-      <Seletor
-        rotulo="Categoria"
-        valor={categoriaId}
-        opcoes={categoriasDo(tipo).map((c) => ({ valor: c.id, texto: c.nome }))}
-        onChange={setCategoriaId}
-        erro={erros.categoriaId}
-      />
+      <View className="gap-1.5">
+        <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Categoria</Text>
+        <View className="flex-row flex-wrap gap-2">
+          {categoriasDo(tipo).map((c) => {
+            const ativa = c.id === categoriaId;
+            return (
+              <Pressable
+                key={c.id}
+                onPress={() => setCategoriaId(c.id)}
+                className={`w-[22.5%] items-center gap-1.5 rounded-2xl border-2 px-1 py-2.5 ${ativa ? "border-marca bg-marca-clara" : "border-transparent bg-superficie"}`}
+              >
+                <BolinhaCategoria cor={c.cor} icone={c.icone} tamanho={36} />
+                <Text className={`text-xs ${ativa ? "font-bold text-texto" : "text-suave"}`} numberOfLines={1}>
+                  {c.nome}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {erros.categoriaId ? <Text className="text-xs text-despesa">{erros.categoriaId}</Text> : null}
+      </View>
       {categoriaId === CATEGORIA_ALIMENTACAO ? (
         <Seletor
           rotulo="Subtipo"
@@ -146,6 +170,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
           onChange={setSubtipoId}
         />
       ) : null}
+      <SeletorData rotulo="Data" valor={data} onChange={setData} erro={erros.data} />
       <Seletor
         rotulo="Conta"
         valor={contaId}
@@ -153,8 +178,8 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         onChange={setContaId}
         erro={erros.contaId}
       />
-      <View className="gap-1">
-        <Text className="text-sm font-medium text-neutral-700 dark:text-neutral-300">Recorrência</Text>
+      <View className="gap-1.5">
+        <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Recorrência</Text>
         <Chips<TipoRecorrencia> opcoes={RECORRENCIAS} valor={tipoRecorrencia} onChange={setTipoRecorrencia} />
       </View>
       {tipoRecorrencia === "parcelado" ? (
@@ -178,9 +203,14 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         />
       ) : null}
       {tipoRecorrencia === "unica" ? (
-        <View className="flex-row items-center justify-between">
-          <Text className="text-neutral-900 dark:text-neutral-100">Transação efetivada</Text>
-          <Switch value={confirmada} onValueChange={setConfirmada} />
+        <View className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3">
+          <Text className="text-base text-texto">Transação efetivada</Text>
+          <Switch
+            value={confirmada}
+            onValueChange={setConfirmada}
+            trackColor={{ false: cores.elevada, true: cores.marca }}
+            thumbColor={cores.superficie}
+          />
         </View>
       ) : null}
       <Botao titulo={salvando ? "Salvando..." : rotuloBotao} desabilitado={salvando} onPress={() => void salvar()} />
