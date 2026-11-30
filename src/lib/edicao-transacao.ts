@@ -1,6 +1,7 @@
 import type { TipoRecorrencia, Transacao } from "@/types";
 import { adicionarDias, adicionarMeses, diasEntre } from "@/lib/datas-serie";
 import { CATEGORIA_TRANSFERENCIA } from "@/lib/categorias-ids";
+import { ehDespesaDeCombustivel } from "@/lib/carro";
 import { criarTransacoesRecorrentes } from "@/lib/transacoes";
 
 export type DadosFormTransacao = Omit<Transacao, "id" | "criadoEm" | "grupoParcelaId">;
@@ -29,8 +30,14 @@ function ehSeguinte(t: Transacao, original: Transacao): boolean {
   return t.data >= original.data;
 }
 
+function semCamposDoCarro(t: Transacao): Transacao {
+  if (ehDespesaDeCombustivel(t)) return t;
+  const { litros: _l, kmRodados: _k, ...resto } = t;
+  return resto;
+}
+
 function comoEditada(original: Transacao, novo: DadosFormTransacao): Transacao {
-  return { ...original, ...novo, grupoParcelaId: original.grupoParcelaId };
+  return semCamposDoCarro({ ...original, ...novo, grupoParcelaId: original.grupoParcelaId });
 }
 
 function trocar(transacoes: Transacao[], editada: Transacao): Transacao[] {
@@ -87,13 +94,13 @@ function propagarParaSeguintes(
   return transacoes.map((t) => {
     if (t.id === original.id) return comoEditada(original, novo);
     if (!ehSeguinte(t, original)) return t;
-    return {
+    return semCamposDoCarro({
       ...t,
       valor: novo.valor,
       categoriaId: novo.categoriaId,
       subtipoId: novo.subtipoId,
       data: deslocamento ? adicionarDias(t.data, deslocamento) : t.data,
-    };
+    });
   });
 }
 
@@ -122,7 +129,7 @@ export function aplicarEdicao(
   }
 
   if (original.tipoRecorrencia !== "unica" && novo.tipoRecorrencia === "unica" && original.grupoParcelaId) {
-    const editada = { ...original, ...novo, grupoParcelaId: null };
+    const editada = semCamposDoCarro({ ...original, ...novo, grupoParcelaId: null });
     const restantes = transacoes.filter(
       (t) => t.id === original.id || t.grupoParcelaId !== original.grupoParcelaId
     );

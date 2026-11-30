@@ -68,6 +68,8 @@ interface FinanceState {
   excluirCompraMercado: (id: string) => Promise<void>;
   renomearProdutoMercado: (id: string, nome: string, marca?: string) => Promise<"ok" | "duplicado">;
   mesclarProdutosMercado: (manterId: string, absorverId: string) => Promise<void>;
+  adicionarCalibragem: (dados: { data: string; psi?: number }) => Promise<void>;
+  excluirCalibragem: (id: string) => Promise<void>;
 }
 
 async function salvar(state: DadosApp) {
@@ -103,6 +105,21 @@ async function gravarMercado(
   set: (parcial: { dados: DadosApp }) => void,
   anterior: DadosApp,
   novo: EstadoMercado
+) {
+  const dados: DadosApp = { ...anterior, ...novo };
+  set({ dados });
+  try {
+    await salvar(dados);
+  } catch (erro) {
+    set({ dados: anterior });
+    throw erro;
+  }
+}
+
+async function gravarCarro(
+  set: (parcial: { dados: DadosApp }) => void,
+  anterior: DadosApp,
+  novo: Pick<DadosApp, "calibragens">
 ) {
   const dados: DadosApp = { ...anterior, ...novo };
   set({ dados });
@@ -846,5 +863,20 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (!state) return;
     const { produtos, compras } = mesclarProdutos(state.produtosMercado, state.comprasMercado, manterId, absorverId);
     await gravarMercado(set, state, { produtosMercado: produtos, comprasMercado: compras });
+  },
+
+  // ==================== Carro ====================
+
+  adicionarCalibragem: async ({ data, psi }) => {
+    const state = get().dados;
+    if (!state) return;
+    const calibragem = psi === undefined ? { id: gerarId(), data } : { id: gerarId(), data, psi };
+    await gravarCarro(set, state, { calibragens: [...state.calibragens, calibragem] });
+  },
+
+  excluirCalibragem: async (id) => {
+    const state = get().dados;
+    if (!state) return;
+    await gravarCarro(set, state, { calibragens: state.calibragens.filter((c) => c.id !== id) });
   },
 }));

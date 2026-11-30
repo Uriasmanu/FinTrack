@@ -1,6 +1,6 @@
 # FinTrack
 
-Aplicativo pessoal de controle financeiro, usado por uma única pessoa, que registra receitas, despesas, metas e compras de mercado.
+Aplicativo pessoal de controle financeiro, usado por uma única pessoa, que registra receitas, despesas, metas, compras de mercado, o consumo e a calibragem do carro e as técnicas de jiu-jitsu.
 
 ## Language
 
@@ -125,3 +125,59 @@ _Avoid_: Cadastro de produtos
 **Consulta de Preço**:
 Busca de um nome de **Produto** que mostra, por marca, o último **Preço por Unidade Base** pago, se subiu ou desceu e qual marca está mais barata.
 _Avoid_: Comparativo, pesquisa de preço
+
+### Carro
+
+O app acompanha um único carro, que usa só gasolina. O **Abastecimento** é uma **Despesa** comum e por isso afeta o **Saldo**; a **Calibragem** não.
+
+**Abastecimento**:
+**Despesa** da categoria Combustível que tem **Litros** e **Km Rodados** anotados.
+_Avoid_: Reabastecimento, gasto com gasolina
+
+**Litros**:
+Quantidade de gasolina colocada em um **Abastecimento**.
+_Avoid_: Volume
+
+**Km Rodados**:
+Distância que o hodômetro parcial marcou desde o **Abastecimento** anterior, anotada antes de zerá-lo; não é o odômetro total do carro.
+_Avoid_: Odômetro, quilometragem
+
+**Consumo**:
+Quilômetros por litro de um **Abastecimento**, ou seja, **Km Rodados** divididos por **Litros**, supondo que todo abastecimento enche o tanque.
+_Avoid_: Média, rendimento
+
+**Calibragem**:
+Registro de que os pneus foram calibrados, com a data e, opcionalmente, a pressão.
+_Avoid_: Manutenção
+
+**Intervalo de Calibragem**:
+Dias entre uma **Calibragem** e o **Lembrete** da próxima; 15 por padrão e configurável.
+_Avoid_: Prazo, frequência
+
+**Lembrete**:
+Notificação local do aparelho, num horário configurável, avisando de uma **Despesa** a pagar ou de uma **Calibragem** a fazer.
+_Avoid_: Alerta, alarme
+
+### Jiu-jitsu
+
+Também não afeta o **Saldo**. Existe para ver o quanto o usuário domina cada **Técnica** que treina.
+
+**Técnica**:
+Movimento de jiu-jitsu que o usuário cadastra com um nome, um **Tipo** e uma **Confiança**.
+
+**Tipo**:
+Classificação fixa de uma **Técnica**: Guarda, Passagem, Contenção, Raspagem ou Finalização.
+_Avoid_: Categoria
+
+**Confiança**:
+Nota inteira de 0 a 10 que o usuário dá à própria segurança para executar uma **Técnica**.
+_Avoid_: Nível, nota
+
+**Finalização**:
+**Técnica** do **Tipo** Finalização, como o triângulo ou o armlock.
+
+**Finalização Sofrida**:
+Linha de uma **Técnica** de outro **Tipo** com uma **Finalização** e o número de vezes em que o usuário foi finalizado por ela estando naquela **Técnica**.
+
+**Finalização Aplicada**:
+Linha de uma **Técnica** de outro **Tipo** com uma **Finalização** e o número de vezes em que o usuário finalizou com ela a partir daquela **Técnica**.

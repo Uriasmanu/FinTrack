@@ -1,15 +1,20 @@
-import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Alert, Switch, Text, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as Sharing from "expo-sharing";
 import { File, Paths } from "expo-file-system";
 import { Botao } from "@/components/botao";
+import { Campo } from "@/components/campo";
 import { confirmar } from "@/components/confirmacao";
 import { RolagemSegura } from "@/components/pagina";
 import { storage } from "@/lib/storage";
 import { parseBackup } from "@/lib/backup";
+import { configCarro } from "@/lib/carro";
 import { hojeISO } from "@/lib/datas";
+import { notificacoesPermitidas } from "@/lib/notificacoes";
 import { useFinanceStore } from "@/stores/useFinanceStore";
+import { useCores } from "@/tema";
+import type { Config } from "@/types";
 
 type Escolha = "cancelar" | "exportar" | "substituir";
 
@@ -89,11 +94,73 @@ async function importar() {
   await substituir(texto);
 }
 
+function SecaoLembretes() {
+  const cores = useCores();
+  const config = useFinanceStore((s) => s.dados?.config);
+  const atualizarConfig = useFinanceStore((s) => s.atualizarConfig);
+  const atual = config ? configCarro(config) : null;
+  const [hora, setHora] = useState(atual?.horaLembrete ?? "");
+  const [intervalo, setIntervalo] = useState(String(atual?.intervaloCalibragemDias ?? ""));
+  const [erro, setErro] = useState<string | undefined>();
+  const [permitido, setPermitido] = useState(true);
+
+  useEffect(() => {
+    void notificacoesPermitidas().then(setPermitido);
+  }, []);
+
+  if (!atual) return null;
+
+  async function gravar(parcial: Partial<Config>) {
+    try {
+      await atualizarConfig(parcial);
+    } catch {
+      Alert.alert("Não foi possível salvar", "A alteração não foi salva.");
+    }
+  }
+
+  function salvar() {
+    const dias = Number(intervalo);
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora.trim())) {
+      setErro("Informe o horário no formato HH:MM, como 09:00.");
+      return;
+    }
+    if (!Number.isInteger(dias) || dias < 1) {
+      setErro("Informe os dias da calibragem com um número inteiro maior que zero.");
+      return;
+    }
+    setErro(undefined);
+    void gravar({ horaLembrete: hora.trim(), intervaloCalibragemDias: dias });
+  }
+
+  return (
+    <View className="gap-3 pt-4">
+      <Text className="text-sm font-semibold text-suave">Lembretes</Text>
+      <View className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3">
+        <Text className="text-base text-texto">Avisar de pagamentos e calibragem</Text>
+        <Switch
+          value={atual.lembretesAtivos}
+          onValueChange={(lembretesAtivos) => void gravar({ lembretesAtivos })}
+          trackColor={{ false: cores.elevada, true: cores.marca }}
+          thumbColor={cores.superficie}
+        />
+      </View>
+      {atual.lembretesAtivos && !permitido ? (
+        <Text className="text-sm text-alerta">As notificações estão bloqueadas. Permita-as nas configurações do Android.</Text>
+      ) : null}
+      <Campo rotulo="Horário do aviso" valor={hora} onChangeText={setHora} placeholder="09:00" />
+      <Campo rotulo="Calibrar a cada (dias)" valor={intervalo} onChangeText={setIntervalo} teclado="number-pad" />
+      {erro ? <Text className="text-sm text-despesa">{erro}</Text> : null}
+      <Botao titulo="Salvar lembretes" variante="secundario" onPress={salvar} />
+    </View>
+  );
+}
+
 export default function Configuracoes() {
   const [corrompido] = useState(() => storage.lerDadosCorrompidos());
 
   return (
     <RolagemSegura className="flex-1 bg-fundo" contentContainerClassName="gap-3 p-4">
+      <SecaoLembretes />
       <Botao titulo="Exportar backup" onPress={() => void exportar()} />
       <Botao titulo="Importar backup" onPress={() => void importar()} />
       {corrompido ? (

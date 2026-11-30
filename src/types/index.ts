@@ -27,6 +27,14 @@ export interface Transacao {
   intervaloDias: number | null;
   criadoEm: string;
   confirmada: boolean;
+  litros?: number;
+  kmRodados?: number;
+}
+
+export interface Calibragem {
+  id: string;
+  data: string;
+  psi?: number;
 }
 
 export interface Categoria {
@@ -86,6 +94,9 @@ export interface Config {
   moeda: string;
   multiplicadores: Multiplicadores;
   criadoEm?: string;
+  intervaloCalibragemDias?: number;
+  horaLembrete?: string;
+  lembretesAtivos?: boolean;
 }
 
 export interface RegistroDividendoFii {
@@ -174,4 +185,5 @@ export interface DadosApp {
   ativosFii: AtivoFii[];
   produtosMercado: ProdutoMercado[];
   comprasMercado: CompraMercado[];
+  calibragens: Calibragem[];
 }

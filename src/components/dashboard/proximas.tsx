@@ -1,27 +1,19 @@
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Cartao } from "@/components/cartao";
+import { useEfetivar } from "@/components/carro/use-efetivar";
 import { BolinhaCategoria } from "@/components/icone-categoria";
 import { formatarData, formatarMoeda } from "@/lib/calculos";
 import type { Periodo } from "@/lib/periodo";
 import { proximasTransacoes } from "@/lib/resumo-mensal";
-import { useFinanceStore } from "@/stores/useFinanceStore";
 import type { Categoria, Transacao } from "@/types";
 
 type Props = { transacoes: Transacao[]; categorias: Categoria[]; periodo: Periodo; hoje: string };
 
 export function Proximas({ transacoes, categorias, periodo, hoje }: Props) {
   const router = useRouter();
-  const editarTransacao = useFinanceStore((s) => s.editarTransacao);
+  const { efetivar, folha } = useEfetivar();
   const lista = proximasTransacoes(transacoes, periodo, hoje);
-
-  async function efetivar(id: string) {
-    try {
-      await editarTransacao(id, { confirmada: true });
-    } catch {
-      Alert.alert("Não foi possível efetivar", "A transação não foi alterada.");
-    }
-  }
 
   return (
     <Cartao>
@@ -50,7 +42,7 @@ export function Proximas({ transacoes, categorias, periodo, hoje }: Props) {
                 <Text className={`font-semibold ${t.tipo === "receita" ? "text-receita" : "text-despesa"}`}>
                   {t.tipo === "receita" ? "+" : "−"} {formatarMoeda(t.valor)}
                 </Text>
-                <Pressable onPress={() => void efetivar(t.id)} className="rounded-full bg-marca-clara px-3 py-1 active:opacity-80">
+                <Pressable onPress={() => efetivar(t)} className="rounded-full bg-marca-clara px-3 py-1 active:opacity-80">
                   <Text className="text-xs font-bold text-marca">Efetivar</Text>
                 </Pressable>
               </View>
@@ -58,6 +50,7 @@ export function Proximas({ transacoes, categorias, periodo, hoje }: Props) {
           );
         })
       )}
+      {folha}
     </Cartao>
   );
 }

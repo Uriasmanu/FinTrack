@@ -1,5 +1,6 @@
 import type { DadosApp } from "@/types";
 import { obterConfigDefault } from "@/data/defaults";
+import { dataExiste } from "@/lib/datas";
 
 type Objeto = Record<string, unknown>;
 
@@ -71,6 +72,30 @@ function normalizarCompra(c: Objeto): DadosApp["comprasMercado"][number] | null 
   };
 }
 
+function normalizarCalibragem(c: Objeto): DadosApp["calibragens"][number] | null {
+  if (typeof c.id !== "string" || typeof c.data !== "string" || !dataExiste(c.data)) return null;
+  return ehNumeroFinito(c.psi) && c.psi > 0 ? { id: c.id, data: c.data, psi: c.psi } : { id: c.id, data: c.data };
+}
+
+function normalizarTransacao(t: Objeto): Objeto {
+  const { litros, kmRodados, ...resto } = t;
+  return {
+    ...resto,
+    ...(ehNumeroFinito(litros) && litros > 0 ? { litros } : {}),
+    ...(ehNumeroFinito(kmRodados) && kmRodados > 0 ? { kmRodados } : {}),
+  };
+}
+
+function normalizarConfigCarro(config: Partial<DadosApp["config"]>): Partial<DadosApp["config"]> {
+  const { intervaloCalibragemDias, horaLembrete, lembretesAtivos, ...resto } = config;
+  return {
+    ...resto,
+    ...(Number.isInteger(intervaloCalibragemDias) && (intervaloCalibragemDias as number) > 0 ? { intervaloCalibragemDias } : {}),
+    ...(typeof horaLembrete === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(horaLembrete) ? { horaLembrete } : {}),
+    ...(typeof lembretesAtivos === "boolean" ? { lembretesAtivos } : {}),
+  };
+}
+
 /** Separa "nada armazenado" de "armazenado mas ilegível", para não apagar o segundo em silêncio. */
 export function lerArmazenado(texto: string | undefined): { dados: DadosApp | null; corrompido: boolean } {
   if (!texto) return { dados: null, corrompido: false };
@@ -89,10 +114,10 @@ export function parseBackup(json: string): DadosApp | null {
   if (!ehObjeto(bruto) || !Array.isArray(bruto.transacoes)) return null;
 
   const padrao = obterConfigDefault();
-  const config = (ehObjeto(bruto.config) ? bruto.config : {}) as Partial<DadosApp["config"]>;
+  const config = normalizarConfigCarro((ehObjeto(bruto.config) ? bruto.config : {}) as Partial<DadosApp["config"]>);
 
   return {
-    transacoes: lista(bruto.transacoes),
+    transacoes: lista<Objeto>(bruto.transacoes).map(normalizarTransacao) as unknown as DadosApp["transacoes"],
     categorias: lista(bruto.categorias),
     contas: lista(bruto.contas),
     cartoes: lista(bruto.cartoes),
@@ -108,6 +133,10 @@ export function parseBackup(json: string): DadosApp | null {
     comprasMercado: lista<Objeto>(bruto.comprasMercado).flatMap((c) => {
       const compra = normalizarCompra(c);
       return compra ? [compra] : [];
+    }),
+    calibragens: lista<Objeto>(bruto.calibragens).flatMap((c) => {
+      const calibragem = normalizarCalibragem(c);
+      return calibragem ? [calibragem] : [];
     }),
     config: {
       ...padrao,

@@ -8,6 +8,7 @@ import type {
   UnidadeMedida,
 } from "@/types";
 import { parseValorMoeda } from "@/lib/calculos";
+import { dataExiste } from "@/lib/datas";
 import { calcularSubtotalItem, calcularTotalCompra } from "@/lib/mercado-precos";
 import { chaveProduto, sugerirProdutosParecidos } from "@/lib/mercado-produtos";
 
@@ -79,13 +80,6 @@ function lerJsonDoTexto(texto: string): unknown {
     }
   }
   return primeiro;
-}
-
-function dataExiste(texto: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false;
-  const [ano, mes, dia] = texto.split("-").map(Number);
-  const d = new Date(ano, mes - 1, dia);
-  return d.getFullYear() === ano && d.getMonth() === mes - 1 && d.getDate() === dia;
 }
 
 function lerLinha(bruto: unknown, n: number): LinhaEntradaMercado | string {

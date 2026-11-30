@@ -18,6 +18,20 @@ describe("valorDigitado", () => {
   });
 });
 
+describe("validarTransacao: Litros e Km", () => {
+  it("aceita vírgula e ponto e deixa o campo vazio passar", () => {
+    expect(validarTransacao({ ...valida, litros: "40,5", km: "412.3" })).toEqual({});
+    expect(validarTransacao({ ...valida, litros: "40.5", km: "412,3" })).toEqual({});
+    expect(validarTransacao({ ...valida, litros: "", km: "" })).toEqual({});
+  });
+  it("recusa texto, zero e negativo", () => {
+    const erros = validarTransacao({ ...valida, litros: "abc", km: "-1" });
+    expect(erros.litros).toBe("Informe um valor válido");
+    expect(erros.km).toBe("Informe um valor válido");
+    expect(validarTransacao({ ...valida, litros: "0" }).litros).toBe("Informe um valor válido");
+  });
+});
+
 describe("validarTransacao", () => {
   it("formulário válido não tem erros", () => {
     expect(validarTransacao(valida)).toEqual({});

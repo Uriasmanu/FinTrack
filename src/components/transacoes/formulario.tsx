@@ -7,6 +7,7 @@ import { BolinhaCategoria } from "@/components/icone-categoria";
 import { Segmento } from "@/components/segmento";
 import { Seletor } from "@/components/seletor";
 import { SeletorData } from "@/components/seletor-data";
+import { ehDespesaDeCombustivel } from "@/lib/carro";
 import { hojeISO } from "@/lib/datas";
 import type { DadosFormTransacao } from "@/lib/edicao-transacao";
 import { CATEGORIA_ALIMENTACAO, SUBTIPO_IDS } from "@/lib/categorias-ids";
@@ -56,10 +57,13 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
   const [totalParcelas, setTotalParcelas] = useState(String(inicial?.totalParcelas ?? 1));
   const [intervaloDias, setIntervaloDias] = useState(inicial?.intervaloDias ? String(inicial.intervaloDias) : "");
   const [confirmada, setConfirmada] = useState(inicial?.confirmada ?? false);
+  const [litros, setLitros] = useState(inicial?.litros ? String(inicial.litros).replace(".", ",") : "");
+  const [km, setKm] = useState(inicial?.kmRodados ? String(inicial.kmRodados).replace(".", ",") : "");
   const [erros, setErros] = useState<ReturnType<typeof validarTransacao>>({});
   const [salvando, setSalvando] = useState(false);
 
   if (!dados) return null;
+  const combustivel = ehDespesaDeCombustivel({ tipo, categoriaId });
 
   function categoriasDo(t: TipoTransacao) {
     return categoriasDoTipo(dados!.categorias, t);
@@ -83,6 +87,8 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
       parcelaAtual: numeroOuZero(parcelaAtual),
       totalParcelas: numeroOuZero(totalParcelas),
       intervaloDias: intervaloDias.trim() === "" ? null : Number(intervaloDias),
+      litros: combustivel ? litros : undefined,
+      km: combustivel ? km : undefined,
     });
     setErros(encontrados);
     if (Object.keys(encontrados).length > 0) return;
@@ -104,6 +110,8 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         totalParcelas: parcelado ? Number(totalParcelas) : 1,
         intervaloDias: tipoRecorrencia === "recorrente_personalizado" ? Number(intervaloDias) : null,
         confirmada: tipoRecorrencia === "unica" ? confirmada : (inicial?.confirmada ?? false),
+        litros: combustivel && litros.trim() ? valorDigitado(litros) : undefined,
+        kmRodados: combustivel && km.trim() ? valorDigitado(km) : undefined,
       });
     } catch {
       Alert.alert("Não foi possível salvar", mensagemErro);
@@ -159,6 +167,16 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         </View>
         {erros.categoriaId ? <Text className="text-xs text-despesa">{erros.categoriaId}</Text> : null}
       </View>
+      {combustivel ? (
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <Campo rotulo="Litros" valor={litros} onChangeText={setLitros} teclado="decimal-pad" erro={erros.litros} placeholder="Opcional" />
+          </View>
+          <View className="flex-1">
+            <Campo rotulo="Km rodados" valor={km} onChangeText={setKm} teclado="decimal-pad" erro={erros.km} placeholder="Opcional" />
+          </View>
+        </View>
+      ) : null}
       {categoriaId === CATEGORIA_ALIMENTACAO ? (
         <Seletor
           rotulo="Subtipo"

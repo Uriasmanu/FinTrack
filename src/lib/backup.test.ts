@@ -87,6 +87,55 @@ describe("parseBackup", () => {
     const d = parseBackup('{"transacoes": [], "comprasMercado": [{"id":"x","itens":[]}]}');
     expect(d!.comprasMercado).toEqual([]);
   });
+  it("backup sem calibragens ganha lista vazia", () => {
+    expect(parseBackup('{"transacoes": []}')!.calibragens).toEqual([]);
+  });
+  it("calibragem inválida é descartada e PSI inválido é ignorado", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        calibragens: [
+          { id: "a", data: "2026-11-10", psi: 32 },
+          { id: "b", data: "2026-02-31" },
+          { id: "c", data: "2026-11-11", psi: -3 },
+          { id: "d" },
+        ],
+      })
+    );
+    expect(d!.calibragens).toEqual([
+      { id: "a", data: "2026-11-10", psi: 32 },
+      { id: "c", data: "2026-11-11" },
+    ]);
+  });
+  it("litros e kmRodados inválidos da transação são descartados", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [
+          { id: "t1", litros: 40, kmRodados: 480.5 },
+          { id: "t2", litros: "40", kmRodados: -1 },
+          { id: "t3", litros: 0 },
+        ],
+      })
+    );
+    const [t1, t2, t3] = d!.transacoes;
+    expect(t1).toEqual({ id: "t1", litros: 40, kmRodados: 480.5 });
+    expect("litros" in t2 || "kmRodados" in t2).toBe(false);
+    expect("litros" in t3).toBe(false);
+  });
+  it("config do carro inválida volta ao padrão e a válida é mantida", () => {
+    const ruim = parseBackup(
+      '{"transacoes": [], "config": {"intervaloCalibragemDias": 0, "horaLembrete": "25:99", "lembretesAtivos": "sim"}}'
+    )!.config;
+    expect("intervaloCalibragemDias" in ruim).toBe(false);
+    expect("horaLembrete" in ruim).toBe(false);
+    expect("lembretesAtivos" in ruim).toBe(false);
+    const boa = parseBackup(
+      '{"transacoes": [], "config": {"intervaloCalibragemDias": 20, "horaLembrete": "07:30", "lembretesAtivos": false}}'
+    )!.config;
+    expect(boa.intervaloCalibragemDias).toBe(20);
+    expect(boa.horaLembrete).toBe("07:30");
+    expect(boa.lembretesAtivos).toBe(false);
+  });
   it("multiplicador nulo ou não numérico volta ao padrão", () => {
     const d = parseBackup('{"transacoes": [], "config": {"multiplicadores": {"lazer": null, "contaFixa": "abc", "guardarPorMes": 0.2}}}');
     expect(d!.config.multiplicadores.lazer).toBe(0.3);

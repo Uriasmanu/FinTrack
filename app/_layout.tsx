@@ -6,6 +6,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "nativewind";
 import { Botao } from "@/components/botao";
+import { iniciarLembretes, useAbrirDestinoDoLembrete } from "@/lib/notificacoes";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import { useCores } from "@/tema";
 
@@ -25,6 +26,13 @@ export default function RootLayout() {
   useEffect(() => {
     iniciar();
   }, [iniciar]);
+
+  const pronto = dados !== null;
+  useEffect(() => {
+    if (!pronto) return;
+    return iniciarLembretes();
+  }, [pronto]);
+  useAbrirDestinoDoLembrete(pronto && temaPronto);
 
   useEffect(() => {
     if (!tema) return;
@@ -63,6 +71,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="contas" options={{ title: "Contas" }} />
+        <Stack.Screen name="carro" options={{ title: "Carro" }} />
         <Stack.Screen name="mercado/[chave]" options={{ title: "Produto" }} />
         <Stack.Screen name="mercado/historico" options={{ title: "Compras" }} />
         <Stack.Screen name="mercado/compra" options={{ title: "Compra" }} />

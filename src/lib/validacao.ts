@@ -17,10 +17,26 @@ export function validarTransacao(f: {
   parcelaAtual: number;
   totalParcelas: number;
   intervaloDias: number | null;
+  litros?: string;
+  km?: string;
 }): Erros<
-  "descricao" | "valor" | "data" | "categoriaId" | "contaId" | "parcelaAtual" | "totalParcelas" | "intervaloDias"
+  | "descricao"
+  | "valor"
+  | "data"
+  | "categoriaId"
+  | "contaId"
+  | "parcelaAtual"
+  | "totalParcelas"
+  | "intervaloDias"
+  | "litros"
+  | "km"
 > {
   const erros: ReturnType<typeof validarTransacao> = {};
+
+  for (const campo of ["litros", "km"] as const) {
+    const texto = f[campo];
+    if (texto?.trim() && !(valorDigitado(texto) > 0)) erros[campo] = "Informe um valor válido";
+  }
 
   if (!f.descricao.trim()) erros.descricao = "Descrição é obrigatória";
 

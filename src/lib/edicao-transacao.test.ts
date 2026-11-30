@@ -4,7 +4,7 @@ import {
   type DadosFormTransacao,
 } from "@/lib/edicao-transacao";
 import { criarTransacoesRecorrentes } from "@/lib/transacoes";
-import { CATEGORIA_TRANSFERENCIA } from "@/lib/categorias-ids";
+import { CATEGORIA_COMBUSTIVEL, CATEGORIA_TRANSFERENCIA, CAT_TRANSPORTE } from "@/lib/categorias-ids";
 import type { Transacao } from "@/types";
 
 function serie(): Transacao[] {
@@ -27,6 +27,43 @@ function formDe(t: Transacao, p: Partial<DadosFormTransacao> = {}): DadosFormTra
   const { id: _id, criadoEm: _c, grupoParcelaId: _g, ...resto } = t;
   return { ...resto, ...p };
 }
+
+function serieCombustivel(): Transacao[] {
+  return criarTransacoesRecorrentes({
+    tipo: "despesa", descricao: "Gasolina", valor: 200, dataInicio: "2026-01-01", categoriaId: CATEGORIA_COMBUSTIVEL,
+    contaId: "c1", cartaoId: null, tipoRecorrencia: "recorrente_personalizado", intervaloDias: 15,
+  });
+}
+
+const SEM_CAMPOS = (t: Transacao) => !("litros" in t && t.litros !== undefined) && !("kmRodados" in t && t.kmRodados !== undefined);
+
+describe("Litros e Km na edição de série", () => {
+  it("só esta grava Litros e Km apenas na ocorrência editada", () => {
+    const s = serieCombustivel();
+    const r = aplicarEdicao(s, s[1], formDe(s[1], { litros: 40, kmRodados: 480 }), "so_esta");
+    expect(r[1]).toMatchObject({ litros: 40, kmRodados: 480 });
+    expect(r.filter((_, i) => i !== 1).every(SEM_CAMPOS)).toBe(true);
+  });
+  it("seguintes mantém os Litros e Km de cada ocorrência", () => {
+    const s = serieCombustivel();
+    s[2] = { ...s[2], litros: 38, kmRodados: 450 };
+    const r = aplicarEdicao(s, s[1], formDe(s[1], { valor: 250, litros: 40, kmRodados: 480 }), "seguintes");
+    expect(r[1]).toMatchObject({ valor: 250, litros: 40, kmRodados: 480 });
+    expect(r[2]).toMatchObject({ valor: 250, litros: 38, kmRodados: 450 });
+    expect(SEM_CAMPOS(r[3])).toBe(true);
+  });
+  it("trocar a categoria para fora de Combustível apaga Litros e Km da editada e das seguintes", () => {
+    const s = serieCombustivel().map((t) => ({ ...t, litros: 40, kmRodados: 480 }));
+    const r = aplicarEdicao(s, s[1], formDe(s[1], { categoriaId: CAT_TRANSPORTE }), "seguintes");
+    expect(r[0]).toMatchObject({ litros: 40, kmRodados: 480 });
+    expect(r.slice(1).every((t) => t.categoriaId === CAT_TRANSPORTE && SEM_CAMPOS(t))).toBe(true);
+  });
+  it("transação única que sai de Combustível também perde Litros e Km", () => {
+    const u = unica({ categoriaId: CATEGORIA_COMBUSTIVEL, litros: 40, kmRodados: 480 });
+    const r = aplicarEdicao([u], u, formDe(u, { categoriaId: CAT_TRANSPORTE }));
+    expect(SEM_CAMPOS(r[0])).toBe(true);
+  });
+});
 
 describe("exigeEscopo", () => {
   it("é verdadeiro quando um campo de escopo muda numa série", () => {

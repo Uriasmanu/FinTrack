@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Alert, SectionList, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Botao } from "@/components/botao";
+import { useEfetivar } from "@/components/carro/use-efetivar";
 import { Cartao } from "@/components/cartao";
 import { FolhaAcoes } from "@/components/folha-acoes";
 import { Cabecalho, Pagina } from "@/components/pagina";
@@ -36,7 +37,7 @@ export default function TelaTransacoes() {
   const router = useRouter();
   const dados = useFinanceStore((s) => s.dados);
   const substituirTransacoes = useFinanceStore((s) => s.substituirTransacoes);
-  const editarTransacao = useFinanceStore((s) => s.editarTransacao);
+  const { efetivar, folha: folhaEfetivar } = useEfetivar();
 
   const [periodo, setPeriodo] = useState<Periodo>(() => periodoDe(hojeISO()));
   const [filtros, setFiltros] = useState<FiltrosTransacao>(() => filtrosDoPeriodo(periodoDe(hojeISO())));
@@ -87,17 +88,9 @@ export default function TelaTransacoes() {
     ]);
   }
 
-  async function efetivar(t: Transacao) {
-    try {
-      await editarTransacao(t.id, { confirmada: true });
-    } catch {
-      Alert.alert("Não foi possível efetivar", "A transação não foi alterada.");
-    }
-  }
-
   const acoes = selecionada
     ? [
-        ...(selecionada.confirmada ? [] : [{ texto: "Efetivar", onPress: () => void efetivar(selecionada) }]),
+        ...(selecionada.confirmada ? [] : [{ texto: "Efetivar", onPress: () => efetivar(selecionada) }]),
         { texto: "Editar", onPress: () => router.push(`/transacoes/${selecionada.id}` as never) },
         { texto: "Excluir", perigo: true, onPress: () => void excluir(selecionada) },
       ]
@@ -185,6 +178,7 @@ export default function TelaTransacoes() {
         }
       />
       <FolhaAcoes visivel={selecionada !== null} acoes={acoes} onFechar={() => setSelecionada(null)} />
+      {folhaEfetivar}
     </Pagina>
   );
 }

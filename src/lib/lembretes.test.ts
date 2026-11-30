@@ -1,0 +1,89 @@
+import { describe, it, expect } from "vitest";
+import { planejarLembretes } from "@/lib/lembretes";
+import { adicionarDias } from "@/lib/datas-serie";
+import type { Calibragem, Config, Transacao } from "@/types";
+
+function despesa(id: string, data: string, campos: Partial<Transacao> = {}): Transacao {
+  return {
+    id,
+    tipo: "despesa",
+    tipoRecorrencia: "unica",
+    descricao: "Conta",
+    valor: 100,
+    data,
+    categoriaId: "c",
+    subtipoId: null,
+    contaId: "c1",
+    cartaoId: null,
+    parcelaAtual: 1,
+    totalParcelas: 1,
+    grupoParcelaId: null,
+    intervaloDias: null,
+    criadoEm: "",
+    confirmada: false,
+    ...campos,
+  };
+}
+
+function dados(transacoes: Transacao[], calibragens: Calibragem[] = [], config: Partial<Config> = {}) {
+  return { transacoes, calibragens, config: config as Config };
+}
+
+const AGORA = new Date(2026, 10, 30, 8, 0);
+
+describe("planejarLembretes", () => {
+  it("agrupa as Despesas não confirmadas do mesmo dia num lembrete às 09:00", () => {
+    const r = planejarLembretes(dados([despesa("a", "2026-12-02"), despesa("b", "2026-12-02", { valor: 50 })]), AGORA);
+    expect(r).toHaveLength(1);
+    expect(r[0].id).toBe("pagar-2026-12-02");
+    expect(r[0].quando).toEqual(new Date(2026, 11, 2, 9, 0));
+    expect(r[0].corpo).toContain("2 despesas");
+    expect(r[0].destino).toBe("/(tabs)/transacoes");
+  });
+  it("ignora receita, despesa confirmada e despesa além de 60 dias", () => {
+    const r = planejarLembretes(
+      dados([
+        despesa("r", "2026-12-02", { tipo: "receita" }),
+        despesa("c", "2026-12-02", { confirmada: true }),
+        despesa("longe", adicionarDias("2026-11-30", 61)),
+      ]),
+      AGORA
+    );
+    expect(r).toEqual([]);
+  });
+  it("despesa de hoje só entra se o horário ainda não passou", () => {
+    const hoje = [despesa("a", "2026-11-30")];
+    expect(planejarLembretes(dados(hoje), new Date(2026, 10, 30, 10, 0))).toEqual([]);
+    expect(planejarLembretes(dados(hoje), new Date(2026, 10, 30, 9, 0, 0))).toEqual([]);
+    expect(planejarLembretes(dados(hoje), new Date(2026, 10, 30, 8, 0))).toHaveLength(1);
+  });
+  it("calibragem em dia já deixa agendado o aviso diário a partir do vencimento", () => {
+    const r = planejarLembretes(dados([], [{ id: "k", data: "2026-11-20" }]), AGORA);
+    expect(r).toHaveLength(14);
+    expect(r[0].id).toBe("calibrar-2026-12-05");
+    expect(r[13].id).toBe("calibrar-2026-12-18");
+    expect(r[0].destino).toBe("/carro");
+  });
+  it("calibragem atrasada avisa todo dia nos próximos 14 dias", () => {
+    const r = planejarLembretes(dados([], [{ id: "k", data: "2026-11-20" }]), new Date(2026, 11, 10, 8, 0));
+    expect(r).toHaveLength(14);
+    expect(r[0].id).toBe("calibrar-2026-12-10");
+    expect(r[13].id).toBe("calibrar-2026-12-23");
+  });
+  it("sem calibragem registrada não há aviso de calibragem", () => {
+    expect(planejarLembretes(dados([], []), AGORA)).toEqual([]);
+  });
+  it("respeita o horário configurado, cai em 09:00 se for inválido e some se desligado", () => {
+    const t = [despesa("a", "2026-12-02")];
+    expect(planejarLembretes(dados(t, [], { horaLembrete: "07:30" }), AGORA)[0].quando).toEqual(new Date(2026, 11, 2, 7, 30));
+    expect(planejarLembretes(dados(t, [], { horaLembrete: "25:99" }), AGORA)[0].quando).toEqual(new Date(2026, 11, 2, 9, 0));
+    expect(planejarLembretes(dados(t, [], { lembretesAtivos: false }), AGORA)).toEqual([]);
+  });
+  it("corta em 60 lembretes, os mais próximos primeiro", () => {
+    const transacoes = Array.from({ length: 60 }, (_, i) => despesa(`d${i}`, adicionarDias("2026-11-30", i + 1)));
+    const r = planejarLembretes(dados(transacoes, [{ id: "k", data: "2026-10-01" }]), AGORA);
+    expect(r).toHaveLength(60);
+    const tempos = r.map((l) => l.quando.getTime());
+    expect([...tempos].sort((a, b) => a - b)).toEqual(tempos);
+  });
+});

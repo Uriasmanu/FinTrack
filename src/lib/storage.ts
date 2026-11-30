@@ -18,6 +18,7 @@ function criarDadosNovos(): DadosApp {
     ativosFii: [],
     produtosMercado: [],
     comprasMercado: [],
+    calibragens: [],
     config: {
       salario: 0,
       tema: Appearance.getColorScheme() === "dark" ? "escuro" : "claro",
