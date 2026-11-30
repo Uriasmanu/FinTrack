@@ -47,11 +47,9 @@ function BarraAbas({ state, navigation }: BarraProps) {
         onPress={() => irPara(nome)}
         accessibilityRole="button"
         accessibilityLabel={titulo}
-        className="flex-1 items-center gap-0.5 py-1"
+        className="flex-1 items-center gap-1 py-1"
       >
-        <View className={`h-7 w-14 items-center justify-center rounded-full ${selecionada ? "bg-marca-clara" : ""}`}>
-          <Ionicons name={selecionada ? ativo : inativo} size={22} color={selecionada ? cores.marca : cores.suave} />
-        </View>
+        <Ionicons name={selecionada ? ativo : inativo} size={24} color={selecionada ? cores.marca : cores.suave} />
         <Text className={`text-[11px] ${selecionada ? "font-bold text-marca" : "text-suave"}`}>{titulo}</Text>
       </Pressable>
     );
