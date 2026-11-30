@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Alert, Modal, ScrollView, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
+import { ModalFormulario } from "@/components/modal-formulario";
 import { ROTULO_TIPO_CONTA } from "@/lib/rotulos";
 import { valorDigitado, validarConta } from "@/lib/validacao";
 import type { Conta, TipoConta } from "@/types";
@@ -46,28 +47,24 @@ export function FormularioConta({ inicial, onFechar, onSalvar }: Props) {
   }
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onFechar}>
-      <ScrollView className="flex-1 bg-fundo" keyboardShouldPersistTaps="handled">
-        <View className="gap-4 p-4 pt-12">
-          <Text className="text-2xl font-bold tracking-tight text-texto">
-            {inicial ? "Editar conta" : "Nova conta"}
-          </Text>
-          <Campo rotulo="Banco" valor={banco} onChangeText={setBanco} erro={erros.banco} placeholder="Ex: Nubank, Itaú..." />
-          <Campo
-            rotulo="Saldo inicial"
-            valor={saldoInicial}
-            onChangeText={setSaldoInicial}
-            erro={erros.saldoInicial}
-            teclado="decimal-pad"
-          />
-          <View className="gap-1.5">
-            <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Tipo</Text>
-            <Chips<TipoConta> opcoes={TIPOS} valor={tipo} onChange={setTipo} />
-          </View>
-          <Botao titulo={salvando ? "Salvando..." : inicial ? "Salvar" : "Cadastrar"} desabilitado={salvando} onPress={() => void salvar()} />
-          <Botao titulo="Cancelar" variante="secundario" onPress={onFechar} />
-        </View>
-      </ScrollView>
-    </Modal>
+    <ModalFormulario onFechar={onFechar}>
+      <Text className="text-2xl font-bold tracking-tight text-texto">
+        {inicial ? "Editar conta" : "Nova conta"}
+      </Text>
+      <Campo rotulo="Banco" valor={banco} onChangeText={setBanco} erro={erros.banco} placeholder="Ex: Nubank, Itaú..." />
+      <Campo
+        rotulo="Saldo inicial"
+        valor={saldoInicial}
+        onChangeText={setSaldoInicial}
+        erro={erros.saldoInicial}
+        teclado="decimal-pad"
+      />
+      <View className="gap-1.5">
+        <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Tipo</Text>
+        <Chips<TipoConta> opcoes={TIPOS} valor={tipo} onChange={setTipo} />
+      </View>
+      <Botao titulo={salvando ? "Salvando..." : inicial ? "Salvar" : "Cadastrar"} desabilitado={salvando} onPress={() => void salvar()} />
+      <Botao titulo="Cancelar" variante="secundario" onPress={onFechar} />
+    </ModalFormulario>
   );
 }

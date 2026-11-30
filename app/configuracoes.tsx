@@ -5,6 +5,7 @@ import * as Sharing from "expo-sharing";
 import { File, Paths } from "expo-file-system";
 import { Botao } from "@/components/botao";
 import { confirmar } from "@/components/confirmacao";
+import { RolagemSegura } from "@/components/pagina";
 import { storage } from "@/lib/storage";
 import { parseBackup } from "@/lib/backup";
 import { hojeISO } from "@/lib/datas";
@@ -92,7 +93,7 @@ export default function Configuracoes() {
   const [corrompido] = useState(() => storage.lerDadosCorrompidos());
 
   return (
-    <View className="flex-1 gap-3 bg-fundo p-4">
+    <RolagemSegura className="flex-1 bg-fundo" contentContainerClassName="gap-3 p-4">
       <Botao titulo="Exportar backup" onPress={() => void exportar()} />
       <Botao titulo="Importar backup" onPress={() => void importar()} />
       {corrompido ? (
@@ -107,6 +108,6 @@ export default function Configuracoes() {
           />
         </View>
       ) : null}
-    </View>
+    </RolagemSegura>
   );
 }

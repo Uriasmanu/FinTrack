@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Alert, ScrollView, Text } from "react-native";
+import { Alert, Text } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { RolagemSegura } from "@/components/pagina";
 import { Formulario } from "@/components/transacoes/formulario";
 import { aplicarEdicao, exigeEscopo, type DadosFormTransacao, type EscopoEdicao } from "@/lib/edicao-transacao";
 import { useFinanceStore } from "@/stores/useFinanceStore";
@@ -47,13 +48,13 @@ export default function EditarTransacao() {
   }
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled">
+    <RolagemSegura>
       <Formulario
         inicial={original}
         rotuloBotao="Salvar alterações"
         mensagemErro="Suas alterações não foram persistidas."
         onSalvar={salvar}
       />
-    </ScrollView>
+    </RolagemSegura>
   );
 }

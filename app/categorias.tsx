@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Alert, ScrollView, Text } from "react-native";
+import { Alert, Text } from "react-native";
 import { Botao } from "@/components/botao";
 import { FolhaAcoes } from "@/components/folha-acoes";
+import { RolagemSegura } from "@/components/pagina";
 import { confirmar } from "@/components/confirmacao";
 import { CartaoCategoria } from "@/components/categorias/cartao-categoria";
 import { FormularioCategoria } from "@/components/categorias/formulario-categoria";
@@ -43,7 +44,7 @@ export default function TelaCategorias() {
     : [];
 
   return (
-    <ScrollView contentContainerClassName="gap-3 p-4">
+    <RolagemSegura contentContainerClassName="gap-3 p-4">
       <Botao titulo="Nova categoria" onPress={() => setFormulario({})} />
       {dados.categorias.length === 0 ? (
         <Text className="text-center text-suave">Nenhuma categoria cadastrada</Text>
@@ -70,6 +71,6 @@ export default function TelaCategorias() {
           }
         />
       ) : null}
-    </ScrollView>
+    </RolagemSegura>
   );
 }

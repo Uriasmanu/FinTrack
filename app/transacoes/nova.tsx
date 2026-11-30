@@ -1,5 +1,5 @@
-import { ScrollView } from "react-native";
 import { useRouter } from "expo-router";
+import { RolagemSegura } from "@/components/pagina";
 import { Formulario } from "@/components/transacoes/formulario";
 import type { DadosFormTransacao } from "@/lib/edicao-transacao";
 import { useFinanceStore } from "@/stores/useFinanceStore";
@@ -19,8 +19,8 @@ export default function NovaTransacao() {
   }
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled">
+    <RolagemSegura>
       <Formulario rotuloBotao="Cadastrar transação" mensagemErro="A transação não foi salva." onSalvar={salvar} />
-    </ScrollView>
+    </RolagemSegura>
   );
 }

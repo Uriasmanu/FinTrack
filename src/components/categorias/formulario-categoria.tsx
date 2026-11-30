@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
+import { ModalFormulario } from "@/components/modal-formulario";
 import { validarCategoria } from "@/lib/validacao";
 import type { Categoria } from "@/types";
 
@@ -40,43 +41,39 @@ export function FormularioCategoria({ inicial, onFechar, onSalvar }: Props) {
   }
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onFechar}>
-      <ScrollView className="flex-1 bg-fundo" keyboardShouldPersistTaps="handled">
-        <View className="gap-4 p-4 pt-12">
-          <Text className="text-2xl font-bold tracking-tight text-texto">
-            {inicial ? "Editar categoria" : "Nova categoria"}
-          </Text>
-          <Campo rotulo="Nome" valor={nome} onChangeText={setNome} erro={erros.nome} placeholder="Ex: Alimentação" />
-          <View className="gap-1.5">
-            <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Cor</Text>
-            <View className="flex-row flex-wrap gap-3">
-              {CORES.map((c) => (
-                <Pressable
-                  key={c}
-                  onPress={() => setCor(c)}
-                  style={{ backgroundColor: c }}
-                  className={`h-9 w-9 rounded-full border-2 ${cor === c ? "border-texto" : "border-transparent"}`}
-                />
-              ))}
-            </View>
-            {erros.cor ? <Text className="text-xs text-despesa">{erros.cor}</Text> : null}
-          </View>
-          <View className="gap-1.5">
-            <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Tipo</Text>
-            <Chips<Categoria["tipo"]>
-              opcoes={[
-                { valor: "receita", texto: "Receita" },
-                { valor: "despesa", texto: "Despesa" },
-                { valor: "ambos", texto: "Ambos" },
-              ]}
-              valor={tipo}
-              onChange={setTipo}
+    <ModalFormulario onFechar={onFechar}>
+      <Text className="text-2xl font-bold tracking-tight text-texto">
+        {inicial ? "Editar categoria" : "Nova categoria"}
+      </Text>
+      <Campo rotulo="Nome" valor={nome} onChangeText={setNome} erro={erros.nome} placeholder="Ex: Alimentação" />
+      <View className="gap-1.5">
+        <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Cor</Text>
+        <View className="flex-row flex-wrap gap-3">
+          {CORES.map((c) => (
+            <Pressable
+              key={c}
+              onPress={() => setCor(c)}
+              style={{ backgroundColor: c }}
+              className={`h-9 w-9 rounded-full border-2 ${cor === c ? "border-texto" : "border-transparent"}`}
             />
-          </View>
-          <Botao titulo={salvando ? "Salvando..." : inicial ? "Salvar" : "Cadastrar"} desabilitado={salvando} onPress={() => void salvar()} />
-          <Botao titulo="Cancelar" variante="secundario" onPress={onFechar} />
+          ))}
         </View>
-      </ScrollView>
-    </Modal>
+        {erros.cor ? <Text className="text-xs text-despesa">{erros.cor}</Text> : null}
+      </View>
+      <View className="gap-1.5">
+        <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Tipo</Text>
+        <Chips<Categoria["tipo"]>
+          opcoes={[
+            { valor: "receita", texto: "Receita" },
+            { valor: "despesa", texto: "Despesa" },
+            { valor: "ambos", texto: "Ambos" },
+          ]}
+          valor={tipo}
+          onChange={setTipo}
+        />
+      </View>
+      <Botao titulo={salvando ? "Salvando..." : inicial ? "Salvar" : "Cadastrar"} desabilitado={salvando} onPress={() => void salvar()} />
+      <Botao titulo="Cancelar" variante="secundario" onPress={onFechar} />
+    </ModalFormulario>
   );
 }
