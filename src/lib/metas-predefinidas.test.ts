@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calcularSalarioMensal, calcularValorMetaPredefinida } from "@/lib/metas-predefinidas";
+import { calcularSalarioMensal, calcularValorMeta } from "@/lib/metas-predefinidas";
 import { CATEGORIA_GUARDAR, CATEGORIA_LAZER } from "@/lib/categorias-ids";
 import type { Categoria, DadosApp, Meta, Transacao } from "@/types";
 
@@ -57,24 +57,24 @@ describe("calcularSalarioMensal", () => {
   });
 });
 
-describe("calcularValorMetaPredefinida", () => {
+describe("calcularValorMeta", () => {
   it("Reserva de Emergencia: salário x multiplicador, atual = saldo da poupança", () => {
     const d = dados(
       [...salarios, tx({ valor: 500, data: "2026-02-10", categoriaId: "outra" })],
       { viverDeRenda: 200, reservaEmergencia: 6, guardarPorMes: 0.1, contaFixa: 0.6, lazer: 0.3 }
     );
-    const r = calcularValorMetaPredefinida(meta("Reserva de Emergencia"), d, "2026-11-29");
+    const r = calcularValorMeta(meta("Reserva de Emergencia"), d, "2026-11-29");
     expect(r).toEqual({ valorAlvo: 24000, valorAtualCalculado: 9500 });
   });
   it("sem multiplicadores usa os defaults", () => {
     const d = dados(salarios);
-    expect(calcularValorMetaPredefinida(meta("Viver de Renda"), d, "2026-11-29").valorAlvo).toBe(800000);
-    expect(calcularValorMetaPredefinida(meta("Guardar por Mes"), d, "2026-11-29").valorAlvo).toBe(400);
-    expect(calcularValorMetaPredefinida(meta("Conta Fixa"), d, "2026-11-29").valorAlvo).toBe(2400);
-    expect(calcularValorMetaPredefinida(meta("Lazer"), d, "2026-11-29").valorAlvo).toBe(1200);
+    expect(calcularValorMeta(meta("Viver de Renda"), d, "2026-11-29").valorAlvo).toBe(800000);
+    expect(calcularValorMeta(meta("Guardar por Mes"), d, "2026-11-29").valorAlvo).toBe(400);
+    expect(calcularValorMeta(meta("Conta Fixa"), d, "2026-11-29").valorAlvo).toBe(2400);
+    expect(calcularValorMeta(meta("Lazer"), d, "2026-11-29").valorAlvo).toBe(1200);
   });
   it("salário 0 devolve valorAlvo 0 e atual null", () => {
-    const r = calcularValorMetaPredefinida(meta("Lazer"), dados([]), "2026-11-29");
+    const r = calcularValorMeta(meta("Lazer"), dados([]), "2026-11-29");
     expect(r).toEqual({ valorAlvo: 0, valorAtualCalculado: null });
   });
   it("Lazer: soma despesas recorrentes/parceladas de lazer no mês de hoje, incluindo o dia 1º", () => {
@@ -85,14 +85,14 @@ describe("calcularValorMetaPredefinida", () => {
       tx({ tipo: "despesa", tipoRecorrencia: "unica", categoriaId: CATEGORIA_LAZER, valor: 999, data: "2026-11-21" }),
       tx({ tipo: "despesa", tipoRecorrencia: "recorrente", categoriaId: CATEGORIA_LAZER, valor: 777, data: "2026-10-31" }),
     ]);
-    expect(calcularValorMetaPredefinida(meta("Lazer"), d, "2026-11-29").valorAtualCalculado).toBe(150);
+    expect(calcularValorMeta(meta("Lazer"), d, "2026-11-29").valorAtualCalculado).toBe(150);
   });
   it("Conta Fixa: soma todas as despesas recorrentes/parceladas do mês", () => {
     const d = dados([
       ...salarios,
       tx({ tipo: "despesa", tipoRecorrencia: "recorrente", categoriaId: "x", valor: 300, data: "2026-11-05" }),
     ]);
-    expect(calcularValorMetaPredefinida(meta("Conta Fixa"), d, "2026-11-29").valorAtualCalculado).toBe(300);
+    expect(calcularValorMeta(meta("Conta Fixa"), d, "2026-11-29").valorAtualCalculado).toBe(300);
   });
   it("Guardar por Mes: soma transações da categoria Guardar no mês", () => {
     const d = dados([
@@ -100,6 +100,21 @@ describe("calcularValorMetaPredefinida", () => {
       tx({ categoriaId: CATEGORIA_GUARDAR, valor: 250, data: "2026-11-03" }),
       tx({ categoriaId: CATEGORIA_GUARDAR, valor: 100, data: "2026-10-30" }),
     ]);
-    expect(calcularValorMetaPredefinida(meta("Guardar por Mes"), d, "2026-11-29").valorAtualCalculado).toBe(250);
+    expect(calcularValorMeta(meta("Guardar por Mes"), d, "2026-11-29").valorAtualCalculado).toBe(250);
+  });
+});
+
+describe("metas personalizadas", () => {
+  it("não calcula pelo nome: usa valorAlvo e valorAtual da própria meta", () => {
+    const m = { ...meta("Lazer"), tipo: "personalizado" as const, valorAlvo: 500, valorAtual: 120 };
+    expect(calcularValorMeta(m, dados(salarios), "2026-11-29")).toEqual({ valorAlvo: 500, valorAtualCalculado: 120 });
+  });
+  it("com conta vinculada, o atual é o saldo da conta", () => {
+    const m = { ...meta("Viagem"), tipo: "personalizado" as const, valorAlvo: 5000, valorAtual: 1, contaId: "p1" };
+    expect(calcularValorMeta(m, dados(salarios), "2026-11-29")).toEqual({ valorAlvo: 5000, valorAtualCalculado: 9000 });
+  });
+  it("conta vinculada que não existe mais cai no valorAtual da meta", () => {
+    const m = { ...meta("Viagem"), tipo: "personalizado" as const, valorAlvo: 5000, valorAtual: 120, contaId: "sumiu" };
+    expect(calcularValorMeta(m, dados(salarios), "2026-11-29").valorAtualCalculado).toBe(120);
   });
 });

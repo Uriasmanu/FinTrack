@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseBackup } from "@/lib/backup";
+import { parseBackup, lerArmazenado } from "@/lib/backup";
 
 describe("parseBackup", () => {
   it("rejeita texto que não é JSON", () => {
@@ -59,5 +59,20 @@ describe("parseBackup", () => {
   it("meta com receitasBase nulo ganha lista vazia", () => {
     const d = parseBackup('{"transacoes": [], "metas": [{"id": "m", "receitasBase": null}]}');
     expect(d!.metas[0].receitasBase).toEqual([]);
+  });
+});
+
+describe("lerArmazenado", () => {
+  it("nada armazenado não é corrupção", () => {
+    expect(lerArmazenado(undefined)).toEqual({ dados: null, corrompido: false });
+  });
+  it("texto válido devolve os dados", () => {
+    const r = lerArmazenado('{"transacoes": []}');
+    expect(r.corrompido).toBe(false);
+    expect(r.dados?.transacoes).toEqual([]);
+  });
+  it("texto que não é um backup válido é marcado como corrompido", () => {
+    expect(lerArmazenado("{quebrado")).toEqual({ dados: null, corrompido: true });
+    expect(lerArmazenado('{"contas": []}')).toEqual({ dados: null, corrompido: true });
   });
 });

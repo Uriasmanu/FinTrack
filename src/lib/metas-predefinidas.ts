@@ -1,6 +1,6 @@
 import type { DadosApp, Meta, Transacao } from "@/types";
 import { CATEGORIA_GUARDAR, CATEGORIA_LAZER } from "@/lib/categorias-ids";
-import { saldoPorTipo } from "@/lib/saldos";
+import { saldoConta, saldoPorTipo } from "@/lib/saldos";
 
 const MULTIPLICADORES_PADRAO = {
   viverDeRenda: 200,
@@ -57,12 +57,20 @@ function guardadoNoMes(transacoes: Transacao[], mes: string): number {
     .reduce((total, t) => total + t.valor, 0);
 }
 
-/** `hoje` no formato YYYY-MM-DD define o mês corrente das metas mensais. */
-export function calcularValorMetaPredefinida(
+/** Metas padrão são calculadas pelo nome; as personalizadas usam os próprios valores. `hoje` é YYYY-MM-DD. */
+export function calcularValorMeta(
   meta: Meta,
   dados: DadosApp,
   hoje: string
 ): { valorAlvo: number; valorAtualCalculado: number | null } {
+  if (meta.tipo !== "padrao") {
+    const conta = meta.contaId ? dados.contas.find((c) => c.id === meta.contaId) : undefined;
+    return {
+      valorAlvo: meta.valorAlvo,
+      valorAtualCalculado: conta ? saldoConta(conta, dados.transacoes) : meta.valorAtual,
+    };
+  }
+
   const salario = calcularSalarioMensal(dados, meta.receitasBase);
   if (salario <= 0) return { valorAlvo: 0, valorAtualCalculado: null };
 

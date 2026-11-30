@@ -1,9 +1,10 @@
 import { Appearance } from "react-native";
 import { createMMKV } from "react-native-mmkv";
 import type { DadosApp } from "@/types";
-import { parseBackup } from "@/lib/backup";
+import { lerArmazenado, parseBackup } from "@/lib/backup";
 
 const CHAVE = "dados";
+const CHAVE_CORROMPIDO = "dados-corrompidos";
 const mmkv = createMMKV({ id: "fintrack" });
 
 function criarDadosNovos(): DadosApp {
@@ -34,8 +35,13 @@ function criarDadosNovos(): DadosApp {
 
 async function carregarDados(): Promise<DadosApp> {
   const texto = mmkv.getString(CHAVE);
-  if (!texto) return criarDadosNovos();
-  return parseBackup(texto) ?? criarDadosNovos();
+  const { dados, corrompido } = lerArmazenado(texto);
+  if (corrompido && texto) mmkv.set(CHAVE_CORROMPIDO, texto);
+  return dados ?? criarDadosNovos();
+}
+
+function lerDadosCorrompidos(): string | null {
+  return mmkv.getString(CHAVE_CORROMPIDO) ?? null;
 }
 
 async function salvarDados(dados: DadosApp): Promise<boolean> {
@@ -65,6 +71,7 @@ async function importarDados(json: string): Promise<DadosApp | null> {
 export const storage = {
   criarDadosNovos,
   carregarDados,
+  lerDadosCorrompidos,
   salvarDados,
   excluirDados,
   exportarDados,

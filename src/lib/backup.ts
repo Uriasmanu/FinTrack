@@ -24,6 +24,13 @@ function normalizarMultiplicadores(
   return resultado;
 }
 
+/** Separa "nada armazenado" de "armazenado mas ilegível", para não apagar o segundo em silêncio. */
+export function lerArmazenado(texto: string | undefined): { dados: DadosApp | null; corrompido: boolean } {
+  if (!texto) return { dados: null, corrompido: false };
+  const dados = parseBackup(texto);
+  return { dados, corrompido: dados === null };
+}
+
 /** Devolve null se o texto não for um backup válido; chaves desconhecidas são descartadas. */
 export function parseBackup(json: string): DadosApp | null {
   let bruto: unknown;
