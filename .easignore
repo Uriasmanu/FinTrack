@@ -1,0 +1,37 @@
+# Substitui o .gitignore no envio ao EAS; manter as regras dele aqui.
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.claude
+.expo/
+
+# Dados financeiros reais
+data/fintrack.json
+web-legacy/data/fintrack.json
+
+# Saídas do Gradle geradas no Windows trazem caminhos C:\ que quebram o build Linux
+android/build/
+android/app/build/
+android/.gradle/
+android/.kotlin/
+android/.cxx/
+android/app/.cxx/
