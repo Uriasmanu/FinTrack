@@ -82,14 +82,46 @@ Não afetam o **Saldo** nem entram no extrato de **Transações**.
 Fundo imobiliário que o usuário possui, com cotas compradas e histórico de dividendos.
 _Avoid_: Ação, papel
 
+### Mercado
+
+Também não afeta o **Saldo**. Existe para saber se o preço dos produtos subiu ou desceu e se vale trocar de marca.
+
 **Compra de Mercado**:
-Registro de uma ida ao mercado, com data e uma lista de **Itens de Mercado**.
+Registro de uma ida ao mercado ou de um pedido de entrega, com data, **Origem da Compra**, **Itens de Mercado**, **Taxas de Compra** e **Descontos de Compra**.
 _Avoid_: Compra, nota
 
+**Origem da Compra**:
+Canal em que a **Compra de Mercado** foi feita: iFood, presencial ou outra.
+_Avoid_: Loja, plataforma
+
+**Produto**:
+O que se compara ao longo do tempo: um nome genérico mais uma marca, como "Creme de leite" da Mococa. O tamanho da **Embalagem** não faz parte dele.
+_Avoid_: Item, mercadoria
+
 **Item de Mercado**:
-Produto de uma **Compra de Mercado**, com nome, marca, unidade, preço unitário e quantidade.
-_Avoid_: Produto
+Linha de uma **Compra de Mercado**: um **Produto** com sua **Embalagem**, a quantidade comprada e o preço efetivamente pago.
+_Avoid_: Linha, produto
+
+**Embalagem**:
+Quantidade e unidade em que um **Produto** foi vendido numa compra, como 200 g ou 1,2 kg pesados.
+_Avoid_: Tamanho, peso
+
+**Preço por Unidade Base**:
+Preço pago por kg, por L ou por unidade, que permite comparar o mesmo **Produto** em **Embalagens** diferentes.
+_Avoid_: Preço unitário, preço médio
+
+**Taxa de Compra**:
+Custo da **Compra de Mercado** que não é de um **Produto**, como entrega ou serviço, e que nunca entra no preço comparado.
+_Avoid_: Taxa ifood, frete
+
+**Desconto de Compra**:
+Abatimento do total da **Compra de Mercado** que não pertence a um **Item de Mercado**, como um cupom.
+_Avoid_: Cupom, promoção
 
 **Catálogo de Mercado**:
-Lista de nomes e marcas de **Itens de Mercado** já comprados, usada para autocompletar e preencher o último preço.
+Lista dos **Produtos** já comprados, usada para autocompletar e preencher a última **Embalagem**.
 _Avoid_: Cadastro de produtos
+
+**Consulta de Preço**:
+Busca de um nome de **Produto** que mostra, por marca, o último **Preço por Unidade Base** pago, se subiu ou desceu e qual marca está mais barata.
+_Avoid_: Comparativo, pesquisa de preço
