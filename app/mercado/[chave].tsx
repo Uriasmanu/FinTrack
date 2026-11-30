@@ -62,12 +62,14 @@ export default function DetalheProduto() {
                 ))}
 
                 <Text className="pt-2 text-xs font-semibold uppercase tracking-wide text-suave">Histórico</Text>
-                {[...m.pontos].reverse().map((p) => (
-                  <View key={p.compraId} className="flex-row justify-between">
+                {[...m.historico].reverse().map((p) => (
+                  <View key={`${p.compraId}-${p.dimensao}`} className="flex-row justify-between">
                     <Text className="text-sm text-suave">
                       {formatarData(p.data)} · {ROTULO_ORIGEM_COMPRA[p.origem]}
                     </Text>
-                    <Text className="text-sm text-texto">{textoPrecoBase(p.precoPorUnidadeBase, m.unidadeBase)}</Text>
+                    <Text className="text-sm text-texto">
+                      {textoPrecoBase(p.precoPorUnidadeBase, unidadeBaseDaDimensao(p.dimensao))}
+                    </Text>
                   </View>
                 ))}
               </Cartao>

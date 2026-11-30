@@ -133,6 +133,31 @@ export function converterRascunho(r: RascunhoCompra): { entrada: EntradaCompraMe
   };
 }
 
+/** Soma só o que já está preenchido certo; `completo` é falso se alguma linha ou ajuste tem erro. */
+export function totalDoRascunho(r: RascunhoCompra): { total: number; completo: boolean } {
+  let total = 0;
+  let completo = true;
+  for (const l of r.linhas) {
+    if (!l.nome.trim() && !l.marca.trim() && !l.embalagemValor.trim() && !l.preco.trim()) continue;
+    const quantidade = parseValorMoeda(l.quantidade);
+    const preco = parseValorMoeda(l.preco);
+    if (!l.nome.trim() || !(parseValorMoeda(l.embalagemValor) > 0) || !(quantidade > 0) || !(preco >= 0)) {
+      completo = false;
+      continue;
+    }
+    total += quantidade * preco;
+  }
+  for (const [lista, sinal] of [[r.taxas, 1], [r.descontos, -1]] as const) {
+    for (const a of lista) {
+      if (!a.descricao.trim() && !a.valor.trim()) continue;
+      const valor = parseValorMoeda(a.valor);
+      if (valor >= 0) total += sinal * valor;
+      else completo = false;
+    }
+  }
+  return { total, completo };
+}
+
 function texto(numero: number): string {
   return String(numero).replace(".", ",");
 }

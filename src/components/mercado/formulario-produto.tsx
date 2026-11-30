@@ -8,7 +8,7 @@ import type { ProdutoMercado } from "@/types";
 type Props = {
   inicial: ProdutoMercado;
   onFechar: () => void;
-  onSalvar: (dados: { nome: string; marca?: string }) => Promise<void>;
+  onSalvar: (dados: { nome: string; marca?: string }) => Promise<"ok" | "duplicado">;
 };
 
 export function FormularioProduto({ inicial, onFechar, onSalvar }: Props) {
@@ -22,9 +22,14 @@ export function FormularioProduto({ inicial, onFechar, onSalvar }: Props) {
       setErro("Informe o nome.");
       return;
     }
+    setErro(undefined);
     setSalvando(true);
     try {
-      await onSalvar({ nome: nome.trim(), marca: marca.trim() || undefined });
+      const resultado = await onSalvar({ nome: nome.trim(), marca: marca.trim() || undefined });
+      if (resultado === "duplicado") {
+        setErro("Já existe um produto com esse nome e marca. Use \"Mesclar com outro\" para juntar.");
+        return;
+      }
       onFechar();
     } catch {
       Alert.alert("Não foi possível salvar", "O produto não foi alterado.");

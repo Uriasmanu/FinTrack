@@ -12,13 +12,13 @@ import { formatarMoeda } from "@/lib/calculos";
 import { hojeISO } from "@/lib/datas";
 import { compraParaEntrada } from "@/lib/mercado-compras";
 import { ROTULO_ORIGEM_COMPRA } from "@/lib/mercado-formato";
-import { calcularSubtotalItem } from "@/lib/mercado-precos";
 import {
   converterRascunho,
   lerRascunho,
   linhaRascunhoVazia,
   rascunhoDeCompra,
   rascunhoVazio,
+  totalDoRascunho,
   type RascunhoCompra,
 } from "@/lib/mercado-rascunho";
 import { storage } from "@/lib/storage";
@@ -43,20 +43,13 @@ export default function TelaCompra() {
     return lerRascunho(storage.lerRascunhoMercado()) ?? rascunhoVazio(hojeISO());
   });
   const [salvando, setSalvando] = useState(false);
+  const [linhaSugerindo, setLinhaSugerindo] = useState<number | null>(null);
 
   useEffect(() => {
     if (!id) storage.salvarRascunhoMercado(JSON.stringify(rascunho));
   }, [id, rascunho]);
 
-  const total = useMemo(() => {
-    const { entrada } = converterRascunho(rascunho);
-    if (!entrada) return null;
-    return (
-      entrada.linhas.reduce((soma, l) => soma + calcularSubtotalItem(l), 0) +
-      entrada.taxas.reduce((soma, t) => soma + t.valor, 0) -
-      entrada.descontos.reduce((soma, d) => soma + d.valor, 0)
-    );
-  }, [rascunho]);
+  const { total, completo } = useMemo(() => totalDoRascunho(rascunho), [rascunho]);
 
   if (!dados) return null;
   if (id && !edicao) return <Text className="p-4 text-suave">Compra não encontrada.</Text>;
@@ -101,8 +94,13 @@ export default function TelaCompra() {
           produtos={dados.produtosMercado}
           compras={dados.comprasMercado.filter((c) => c.id !== id)}
           origem={rascunho.origem}
+          sugerindo={linhaSugerindo === i}
+          onSugerir={(ativo) => setLinhaSugerindo(ativo ? i : null)}
           onChange={(nova) => atualizar({ linhas: rascunho.linhas.map((l, n) => (n === i ? nova : l)) })}
-          onRemover={() => atualizar({ linhas: rascunho.linhas.filter((_, n) => n !== i) })}
+          onRemover={() => {
+            setLinhaSugerindo(null);
+            atualizar({ linhas: rascunho.linhas.filter((_, n) => n !== i) });
+          }}
         />
       ))}
       <Botao
@@ -120,8 +118,8 @@ export default function TelaCompra() {
       <Campo rotulo="Observações" valor={rascunho.observacoes} onChangeText={(observacoes) => atualizar({ observacoes })} />
 
       <View className="flex-row items-center justify-between">
-        <Text className="text-base text-suave">Total</Text>
-        <Text className="text-2xl font-bold text-texto">{total === null ? "—" : formatarMoeda(total)}</Text>
+        <Text className="text-base text-suave">{completo ? "Total" : "Total parcial"}</Text>
+        <Text className="text-2xl font-bold text-texto">{formatarMoeda(total)}</Text>
       </View>
       <Botao titulo={salvando ? "Salvando..." : "Salvar"} desabilitado={salvando} onPress={() => void salvar()} />
     </RolagemSegura>

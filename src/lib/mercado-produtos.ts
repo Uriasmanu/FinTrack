@@ -67,6 +67,8 @@ export function mesclarProdutos(
   manterId: string,
   absorverId: string
 ): { produtos: ProdutoMercado[]; compras: CompraMercado[] } {
+  const existem = produtos.some((p) => p.id === manterId) && produtos.some((p) => p.id === absorverId);
+  if (manterId === absorverId || !existem) return { produtos, compras };
   return {
     produtos: produtos.filter((p) => p.id !== absorverId),
     compras: compras.map((c) => ({

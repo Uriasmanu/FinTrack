@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Campo } from "@/components/campo";
 import { Cartao } from "@/components/cartao";
@@ -27,19 +26,20 @@ type Props = {
   produtos: ProdutoMercado[];
   compras: CompraMercado[];
   origem: OrigemCompra;
+  sugerindo: boolean;
+  onSugerir: (ativo: boolean) => void;
 };
 
 function numero(texto: string): number {
   return parseValorMoeda(texto);
 }
 
-export function LinhaCompra({ linha, onChange, onRemover, produtos, compras, origem }: Props) {
-  const [sugerindo, setSugerindo] = useState(false);
+export function LinhaCompra({ linha, onChange, onRemover, produtos, compras, origem, sugerindo, onSugerir }: Props) {
   const sugestoes = sugerindo ? buscarProdutos(produtos, linha.nome, 5) : [];
 
   function escolher(produto: ProdutoMercado) {
     const embalagem = ultimaEmbalagem(produto.id, compras);
-    setSugerindo(false);
+    onSugerir(false);
     onChange({
       ...linha,
       nome: produto.nome,
@@ -69,7 +69,7 @@ export function LinhaCompra({ linha, onChange, onRemover, produtos, compras, ori
         rotulo="Produto"
         valor={linha.nome}
         onChangeText={(nome) => {
-          setSugerindo(true);
+          onSugerir(true);
           onChange({ ...linha, nome });
         }}
         placeholder="Ex: Creme de leite"

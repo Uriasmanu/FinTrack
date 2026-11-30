@@ -25,19 +25,49 @@ function normalizarMultiplicadores(
 }
 
 const ORIGENS = ["ifood", "presencial", "outra"];
+const UNIDADES = ["g", "kg", "ml", "L", "un"];
 
-// Compra sem itens novos (com produtoId e embalagem) é do formato antigo e é descartada.
-function normalizarCompra(c: Objeto): DadosApp["comprasMercado"][number] | null {
-  if (!Array.isArray(c.itens) || c.itens.length === 0) return null;
-  const itensValidos = c.itens.every(
-    (i) => ehObjeto(i) && typeof i.produtoId === "string" && ehObjeto(i.embalagem)
+function ehNumeroFinito(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v);
+}
+
+function itemMercadoValido(i: unknown): boolean {
+  if (!ehObjeto(i) || typeof i.id !== "string" || typeof i.produtoId !== "string") return false;
+  const emb = i.embalagem;
+  return (
+    ehObjeto(emb) &&
+    ehNumeroFinito(emb.valor) &&
+    emb.valor > 0 &&
+    UNIDADES.includes(emb.unidade as string) &&
+    ehNumeroFinito(i.quantidade) &&
+    i.quantidade > 0 &&
+    ehNumeroFinito(i.precoPorEmbalagem) &&
+    i.precoPorEmbalagem >= 0
   );
-  if (!itensValidos) return null;
+}
+
+function ajustesValidos(bruto: unknown): never[] {
+  if (!Array.isArray(bruto)) return [];
+  return bruto.filter(
+    (a) => ehObjeto(a) && typeof a.descricao === "string" && ehNumeroFinito(a.valor) && a.valor >= 0
+  ) as never[];
+}
+
+function normalizarProduto(p: Objeto): DadosApp["produtosMercado"][number] | null {
+  if (typeof p.id !== "string" || typeof p.nome !== "string" || !p.nome.trim()) return null;
+  return typeof p.marca === "string" ? { id: p.id, nome: p.nome, marca: p.marca } : { id: p.id, nome: p.nome };
+}
+
+// Compra com item sem produtoId e embalagem é do formato antigo (ou inválida) e é descartada.
+function normalizarCompra(c: Objeto): DadosApp["comprasMercado"][number] | null {
+  if (typeof c.id !== "string" || typeof c.data !== "string") return null;
+  if (!Array.isArray(c.itens) || c.itens.length === 0 || !c.itens.every(itemMercadoValido)) return null;
   return {
     ...(c as unknown as DadosApp["comprasMercado"][number]),
     origem: ORIGENS.includes(c.origem as string) ? (c.origem as "ifood") : "outra",
-    taxas: Array.isArray(c.taxas) ? (c.taxas as never[]) : [],
-    descontos: Array.isArray(c.descontos) ? (c.descontos as never[]) : [],
+    taxas: ajustesValidos(c.taxas),
+    descontos: ajustesValidos(c.descontos),
+    criadoEm: typeof c.criadoEm === "string" ? c.criadoEm : `${c.data}T00:00:00.000Z`,
   };
 }
 
@@ -71,7 +101,10 @@ export function parseBackup(json: string): DadosApp | null {
       receitasBase: Array.isArray(m.receitasBase) ? m.receitasBase : [],
     })),
     ativosFii: lista(bruto.ativosFii),
-    produtosMercado: lista(bruto.produtosMercado),
+    produtosMercado: lista<Objeto>(bruto.produtosMercado).flatMap((p) => {
+      const produto = normalizarProduto(p);
+      return produto ? [produto] : [];
+    }),
     comprasMercado: lista<Objeto>(bruto.comprasMercado).flatMap((c) => {
       const compra = normalizarCompra(c);
       return compra ? [compra] : [];

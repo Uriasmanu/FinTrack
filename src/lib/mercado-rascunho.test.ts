@@ -4,6 +4,7 @@ import {
   lerRascunho,
   rascunhoDeCompra,
   rascunhoVazio,
+  totalDoRascunho,
   type LinhaRascunho,
   type RascunhoCompra,
 } from "@/lib/mercado-rascunho";
@@ -42,6 +43,20 @@ describe("mercado-rascunho", () => {
     const { entrada, erros } = converterRascunho(rascunho({ linhas: [{ ...CREME, preco: "abc" }] }));
     expect(entrada).toBeNull();
     expect(erros[0].startsWith("Linha 1:")).toBe(true);
+  });
+  it("total do rascunho soma as linhas completas e avisa quando falta alguma", () => {
+    const completo = totalDoRascunho(rascunho({ linhas: [CREME, LINHA_VAZIA] }));
+    expect(completo).toEqual({ total: 9, completo: true });
+    const parcial = totalDoRascunho(
+      rascunho({ linhas: [CREME, { ...CREME, preco: "abc" }], taxas: [{ descricao: "Entrega", valor: "6,99" }] })
+    );
+    expect(parcial.completo).toBe(false);
+    expect(parcial.total).toBeCloseTo(15.99, 6);
+  });
+  it("converte ponto decimal igual a vírgula", () => {
+    const { entrada } = converterRascunho(rascunho({ linhas: [{ ...CREME, preco: "4.50", embalagemValor: "0.2" }] }));
+    expect(entrada!.linhas[0].precoPorEmbalagem).toBe(4.5);
+    expect(entrada!.linhas[0].embalagem.valor).toBe(0.2);
   });
   it("sem linha válida é erro", () => {
     const { entrada, erros } = converterRascunho(rascunho({ linhas: [LINHA_VAZIA] }));

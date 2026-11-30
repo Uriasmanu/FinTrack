@@ -39,6 +39,7 @@ export interface ResumoProduto {
   menor: number;
   maior: number;
   pontos: PontoPreco[];
+  historico: PontoPreco[];
 }
 
 export interface ResumoNome {
@@ -118,6 +119,7 @@ export function resumirProduto(
     menor: Math.min(...precos),
     maior: Math.max(...precos),
     pontos: mesmaDimensao,
+    historico: filtrados,
   };
 }
 
@@ -141,7 +143,9 @@ export function consultarPrecos(
   const resultado: ResumoNome[] = [];
   for (const [chave, marcas] of grupos) {
     const maisRecente = marcas.reduce((a, b) => (b.ultimo.data >= a.ultimo.data ? b : a));
-    const comparaveis = marcas.filter((m) => m.ultimo.dimensao === maisRecente.ultimo.dimensao);
+    const comparaveis = marcas.filter(
+      (m) => m.ultimo.dimensao === maisRecente.ultimo.dimensao && m.ultimo.origem === maisRecente.ultimo.origem
+    );
     const maisBarata =
       comparaveis.length >= 2
         ? comparaveis.reduce((a, b) => (b.ultimo.precoPorUnidadeBase < a.ultimo.precoPorUnidadeBase ? b : a))

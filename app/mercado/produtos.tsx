@@ -26,15 +26,6 @@ export default function GerenciarProdutos() {
   const compras = (id: string) =>
     dados.comprasMercado.filter((c) => c.itens.some((i) => i.produtoId === id)).length;
 
-  async function aplicarRenomear(produto: ProdutoMercado, campos: { nome: string; marca?: string }) {
-    const resultado = await renomear(produto.id, campos.nome, campos.marca);
-    if (resultado === "ok") return;
-    Alert.alert(
-      "Produto já existe",
-      `${rotulo({ ...produto, ...campos })} já está cadastrado. Use "Mesclar com outro" para juntar os históricos.`
-    );
-  }
-
   async function aplicarMesclar(manter: ProdutoMercado, absorverId: string) {
     const absorver = dados!.produtosMercado.find((p) => p.id === absorverId);
     if (!absorver) return;
@@ -81,7 +72,7 @@ export default function GerenciarProdutos() {
           key={renomeando.id}
           inicial={renomeando}
           onFechar={() => setRenomeando(null)}
-          onSalvar={(campos) => aplicarRenomear(renomeando, campos)}
+          onSalvar={(campos) => renomear(renomeando.id, campos.nome, campos.marca)}
         />
       ) : null}
       <EscolhaProduto

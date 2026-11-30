@@ -115,6 +115,24 @@ describe("mercado-consulta", () => {
     expect(r[0].marcas).toHaveLength(2);
     expect(r[0].maisBarata?.produto.marca).toBe("Melitta");
   });
+  it("a mais barata só compara marcas cuja última compra é da mesma origem", () => {
+    const melitta: ProdutoMercado = { id: "p2", nome: "Café", marca: "Melitta" };
+    const compras = [
+      compra("a", "2026-11-01", "presencial", [{ preco: 22 }]),
+      compra("b", "2026-11-10", "ifood", [{ produtoId: "p2", preco: 15 }]),
+    ];
+    expect(consultarPrecos([CAFE, melitta], compras, "todas", "")[0].maisBarata).toBeNull();
+    expect(consultarPrecos([CAFE, melitta], compras, "ifood", "")[0].maisBarata).toBeNull();
+  });
+  it("o histórico do resumo inclui os pontos de outra dimensão", () => {
+    const compras = [
+      compra("a", "2026-10-01", "presencial", [{ preco: 20 }]),
+      compra("b", "2026-11-01", "presencial", [{ embalagem: { valor: 1, unidade: "un" }, preco: 8 }]),
+    ];
+    const r = resumirProduto(CAFE, compras, "todas")!;
+    expect(r.historico.map((p) => p.dimensao)).toEqual(["massa", "contagem"]);
+    expect(r.pontos).toHaveLength(1);
+  });
   it("uma só marca não tem mais barata", () => {
     const r = consultarPrecos([CAFE], [compra("a", "2026-11-01", "presencial", [{ preco: 22 }])], "todas", "");
     expect(r[0].maisBarata).toBeNull();

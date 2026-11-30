@@ -7,6 +7,7 @@ import type {
   ProdutoMercado,
   UnidadeMedida,
 } from "@/types";
+import { parseValorMoeda } from "@/lib/calculos";
 import { calcularSubtotalItem, calcularTotalCompra } from "@/lib/mercado-precos";
 import { chaveProduto, sugerirProdutosParecidos } from "@/lib/mercado-produtos";
 
@@ -35,8 +36,49 @@ function ehObjeto(v: unknown): v is Objeto {
   return !!v && typeof v === "object" && !Array.isArray(v);
 }
 
-function ehNumero(v: unknown): v is number {
-  return typeof v === "number" && Number.isFinite(v);
+function lerNumero(v: unknown): number | undefined {
+  if (typeof v === "number") return Number.isFinite(v) ? v : undefined;
+  if (typeof v !== "string") return undefined;
+  const numero = parseValorMoeda(v);
+  return Number.isNaN(numero) ? undefined : numero;
+}
+
+// Percorre o texto respeitando strings e devolve cada objeto de chaves balanceadas.
+function objetosBalanceados(texto: string): string[] {
+  const achados: string[] = [];
+  let inicio = -1;
+  let profundidade = 0;
+  let emTexto = false;
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    if (emTexto) {
+      if (c === "\\") i++;
+      else if (c === '"') emTexto = false;
+    } else if (c === '"' && profundidade > 0) emTexto = true;
+    else if (c === "{") {
+      if (profundidade === 0) inicio = i;
+      profundidade++;
+    } else if (c === "}" && profundidade > 0) {
+      profundidade--;
+      if (profundidade === 0) achados.push(texto.slice(inicio, i + 1));
+    }
+  }
+  return achados;
+}
+
+function lerJsonDoTexto(texto: string): unknown {
+  const candidatos = objetosBalanceados(texto).map((c) => c.replace(/(:\s*-?\d+),(\d+)(?=\s*[,}\]\n\r])/g, "$1.$2"));
+  let primeiro: unknown;
+  for (const candidato of candidatos) {
+    try {
+      const objeto: unknown = JSON.parse(candidato);
+      if (ehObjeto(objeto) && "itens" in objeto) return objeto;
+      primeiro ??= objeto;
+    } catch {
+      continue;
+    }
+  }
+  return primeiro;
 }
 
 function dataExiste(texto: string): boolean {
@@ -53,25 +95,28 @@ function lerLinha(bruto: unknown, n: number): LinhaEntradaMercado | string {
   if (bruto.marca !== undefined && bruto.marca !== null && typeof bruto.marca !== "string") {
     return `${rotulo}: "marca" deve ser texto.`;
   }
-  const emb = bruto.embalagem;
-  if (!ehObjeto(emb) || !ehNumero(emb.valor) || !(emb.valor > 0)) {
-    return `${rotulo}: "embalagem.valor" deve ser um número maior que zero (use ponto decimal).`;
+  const emb = ehObjeto(bruto.embalagem) ? bruto.embalagem : undefined;
+  const valor = lerNumero(emb?.valor);
+  if (!emb || valor === undefined || !(valor > 0)) {
+    return `${rotulo}: "embalagem.valor" deve ser um número maior que zero.`;
   }
   if (!UNIDADES.includes(emb.unidade as UnidadeMedida)) {
     return `${rotulo}: "embalagem.unidade" deve ser g, kg, ml, L ou un.`;
   }
-  if (!ehNumero(bruto.quantidade) || !(bruto.quantidade > 0)) {
+  const quantidade = lerNumero(bruto.quantidade);
+  if (quantidade === undefined || !(quantidade > 0)) {
     return `${rotulo}: "quantidade" deve ser um número maior que zero.`;
   }
-  if (!ehNumero(bruto.precoPorEmbalagem) || bruto.precoPorEmbalagem < 0) {
-    return `${rotulo}: "precoPorEmbalagem" deve ser um número (use ponto decimal, ex.: 4.5).`;
+  const preco = lerNumero(bruto.precoPorEmbalagem);
+  if (preco === undefined || preco < 0) {
+    return `${rotulo}: "precoPorEmbalagem" deve ser um número, ex.: 4.5 ou 4,5.`;
   }
   return {
     nome: bruto.nome.trim(),
     marca: typeof bruto.marca === "string" && bruto.marca.trim() ? bruto.marca.trim() : undefined,
-    embalagem: { valor: emb.valor, unidade: emb.unidade as UnidadeMedida },
-    quantidade: bruto.quantidade,
-    precoPorEmbalagem: bruto.precoPorEmbalagem,
+    embalagem: { valor, unidade: emb.unidade as UnidadeMedida },
+    quantidade,
+    precoPorEmbalagem: preco,
   };
 }
 
@@ -81,25 +126,19 @@ function lerAjustes(bruto: unknown, campo: string): AjusteCompra[] | string {
   const resultado: AjusteCompra[] = [];
   for (let i = 0; i < bruto.length; i++) {
     const a = bruto[i];
-    if (!ehObjeto(a) || typeof a.descricao !== "string" || !ehNumero(a.valor) || a.valor < 0) {
-      return `${campo} ${i + 1}: informe "descricao" (texto) e "valor" (número, use ponto decimal).`;
+    const valor = ehObjeto(a) ? lerNumero(a.valor) : undefined;
+    if (!ehObjeto(a) || typeof a.descricao !== "string" || valor === undefined || valor < 0) {
+      return `${campo} ${i + 1}: informe "descricao" (texto) e "valor" (número).`;
     }
-    resultado.push({ descricao: a.descricao.trim(), valor: a.valor });
+    resultado.push({ descricao: a.descricao.trim(), valor });
   }
   return resultado;
 }
 
 export function lerImportacaoJson(texto: string): Resultado {
-  const inicio = texto.indexOf("{");
-  const fim = texto.lastIndexOf("}");
-  if (inicio === -1 || fim <= inicio) return { ok: false, erro: "Não encontrei um JSON no texto." };
-
-  let bruto: unknown;
-  try {
-    bruto = JSON.parse(texto.slice(inicio, fim + 1));
-  } catch {
-    return { ok: false, erro: "O JSON está com erro de formato. Peça para a IA corrigir." };
-  }
+  if (!texto.includes("{")) return { ok: false, erro: "Não encontrei um JSON no texto." };
+  const bruto = lerJsonDoTexto(texto);
+  if (bruto === undefined) return { ok: false, erro: "O JSON está com erro de formato. Peça para a IA corrigir." };
   if (!ehObjeto(bruto)) return { ok: false, erro: "O JSON precisa ser um objeto." };
 
   if (!ORIGENS.includes(bruto.origem as OrigemCompra)) {
@@ -124,15 +163,15 @@ export function lerImportacaoJson(texto: string): Resultado {
   const descontos = lerAjustes(bruto.descontos, "desconto");
   if (typeof descontos === "string") return { ok: false, erro: descontos };
 
-  if (bruto.totalPago !== undefined && bruto.totalPago !== null && !ehNumero(bruto.totalPago)) {
-    return { ok: false, erro: '"totalPago" deve ser um número (use ponto decimal).' };
-  }
+  const informado = bruto.totalPago !== undefined && bruto.totalPago !== null;
+  const totalPago = informado ? lerNumero(bruto.totalPago) : undefined;
+  if (informado && totalPago === undefined) return { ok: false, erro: '"totalPago" deve ser um número.' };
 
   return {
     ok: true,
     importacao: {
       entrada: { data: bruto.data, origem: bruto.origem as OrigemCompra, linhas, taxas, descontos },
-      totalPago: ehNumero(bruto.totalPago) ? bruto.totalPago : undefined,
+      totalPago,
     },
   };
 }
@@ -210,7 +249,7 @@ export function gerarInstrucoesIA(produtos: ProdutoMercado[]): string {
     '- "quantidade" é o número de embalagens; "precoPorEmbalagem" é o preço de UMA embalagem.',
     '- Taxas (entrega, serviço) em "taxas" e cupons em "descontos"; nunca dentro dos itens.',
     '- "totalPago" é o total final da compra, para conferência.',
-    "- Números com ponto decimal (4.5), nunca com vírgula e nunca entre aspas.",
+    "- Números sem aspas e com ponto decimal (4.5).",
     "",
     "Produtos que já existem (use exatamente estes nomes e marcas quando for o mesmo produto):",
     existentes,

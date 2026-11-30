@@ -69,6 +69,12 @@ describe("mercado-produtos", () => {
     expect(r.produtos.map((p) => p.id)).toEqual(["p1"]);
     expect(r.compras.flatMap((c) => c.itens).map((i) => i.produtoId)).toEqual(["p1", "p1"]);
   });
+  it("mesclar um Produto com ele mesmo ou com id inexistente não muda nada", () => {
+    const compras = [compra("c1", "2026-01-01", [item("a", "p1")])];
+    expect(mesclarProdutos([CAFE], compras, "p1", "p1")).toEqual({ produtos: [CAFE], compras });
+    expect(mesclarProdutos([CAFE], compras, "p1", "zzz")).toEqual({ produtos: [CAFE], compras });
+    expect(mesclarProdutos([CAFE], compras, "zzz", "p1")).toEqual({ produtos: [CAFE], compras });
+  });
   it("removerProdutosSemCompra tira o Produto que nenhuma compra usa", () => {
     const outro: ProdutoMercado = { id: "p2", nome: "Leite" };
     const r = removerProdutosSemCompra([CAFE, outro], [compra("c1", "2026-01-01", [item("a", "p1")])]);

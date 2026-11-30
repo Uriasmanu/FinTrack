@@ -32,14 +32,38 @@ describe("mercado-importacao", () => {
     const r = lerImportacaoJson("Aqui está:\n```json\n" + JSON_OK + "\n```\nQualquer dúvida, me avise.");
     expect(r.ok).toBe(true);
   });
-  it("erro claro quando o preço vem como texto com vírgula", () => {
-    const ruim = JSON.stringify({ ...BASE, itens: [{ ...BASE.itens[0], precoPorEmbalagem: "4,50" }] });
+  it("aceita número como texto com vírgula ou ponto", () => {
+    const texto = JSON.stringify({
+      ...BASE,
+      itens: [{ ...BASE.itens[0], precoPorEmbalagem: "4,50", quantidade: "2" }],
+      taxas: [{ descricao: "Entrega", valor: "6.99" }],
+      totalPago: "10,99",
+    });
+    const i = ler(texto);
+    expect(i.entrada.linhas[0].precoPorEmbalagem).toBe(4.5);
+    expect(i.entrada.linhas[0].quantidade).toBe(2);
+    expect(i.entrada.taxas[0].valor).toBe(6.99);
+    expect(i.totalPago).toBe(10.99);
+  });
+  it("aceita número com vírgula decimal sem aspas", () => {
+    const texto = JSON_OK.replace('"precoPorEmbalagem":4.5', '"precoPorEmbalagem":4,5').replace('"totalPago":10.99', '"totalPago": 10,99');
+    expect(texto).toContain("4,5");
+    const i = ler(texto);
+    expect(i.entrada.linhas[0].precoPorEmbalagem).toBe(4.5);
+    expect(i.totalPago).toBe(10.99);
+  });
+  it("preço que não é número continua com erro claro", () => {
+    const ruim = JSON.stringify({ ...BASE, itens: [{ ...BASE.itens[0], precoPorEmbalagem: "quatro" }] });
     const r = lerImportacaoJson(ruim);
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.erro).toContain("precoPorEmbalagem");
       expect(r.erro).toContain("item 1");
     }
+  });
+  it("acha o JSON mesmo com chaves soltas no texto em volta", () => {
+    const r = lerImportacaoJson("Use o formato {origem, data} abaixo:\n" + JSON_OK + "\nObs.: {sem mais}");
+    expect(r.ok).toBe(true);
   });
   it("rejeita unidade fora da lista, origem inválida, data inexistente e lista de itens vazia", () => {
     const variantes = [

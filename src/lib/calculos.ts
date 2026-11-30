@@ -8,14 +8,36 @@ export function formatarMoeda(valor: number): string {
   });
 }
 
+function gruposDeMilhar(parte: string, separador: string): boolean {
+  const grupos = parte.split(separador);
+  return grupos[0].length >= 1 && grupos[0].length <= 3 && grupos.slice(1).every((g) => /^\d{3}$/.test(g));
+}
+
+/** Vírgula e ponto valem como decimal; com os dois, o último é o decimal e o outro é milhar. */
 export function parseValorMoeda(texto: string): number {
-  const limpo = String(texto ?? "").trim();
-  if (!limpo) return NaN;
-  const normalizado = limpo.includes(",")
-    ? limpo.replace(/\./g, "").replace(",", ".")
-    : limpo;
-  const numero = parseFloat(normalizado);
-  return Number.isFinite(numero) ? numero : NaN;
+  const limpo = String(texto ?? "").replace(/\s/g, "").replace(/^R\$/i, "");
+  if (!/^-?(\d|[.,]\d)[\d.,]*$/.test(limpo)) return NaN;
+  const negativo = limpo.startsWith("-");
+  const corpo = negativo ? limpo.slice(1) : limpo;
+  const separadores = [...corpo].filter((c) => c === "," || c === ".");
+
+  let numero: number;
+  if (separadores.length <= 1) {
+    numero = Number(corpo.replace(",", "."));
+  } else if (separadores.every((s) => s === separadores[0])) {
+    numero = gruposDeMilhar(corpo, separadores[0]) ? Number(corpo.split(separadores[0]).join("")) : NaN;
+  } else {
+    const decimal = separadores[separadores.length - 1];
+    const milhar = decimal === "," ? "." : ",";
+    const posicao = corpo.lastIndexOf(decimal);
+    const inteira = corpo.slice(0, posicao);
+    numero =
+      !inteira.includes(decimal) && gruposDeMilhar(inteira, milhar)
+        ? Number(`${inteira.split(milhar).join("")}.${corpo.slice(posicao + 1)}`)
+        : NaN;
+  }
+  if (!Number.isFinite(numero)) return NaN;
+  return negativo ? -numero : numero;
 }
 
 export function formatarData(data: string): string {

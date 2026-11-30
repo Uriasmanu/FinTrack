@@ -62,6 +62,27 @@ describe("parseBackup", () => {
     expect(d!.comprasMercado[0].descontos).toEqual([]);
     expect(d!.comprasMercado[0].origem).toBe("outra");
   });
+  it("backup de mercado editado à mão: completa criadoEm e descarta o que não tem como funcionar", () => {
+    const item = (extra: object) => ({
+      id: "i", produtoId: "p", embalagem: { valor: 1, unidade: "kg" }, quantidade: 1, precoPorEmbalagem: 5, ...extra,
+    });
+    const compra = (extra: object, itens: object[]) => ({ id: "x", data: "2026-01-01", itens, ...extra });
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        produtosMercado: [{ id: "p", nome: "Café" }, { id: "q" }, { nome: "Sem id" }, { id: "r", nome: "Leite", marca: 3 }],
+        comprasMercado: [
+          compra({}, [item({})]),
+          compra({ id: "y" }, [item({ embalagem: { valor: 1, unidade: "oz" } })]),
+          compra({ id: "z" }, [item({ quantidade: "2" })]),
+          compra({ id: "w", data: 5 }, [item({})]),
+        ],
+      })
+    );
+    expect(d!.produtosMercado).toEqual([{ id: "p", nome: "Café" }, { id: "r", nome: "Leite" }]);
+    expect(d!.comprasMercado.map((c) => c.id)).toEqual(["x"]);
+    expect(d!.comprasMercado[0].criadoEm).toBe("2026-01-01T00:00:00.000Z");
+  });
   it("descarta compra de mercado sem itens", () => {
     const d = parseBackup('{"transacoes": [], "comprasMercado": [{"id":"x","itens":[]}]}');
     expect(d!.comprasMercado).toEqual([]);
