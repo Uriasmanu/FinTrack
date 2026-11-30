@@ -24,3 +24,7 @@ dist-ssr
 *.sw?
 .claude
 .expo/
+
+# Dados financeiros reais
+data/fintrack.json
+web-legacy/data/fintrack.json
