@@ -1,5 +1,7 @@
 # Jiu-jitsu guarda só a Confiança atual e a contagem de finalizações, sem datas
 
+> Parcialmente substituído pelo ADR 0006: a contagem passou das listas por posição para a própria Finalização. A decisão de não guardar datas continua valendo.
+
 Cada **Técnica** guarda a **Confiança** atual (sobrescrita a cada edição) e duas listas de **Finalização Sofrida** e **Finalização Aplicada**, cada linha com uma **Finalização** e o número de vezes. Nada tem data e não existe entidade Treino: o usuário treina duas vezes por semana, registra de memória e só quer anotar de algum jeito simples, não acompanhar a evolução.
 
 ## Considered Options

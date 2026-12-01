@@ -48,6 +48,10 @@ _Avoid_: Carteira
 Saldo inicial da **Conta** somado às **Transações** **Confirmadas** até hoje.
 _Avoid_: Total
 
+**Previsto no Fim do Mês**:
+Saldo inicial da **Conta** somado às **Transações** **Confirmadas** anteriores ao mês e a todas as **Transações** do mês, confirmadas ou não.
+_Avoid_: Saldo do mês
+
 **Categoria**:
 Classificação de uma **Transação**, com nome, cor e ícone, válida para receita, despesa ou ambas.
 _Avoid_: Tag, tipo
@@ -84,10 +88,10 @@ _Avoid_: Ação, papel
 
 ### Mercado
 
-Também não afeta o **Saldo**. Existe para saber se o preço dos produtos subiu ou desceu e se vale trocar de marca.
+Existe para saber se o preço dos produtos subiu ou desceu, se vale trocar de marca e se a quantidade comprada dura o ciclo. Só afeta o **Saldo** por meio da **Despesa** ligada a uma **Compra de Mercado**.
 
 **Compra de Mercado**:
-Registro de uma ida ao mercado ou de um pedido de entrega, com data, **Origem da Compra**, **Itens de Mercado**, **Taxas de Compra** e **Descontos de Compra**.
+Registro de uma ida ao mercado ou de um pedido de entrega, com data, **Origem da Compra**, **Itens de Mercado**, **Taxas de Compra** e **Descontos de Compra**. Registrada pela aba Mercado, gera uma **Despesa** ligada a ela, cujo valor é o total da compra.
 _Avoid_: Compra, nota
 
 **Origem da Compra**:
@@ -101,6 +105,10 @@ _Avoid_: Item, mercadoria
 **Item de Mercado**:
 Linha de uma **Compra de Mercado**: um **Produto** com sua **Embalagem**, a quantidade comprada e o preço efetivamente pago.
 _Avoid_: Linha, produto
+
+**Departamento**:
+Grupo opcional de um **Produto** (Mercearia, Limpeza, Doces e Besteiras etc.), usado para ver para onde vai o gasto do mês. Na tela aparece como "Categoria".
+_Avoid_: Categoria
 
 **Embalagem**:
 Quantidade e unidade em que um **Produto** foi vendido numa compra, como 200 g ou 1,2 kg pesados.
@@ -126,6 +134,14 @@ _Avoid_: Cadastro de produtos
 Busca de um nome de **Produto** que mostra, por marca, o último **Preço por Unidade Base** pago, se subiu ou desceu e qual marca está mais barata.
 _Avoid_: Comparativo, pesquisa de preço
 
+**Sobra**:
+Quantidade de um **Produto** que ainda havia em casa quando uma nova **Compra de Mercado** dele foi registrada; 0 por padrão, e 0 quer dizer que acabou.
+_Avoid_: Estoque
+
+**Duração do Produto**:
+Dias que a quantidade comprada de um **Produto** durou, calculados a partir da **Sobra** e do intervalo até a compra seguinte.
+_Avoid_: Validade
+
 ### Carro
 
 O app acompanha um único carro, que usa só gasolina. O **Abastecimento** é uma **Despesa** comum e por isso afeta o **Saldo**; a **Calibragem** não.
@@ -141,6 +157,14 @@ _Avoid_: Volume
 **Km Rodados**:
 Distância que o hodômetro parcial marcou desde o **Abastecimento** anterior, anotada antes de zerá-lo; não é o odômetro total do carro.
 _Avoid_: Odômetro, quilometragem
+
+**Preço por Litro**:
+Preço da gasolina em um **Abastecimento**; entre valor pago, **Litros** e **Preço por Litro**, o app deduz o terceiro quando recebe dois.
+_Avoid_: Preço da gasolina
+
+**Ciclo do Tanque**:
+Dias e **Km Rodados** entre um **Abastecimento** e o seguinte, supondo que o usuário sempre abastece perto da reserva; é a referência para mostrar quanto do tanque resta.
+_Avoid_: Autonomia, Ciclo de Reserva
 
 **Consumo**:
 Quilômetros por litro de um **Abastecimento**, ou seja, **Km Rodados** divididos por **Litros**, supondo que todo abastecimento enche o tanque.
@@ -166,8 +190,8 @@ Também não afeta o **Saldo**. Existe para ver o quanto o usuário domina cada 
 Movimento de jiu-jitsu que o usuário cadastra com um nome, um **Tipo** e uma **Confiança**.
 
 **Tipo**:
-Classificação fixa de uma **Técnica**: Guarda, Passagem, Contenção, Raspagem ou Finalização.
-_Avoid_: Categoria
+Classificação fixa de uma **Técnica**: Chamada para guarda, Guarda, Passagem, Controle, Raspagem, Queda ou Finalização. A pegada nas costas é do Tipo Controle.
+_Avoid_: Categoria, Contenção
 
 **Confiança**:
 Nota inteira de 0 a 10 que o usuário dá à própria segurança para executar uma **Técnica**.
@@ -176,8 +200,10 @@ _Avoid_: Nível, nota
 **Finalização**:
 **Técnica** do **Tipo** Finalização, como o triângulo ou o armlock.
 
-**Finalização Sofrida**:
-Linha de uma **Técnica** de outro **Tipo** com uma **Finalização** e o número de vezes em que o usuário foi finalizado por ela estando naquela **Técnica**.
+**Finalizei**:
+Contador de uma **Finalização** com o número de vezes em que o usuário finalizou alguém com ela. Só aumenta, não se desconta do **Finalizaram**.
+_Avoid_: Finalização Aplicada, Fiz
 
-**Finalização Aplicada**:
-Linha de uma **Técnica** de outro **Tipo** com uma **Finalização** e o número de vezes em que o usuário finalizou com ela a partir daquela **Técnica**.
+**Finalizaram**:
+Contador de uma **Finalização** com o número de vezes em que o usuário foi finalizado por ela. Só aumenta, não se desconta do **Finalizei**.
+_Avoid_: Finalização Sofrida, Fui
