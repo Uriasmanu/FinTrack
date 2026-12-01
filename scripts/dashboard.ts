@@ -4,7 +4,7 @@ import { CATEGORIA_GUARDAR, CATEGORIA_TRANSFERENCIA } from "@/lib/categorias-ids
 import { hojeISO } from "@/lib/datas";
 import { doMes, periodoDe, type Periodo } from "@/lib/periodo";
 import { resumoMensal, totaisDoMes } from "@/lib/resumo-mensal";
-import { saldoContaAte, saldoContaDoMes, saldoCorrenteAte } from "@/lib/saldos";
+import { saldoContaAte, saldoPrevistoFimDoMes, saldoCorrenteAte } from "@/lib/saldos";
 import type { Transacao } from "@/types";
 
 const [caminho, mesArg, anoArg] = process.argv.slice(2);
@@ -49,7 +49,7 @@ console.log(`Resumo (confirmadas)      | transações ${resumo.quantidade}, méd
 console.log("\n== Contas ==");
 for (const conta of dados.contas) {
   console.log(
-    `${conta.banco} | ${conta.tipo} | hoje ${fmt(saldoContaAte(conta, dados.transacoes, hoje))} | mês ${fmt(saldoContaDoMes(conta, dados.transacoes, periodo))}`
+    `${conta.banco} | ${conta.tipo} | hoje ${fmt(saldoContaAte(conta, dados.transacoes, hoje))} | previsto fim do mês ${fmt(saldoPrevistoFimDoMes(conta, dados.transacoes, periodo))}`
   );
 }
 

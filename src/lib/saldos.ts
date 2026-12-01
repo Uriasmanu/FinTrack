@@ -62,9 +62,11 @@ export function saldoContaAte(conta: Conta, transacoes: Transacao[], hoje: strin
   return conta.saldoInicial + movimento;
 }
 
-export function saldoContaDoMes(conta: Conta, transacoes: Transacao[], p: Periodo): number {
+/** Saldo inicial + confirmadas antes do mês + todas as do mês, confirmadas ou não. */
+export function saldoPrevistoFimDoMes(conta: Conta, transacoes: Transacao[], p: Periodo): number {
+  const inicioMes = `${p.ano}-${String(p.mes + 1).padStart(2, "0")}`;
   const movimento = transacoes
-    .filter((t) => t.contaId === conta.id && doMes(t.data, p))
+    .filter((t) => t.contaId === conta.id && (doMes(t.data, p) || (t.confirmada && t.data.slice(0, 7) < inicioMes)))
     .reduce((acc, t) => acc + efeito(t), 0);
   return conta.saldoInicial + movimento;
 }

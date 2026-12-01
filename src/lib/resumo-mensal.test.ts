@@ -87,11 +87,11 @@ describe("proximasTransacoes", () => {
     const r = proximasTransacoes(pendentes, NOV, "2026-12-05");
     expect(r.map((t) => t.id)).toEqual(["p0", "p1", "p2"]);
   });
-  it("devolve no máximo 5", () => {
+  it("devolve no máximo 3", () => {
     const muitas = Array.from({ length: 7 }, (_, i) =>
       tx({ id: `m${i}`, data: `2026-11-${String(10 + i).padStart(2, "0")}`, confirmada: false })
     );
-    expect(proximasTransacoes(muitas, NOV, "2026-11-10")).toHaveLength(5);
+    expect(proximasTransacoes(muitas, NOV, "2026-11-10").map((t) => t.id)).toEqual(["m0", "m1", "m2"]);
   });
 });
 

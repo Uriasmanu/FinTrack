@@ -1,17 +1,15 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
-import Svg, { Circle, Line, Polygon, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Line, Polygon, Text as SvgText, TSpan } from "react-native-svg";
 import { CONFIANCA_MAXIMA, type EixoRadar } from "@/lib/jiujitsu";
-import { pontosDoRadar } from "@/lib/radar";
+import { pontosDoRadar, quebrarRotulo } from "@/lib/radar";
 import { useCores } from "@/tema";
 
 const LADO_MAXIMO = 320;
-const MARGEM_ROTULO = 44;
+const MARGEM_ROTULO = 72;
+const MAX_CARACTERES_LINHA = 9;
+const ALTURA_LINHA = 12;
 const ANEIS = [2.5, 5, 7.5, 10];
-
-function abreviar(texto: string): string {
-  return texto.length > 12 ? `${texto.slice(0, 11)}…` : texto;
-}
 
 export function Radar({ eixos }: { eixos: EixoRadar[] }) {
   const cores = useCores();
@@ -56,18 +54,24 @@ export function Radar({ eixos }: { eixos: EixoRadar[] }) {
           {pontos.map((p, i) => (
             <Circle key={`ponto-${i}`} cx={centro + p.x} cy={centro + p.y} r={eixos[i].id === selecionado ? 6 : 4} fill={cores.marca} />
           ))}
-          {rotulos.map((p, i) => (
-            <SvgText
-              key={`rotulo-${i}`}
-              x={centro + p.x}
-              y={centro + p.y + 4}
-              fontSize={11}
-              fill={cores.suave}
-              textAnchor={Math.abs(p.x) < 1 ? "middle" : p.x > 0 ? "start" : "end"}
-            >
-              {abreviar(eixos[i].rotulo)}
-            </SvgText>
-          ))}
+          {rotulos.map((p, i) => {
+            const linhas = quebrarRotulo(eixos[i].rotulo, MAX_CARACTERES_LINHA);
+            return (
+              <SvgText
+                key={`rotulo-${i}`}
+                y={centro + p.y + 4 - ((linhas.length - 1) * ALTURA_LINHA) / 2}
+                fontSize={11}
+                fill={cores.suave}
+                textAnchor={Math.abs(p.x) < 1 ? "middle" : p.x > 0 ? "start" : "end"}
+              >
+                {linhas.map((linha, j) => (
+                  <TSpan key={j} x={centro + p.x} dy={j === 0 ? 0 : ALTURA_LINHA}>
+                    {linha}
+                  </TSpan>
+                ))}
+              </SvgText>
+            );
+          })}
           {pontas.map((p, i) => (
             <Circle key={`toque-${i}`} cx={centro + p.x} cy={centro + p.y} r={18} fill="transparent" onPress={() => setSelecionado(eixos[i].id)} />
           ))}

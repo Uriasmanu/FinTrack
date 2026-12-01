@@ -14,7 +14,7 @@ Decisões fechadas em entrevista com a usuária em 2026-12-01. Vocabulário em `
 
 - "Saldo do mês" vira **Previsto no Fim do Mês**: saldo inicial + Confirmadas antes do mês + todas as do mês.
 - Popup de calculadora (+ − × ÷) ao lado do campo valor do formulário de transação.
-- "Próximas transações" mostra 3, de qualquer mês, em ordem de data, com atrasadas primeiro e marcadas.
+- "Próximas transações" mostra 3 (era 5), mantendo o filtro atual: pendentes do mês exibido e, no mês atual, só de hoje em diante. A usuária confirmou que a lista aparecia; o suposto bug era engano dela.
 - Confirmar abre uma folha com valor previsto e data de hoje. O que mudar vale só para aquela ocorrência (a data nova pode mudar o mês dela). Não guarda data prevista. A folha de combustível se junta a ela.
 
 ## Mercado

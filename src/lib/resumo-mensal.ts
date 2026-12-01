@@ -60,7 +60,7 @@ export function proximasTransacoes(
   transacoes: Transacao[],
   p: Periodo,
   hoje: string,
-  limite = 5
+  limite = 3
 ): Transacao[] {
   const mesAtual = doMes(hoje, p);
   return transacoes

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Alert, Pressable, Switch, Text, TextInput, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Botao } from "@/components/botao";
+import { CalculadoraValor } from "@/components/transacoes/calculadora-valor";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
 import { BolinhaCategoria } from "@/components/icone-categoria";
@@ -61,6 +63,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
   const [km, setKm] = useState(inicial?.kmRodados ? String(inicial.kmRodados).replace(".", ",") : "");
   const [erros, setErros] = useState<ReturnType<typeof validarTransacao>>({});
   const [salvando, setSalvando] = useState(false);
+  const [calculadoraAberta, setCalculadoraAberta] = useState(false);
 
   if (!dados) return null;
   const combustivel = ehDespesaDeCombustivel({ tipo, categoriaId });
@@ -142,7 +145,20 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
             placeholderTextColor={cores.suave}
             className={`min-w-[120px] text-center text-5xl font-bold ${tipo === "receita" ? "text-receita" : "text-despesa"}`}
           />
+          <Pressable onPress={() => setCalculadoraAberta(true)} accessibilityLabel="Abrir calculadora" className="p-2 active:opacity-70">
+            <Ionicons name="calculator-outline" size={26} color={cores.marca} />
+          </Pressable>
         </View>
+        {calculadoraAberta ? (
+          <CalculadoraValor
+            valorInicial={valor}
+            onFechar={() => setCalculadoraAberta(false)}
+            onUsar={(v) => {
+              setValor(String(v).replace(".", ","));
+              setCalculadoraAberta(false);
+            }}
+          />
+        ) : null}
         {erros.valor ? <Text className="text-xs text-despesa">{erros.valor}</Text> : null}
       </View>
       <Campo rotulo="Descrição" valor={descricao} onChangeText={setDescricao} erro={erros.descricao} placeholder="Ex: Salário, Aluguel..." />

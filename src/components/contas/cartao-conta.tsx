@@ -4,7 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { formatarMoeda } from "@/lib/calculos";
 import type { Periodo } from "@/lib/periodo";
 import { ROTULO_TIPO_CONTA } from "@/lib/rotulos";
-import { saldoContaAte, saldoContaDoMes } from "@/lib/saldos";
+import { saldoContaAte, saldoPrevistoFimDoMes } from "@/lib/saldos";
 import { useCores } from "@/tema";
 import type { Conta, TipoConta, Transacao } from "@/types";
 
@@ -32,7 +32,7 @@ function corSaldo(valor: number): string {
 export function CartaoConta({ conta, transacoes, hoje, periodo, onPress }: Props) {
   const cores = useCores();
   const saldoHoje = saldoContaAte(conta, transacoes, hoje);
-  const saldoMes = saldoContaDoMes(conta, transacoes, periodo);
+  const saldoMes = saldoPrevistoFimDoMes(conta, transacoes, periodo);
 
   return (
     <Pressable
@@ -56,7 +56,7 @@ export function CartaoConta({ conta, transacoes, hoje, periodo, onPress }: Props
           <Text className={`text-2xl font-bold tracking-tight ${corSaldo(saldoHoje)}`}>{formatarMoeda(saldoHoje)}</Text>
         </View>
         <View className="items-end">
-          <Text className="text-xs text-suave">Saldo do mês</Text>
+          <Text className="text-xs text-suave">Previsto no fim do mês</Text>
           <Text className={`font-semibold ${corSaldo(saldoMes)}`}>{formatarMoeda(saldoMes)}</Text>
         </View>
       </View>

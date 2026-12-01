@@ -1,5 +1,23 @@
 ﻿import { describe, it, expect } from "vitest";
-import { pontosDoRadar } from "@/lib/radar";
+import { pontosDoRadar, quebrarRotulo } from "@/lib/radar";
+
+describe("quebrarRotulo", () => {
+  it("quebra em duas linhas no espaço", () => {
+    expect(quebrarRotulo("Guarda fechada", 10)).toEqual(["Guarda", "fechada"]);
+  });
+  it("mantém uma linha quando cabe", () => {
+    expect(quebrarRotulo("Passagem", 10)).toEqual(["Passagem"]);
+  });
+  it("limita a duas linhas com reticências", () => {
+    const linhas = quebrarRotulo("Armlock de costas invertido", 10);
+    expect(linhas).toHaveLength(2);
+    expect(linhas[1].endsWith("…")).toBe(true);
+  });
+  it("palavra maior que a linha é cortada", () => {
+    const linhas = quebrarRotulo("Supercalifragilistico", 10);
+    expect(linhas[0].length).toBeLessThanOrEqual(10);
+  });
+});
 
 function perto(p: { x: number; y: number }, x: number, y: number) {
   expect(p.x).toBeCloseTo(x, 3);
