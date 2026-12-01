@@ -29,6 +29,7 @@ export interface Transacao {
   confirmada: boolean;
   litros?: number;
   kmRodados?: number;
+  compraMercadoId?: string;
 }
 
 export interface Calibragem {
@@ -148,6 +149,7 @@ export interface ProdutoMercado {
   id: string;
   nome: string;
   marca?: string;
+  departamentoId?: string;
 }
 
 export interface Embalagem {
@@ -161,6 +163,8 @@ export interface ItemMercado {
   embalagem: Embalagem;
   quantidade: number;
   precoPorEmbalagem: number;
+  /** Quanto do Produto ainda havia em casa ao comprar; ausente vale 0. */
+  sobra?: number;
 }
 
 export interface AjusteCompra {
@@ -182,9 +186,11 @@ export interface CompraMercado {
 export interface LinhaEntradaMercado {
   nome: string;
   marca?: string;
+  departamentoId?: string;
   embalagem: Embalagem;
   quantidade: number;
   precoPorEmbalagem: number;
+  sobra?: number;
 }
 
 export interface EntradaCompraMercado {

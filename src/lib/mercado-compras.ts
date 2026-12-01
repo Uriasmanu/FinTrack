@@ -74,6 +74,7 @@ export function compraParaEntrada(compra: CompraMercado, produtos: ProdutoMercad
           embalagem: i.embalagem,
           quantidade: i.quantidade,
           precoPorEmbalagem: i.precoPorEmbalagem,
+          ...(i.sobra ? { sobra: i.sobra } : {}),
         },
       ];
     }),

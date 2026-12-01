@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { Cartao } from "@/components/cartao";
 import { FiltroOrigemMercado } from "@/components/mercado/filtro-origem";
+import { ResumoEstoque } from "@/components/mercado/resumo-estoque";
 import { SeloVariacao } from "@/components/mercado/selo-variacao";
 import { RolagemSegura } from "@/components/pagina";
 import { formatarData } from "@/lib/calculos";
@@ -50,6 +51,8 @@ export default function DetalheProduto() {
                 <Text className="text-xs text-suave">
                   Menor {textoPrecoBase(m.menor, m.unidadeBase)} · Maior {textoPrecoBase(m.maior, m.unidadeBase)}
                 </Text>
+
+                <ResumoEstoque produtoId={m.produto.id} compras={dados.comprasMercado} />
 
                 <Text className="pt-2 text-xs font-semibold uppercase tracking-wide text-suave">Último por origem</Text>
                 {(Object.keys(porOrigem) as OrigemCompra[]).map((o) => (

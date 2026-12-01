@@ -3,17 +3,25 @@ import { Alert, Text } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { ModalFormulario } from "@/components/modal-formulario";
+import { Seletor } from "@/components/seletor";
+import { DEPARTAMENTOS_MERCADO, ROTULO_SEM_DEPARTAMENTO } from "@/lib/departamentos-mercado";
 import type { ProdutoMercado } from "@/types";
 
 type Props = {
   inicial: ProdutoMercado;
   onFechar: () => void;
-  onSalvar: (dados: { nome: string; marca?: string }) => Promise<"ok" | "duplicado">;
+  onSalvar: (dados: { nome: string; marca?: string; departamentoId?: string }) => Promise<"ok" | "duplicado">;
 };
+
+const OPCOES_DEPARTAMENTO = [
+  { valor: "", texto: ROTULO_SEM_DEPARTAMENTO },
+  ...DEPARTAMENTOS_MERCADO.map((d) => ({ valor: d.id as string, texto: d.rotulo })),
+];
 
 export function FormularioProduto({ inicial, onFechar, onSalvar }: Props) {
   const [nome, setNome] = useState(inicial.nome);
   const [marca, setMarca] = useState(inicial.marca ?? "");
+  const [departamentoId, setDepartamentoId] = useState(inicial.departamentoId ?? "");
   const [erro, setErro] = useState<string | undefined>();
   const [salvando, setSalvando] = useState(false);
 
@@ -25,7 +33,11 @@ export function FormularioProduto({ inicial, onFechar, onSalvar }: Props) {
     setErro(undefined);
     setSalvando(true);
     try {
-      const resultado = await onSalvar({ nome: nome.trim(), marca: marca.trim() || undefined });
+      const resultado = await onSalvar({
+        nome: nome.trim(),
+        marca: marca.trim() || undefined,
+        departamentoId: departamentoId || undefined,
+      });
       if (resultado === "duplicado") {
         setErro("Já existe um produto com esse nome e marca. Use \"Mesclar com outro\" para juntar.");
         return;
@@ -40,9 +52,10 @@ export function FormularioProduto({ inicial, onFechar, onSalvar }: Props) {
 
   return (
     <ModalFormulario onFechar={onFechar}>
-      <Text className="text-2xl font-bold tracking-tight text-texto">Renomear produto</Text>
+      <Text className="text-2xl font-bold tracking-tight text-texto">Editar produto</Text>
       <Campo rotulo="Nome" valor={nome} onChangeText={setNome} erro={erro} />
       <Campo rotulo="Marca" valor={marca} onChangeText={setMarca} placeholder="Opcional" />
+      <Seletor rotulo="Categoria" valor={departamentoId} opcoes={OPCOES_DEPARTAMENTO} onChange={setDepartamentoId} />
       <Botao titulo={salvando ? "Salvando..." : "Salvar"} desabilitado={salvando} onPress={() => void salvar()} />
       <Botao titulo="Cancelar" variante="secundario" onPress={onFechar} />
     </ModalFormulario>

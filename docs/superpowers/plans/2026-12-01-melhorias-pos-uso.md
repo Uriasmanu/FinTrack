@@ -303,3 +303,12 @@
 - [ ] **Step 2:** `npx vitest run src/lib/backup.test.ts`; corrigir `parseBackup` onde algum campo for perdido.
 - [ ] **Step 3:** Conferir manualmente no app: "Exportar backup" em Configurações traz os campos novos e "Importar" devolve o mesmo estado.
 - [ ] **Step 4:** Atualizar `GLOSSARY.md` e os ADRs só se alguma decisão mudou durante a implementação.
+
+---
+
+## Notas de execução da Fase 3
+
+- Task 10: a linha de entrada usa `LinhaEntradaMercado.departamentoId` (o import converte `categoria` com `departamentoPorTexto`). `aplicarCatalogoNasLinhas` faz o catálogo prevalecer só no import; no formulário, escolher um departamento diferente atualiza o produto.
+- Task 12: o vínculo é só `Transacao.compraMercadoId`. `alinharDatasDasCompras` roda no store em toda edição de transação, então a compra acompanha a data. A exclusão em lote não pergunta; só o Extrato individual pergunta (despesa ligada).
+- Task 13: a interface final é `ciclosDoProduto`, `sugerirQuantidade`, `estoqueEstimado`, `devePedirReposicao` e `dataDoAvisoReposicao`. A sugestão ainda usa "consumido menos o que há em casa" (aguarda a usuária confirmar a fórmula). O lembrete (`repor-AAAA-MM-DD`) ignora aviso que passou há mais de 14 dias.
+- Task 17 deve cobrir também `compraMercadoId`, `sobra` e `departamentoId` no teste de ida e volta.

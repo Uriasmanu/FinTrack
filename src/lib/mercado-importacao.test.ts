@@ -127,3 +127,22 @@ describe("mercado-importacao", () => {
     expect(texto).toContain("Arroz");
   });
 });
+
+describe("categoria na importação", () => {
+  const comCategoria = (categoria: unknown) =>
+    JSON.stringify({ ...BASE, itens: [{ ...BASE.itens[0], categoria }] });
+
+  it("converte a categoria do JSON em departamento", () => {
+    expect(ler(comCategoria("Limpeza")).entrada.linhas[0].departamentoId).toBe("limpeza");
+  });
+  it("categoria ausente ou desconhecida fica sem departamento e não invalida o JSON", () => {
+    expect(ler(JSON_OK).entrada.linhas[0].departamentoId).toBeUndefined();
+    expect(ler(comCategoria("Coisas")).entrada.linhas[0].departamentoId).toBeUndefined();
+    expect(ler(comCategoria(42)).entrada.linhas[0].departamentoId).toBeUndefined();
+  });
+  it("as instruções para a IA listam as categorias e o campo", () => {
+    const texto = gerarInstrucoesIA([]);
+    expect(texto).toContain("categoria");
+    for (const rotulo of ["Mercearia", "Doces e Besteiras", "Limpeza", "Pet e Outros"]) expect(texto).toContain(rotulo);
+  });
+});

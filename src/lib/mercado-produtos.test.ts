@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  aplicarCatalogoNasLinhas,
   buscarProdutos,
   chaveProduto,
   mesclarProdutos,
@@ -106,5 +107,54 @@ describe("mercado-produtos", () => {
     ];
     expect(ultimaEmbalagem("p1", compras)).toEqual({ valor: 250, unidade: "kg" });
     expect(ultimaEmbalagem("p9", compras)).toBeNull();
+  });
+});
+
+describe("departamento do produto", () => {
+  it("resolverProdutos grava o departamento no produto novo", () => {
+    const r = resolverProdutos([], [{ ...linha("Sabão", "Omo"), departamentoId: "limpeza" }], sequencia());
+    expect(r.produtos[0].departamentoId).toBe("limpeza");
+  });
+  it("resolverProdutos atualiza o departamento de um produto existente quando a linha traz um", () => {
+    const existente: ProdutoMercado = { id: "p1", nome: "Sabão", marca: "Omo", departamentoId: "mercearia" };
+    const r = resolverProdutos([existente], [{ ...linha("Sabão", "Omo"), departamentoId: "limpeza" }], sequencia());
+    expect(r.produtos).toHaveLength(1);
+    expect(r.produtos[0].departamentoId).toBe("limpeza");
+  });
+  it("resolverProdutos mantém o departamento quando a linha não traz um", () => {
+    const existente: ProdutoMercado = { id: "p1", nome: "Sabão", marca: "Omo", departamentoId: "limpeza" };
+    const r = resolverProdutos([existente], [linha("Sabão", "Omo")], sequencia());
+    expect(r.produtos[0].departamentoId).toBe("limpeza");
+  });
+  it("aplicarCatalogoNasLinhas faz o departamento do catálogo prevalecer sobre o da IA", () => {
+    const catalogo: ProdutoMercado[] = [
+      { id: "p1", nome: "Sabão", marca: "Omo", departamentoId: "limpeza" },
+      { id: "p2", nome: "Arroz", marca: "Tio João" },
+    ];
+    const linhas = [
+      { ...linha("Sabão", "Omo"), departamentoId: "mercearia" },
+      { ...linha("Arroz", "Tio João"), departamentoId: "graos-cereais" },
+      { ...linha("Detergente", "Ypê"), departamentoId: "limpeza" },
+    ];
+    const r = aplicarCatalogoNasLinhas(linhas, catalogo);
+    expect(r.map((l) => l.departamentoId)).toEqual(["limpeza", "graos-cereais", "limpeza"]);
+  });
+});
+
+describe("renomearProduto com departamento", () => {
+  it("define e limpa o departamento", () => {
+    const base: ProdutoMercado = { id: "p1", nome: "Sabão", marca: "Omo" };
+    const definido = renomearProduto([base], "p1", "Sabão", "Omo", "limpeza") as ProdutoMercado[];
+    expect(definido[0].departamentoId).toBe("limpeza");
+    const limpo = renomearProduto(definido, "p1", "Sabão", "Omo") as ProdutoMercado[];
+    expect(limpo[0].departamentoId).toBeUndefined();
+  });
+});
+
+describe("sobra no item", () => {
+  it("resolverProdutos leva a sobra para o item e omite quando não há", () => {
+    const r = resolverProdutos([], [{ ...linha("Tapioca"), sobra: 2 }, linha("Sal")], sequencia());
+    expect(r.itens[0].sobra).toBe(2);
+    expect("sobra" in r.itens[1]).toBe(false);
   });
 });

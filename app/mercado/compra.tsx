@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
+import { CamposDespesa } from "@/components/mercado/campos-despesa";
 import { LinhaCompra } from "@/components/mercado/linha-compra";
 import { SecaoAjustes } from "@/components/mercado/secao-ajustes";
 import { RolagemSegura } from "@/components/pagina";
@@ -11,6 +12,7 @@ import { SeletorData } from "@/components/seletor-data";
 import { formatarMoeda } from "@/lib/calculos";
 import { hojeISO } from "@/lib/datas";
 import { compraParaEntrada } from "@/lib/mercado-compras";
+import { opcoesPadraoDespesa } from "@/lib/mercado-despesa";
 import { ROTULO_ORIGEM_COMPRA } from "@/lib/mercado-formato";
 import {
   converterRascunho,
@@ -44,6 +46,7 @@ export default function TelaCompra() {
   });
   const [salvando, setSalvando] = useState(false);
   const [linhaSugerindo, setLinhaSugerindo] = useState<number | null>(null);
+  const [opcoesDespesa, setOpcoesDespesa] = useState(() => (dados ? opcoesPadraoDespesa(dados) : null));
 
   useEffect(() => {
     if (!id) storage.salvarRascunhoMercado(JSON.stringify(rascunho));
@@ -64,11 +67,15 @@ export default function TelaCompra() {
       Alert.alert("Confira os dados", erros.join("\n"));
       return;
     }
+    if (!id && (!opcoesDespesa?.contaId || !opcoesDespesa.categoriaId)) {
+      Alert.alert("Confira os dados", "Escolha a conta e a categoria da despesa.");
+      return;
+    }
     setSalvando(true);
     try {
       if (id) await atualizarCompra(id, entrada);
       else {
-        await salvarCompra(entrada);
+        await salvarCompra(entrada, opcoesDespesa ?? undefined);
         storage.limparRascunhoMercado();
       }
       router.back();
@@ -116,6 +123,7 @@ export default function TelaCompra() {
         onDescontos={(descontos) => atualizar({ descontos })}
       />
       <Campo rotulo="Observações" valor={rascunho.observacoes} onChangeText={(observacoes) => atualizar({ observacoes })} />
+      {!id && opcoesDespesa ? <CamposDespesa opcoes={opcoesDespesa} onChange={setOpcoesDespesa} /> : null}
 
       <View className="flex-row items-center justify-between">
         <Text className="text-base text-suave">{completo ? "Total" : "Total parcial"}</Text>

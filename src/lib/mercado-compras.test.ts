@@ -82,3 +82,14 @@ describe("mercado-compras", () => {
     expect(e.origem).toBe("ifood");
   });
 });
+
+describe("sobra na edição da compra", () => {
+  it("compraParaEntrada devolve a sobra do item", () => {
+    const produtos = [{ id: "p1", nome: "Tapioca" }];
+    const compra = {
+      id: "c1", data: "2026-11-27", origem: "presencial" as const, taxas: [], descontos: [], criadoEm: "",
+      itens: [{ id: "i1", produtoId: "p1", embalagem: { valor: 1, unidade: "un" as const }, quantidade: 7, precoPorEmbalagem: 5, sobra: 2 }],
+    };
+    expect(compraParaEntrada(compra, produtos).linhas[0].sobra).toBe(2);
+  });
+});

@@ -23,7 +23,11 @@ export default function HistoricoCompras() {
   );
 
   async function excluir(compra: CompraMercado) {
-    if (!(await confirmar("Excluir compra", "Esta ação não pode ser desfeita.", "Excluir"))) return;
+    const ligada = dados!.transacoes.some((t) => t.compraMercadoId === compra.id);
+    const aviso = ligada
+      ? "A despesa gerada por esta compra também será excluída. Esta ação não pode ser desfeita."
+      : "Esta ação não pode ser desfeita.";
+    if (!(await confirmar("Excluir compra", aviso, "Excluir"))) return;
     try {
       await excluirCompra(compra.id);
     } catch {

@@ -93,3 +93,60 @@ describe("mercado-rascunho", () => {
     expect(r.origem).toBe("ifood");
   });
 });
+
+describe("departamento no rascunho", () => {
+  it("converte o departamento da linha e omite quando vazio", () => {
+    const { entrada } = converterRascunho(
+      rascunho({ linhas: [{ ...CREME, departamentoId: "frios-laticinios" }, { ...CREME, nome: "Sal" }] })
+    );
+    expect(entrada!.linhas[0].departamentoId).toBe("frios-laticinios");
+    expect(entrada!.linhas[1].departamentoId).toBeUndefined();
+  });
+  it("rascunhoDeCompra devolve o departamento só quando existe", () => {
+    const r = rascunhoDeCompra({
+      data: "2026-11-30",
+      origem: "presencial",
+      linhas: [
+        { nome: "Sabão", departamentoId: "limpeza", embalagem: { valor: 1, unidade: "un" }, quantidade: 1, precoPorEmbalagem: 9 },
+        { nome: "Sal", embalagem: { valor: 1, unidade: "kg" }, quantidade: 1, precoPorEmbalagem: 3 },
+      ],
+      taxas: [],
+      descontos: [],
+    });
+    expect(r.linhas[0].departamentoId).toBe("limpeza");
+    expect("departamentoId" in r.linhas[1]).toBe(false);
+  });
+  it("lerRascunho aceita rascunho salvo antes do departamento existir", () => {
+    expect(lerRascunho(JSON.stringify(rascunho({ linhas: [CREME] })))).not.toBeNull();
+  });
+});
+
+describe("sobra no rascunho", () => {
+  it("converte a sobra e omite quando vazia ou zero", () => {
+    const { entrada } = converterRascunho(
+      rascunho({ linhas: [{ ...CREME, sobra: "2,5" }, { ...CREME, nome: "Sal", sobra: "0" }, { ...CREME, nome: "Pó", sobra: "" }] })
+    );
+    expect(entrada!.linhas[0].sobra).toBe(2.5);
+    expect(entrada!.linhas[1].sobra).toBeUndefined();
+    expect(entrada!.linhas[2].sobra).toBeUndefined();
+  });
+  it("sobra inválida impede a conversão", () => {
+    const { entrada, erros } = converterRascunho(rascunho({ linhas: [{ ...CREME, sobra: "abc" }] }));
+    expect(entrada).toBeNull();
+    expect(erros[0]).toContain("sobra");
+  });
+  it("rascunhoDeCompra devolve a sobra só quando existe", () => {
+    const r = rascunhoDeCompra({
+      data: "2026-11-30",
+      origem: "presencial",
+      linhas: [
+        { nome: "Tapioca", sobra: 2, embalagem: { valor: 1, unidade: "un" }, quantidade: 8, precoPorEmbalagem: 5 },
+        { nome: "Sal", embalagem: { valor: 1, unidade: "kg" }, quantidade: 1, precoPorEmbalagem: 3 },
+      ],
+      taxas: [],
+      descontos: [],
+    });
+    expect(r.linhas[0].sobra).toBe("2");
+    expect("sobra" in r.linhas[1]).toBe(false);
+  });
+});

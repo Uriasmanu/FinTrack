@@ -36,8 +36,14 @@ export function resolverProdutos(
     let produto = porChave.get(chave);
     if (!produto) {
       produto = { id: novoId(), nome: l.nome.trim(), marca: marcaLimpa(l.marca) };
+      if (l.departamentoId) produto.departamentoId = l.departamentoId;
       porChave.set(chave, produto);
       lista.push(produto);
+    } else if (l.departamentoId && produto.departamentoId !== l.departamentoId) {
+      const atualizado = { ...produto, departamentoId: l.departamentoId };
+      lista[lista.indexOf(produto)] = atualizado;
+      porChave.set(chave, atualizado);
+      produto = atualizado;
     }
     itens.push({
       id: novoId(),
@@ -45,20 +51,31 @@ export function resolverProdutos(
       embalagem: l.embalagem,
       quantidade: l.quantidade,
       precoPorEmbalagem: l.precoPorEmbalagem,
+      ...(l.sobra && l.sobra > 0 ? { sobra: l.sobra } : {}),
     });
   }
   return { produtos: lista, itens };
+}
+
+/** Produto que já tem departamento no catálogo mantém o dele, ignorando o que veio da IA. */
+export function aplicarCatalogoNasLinhas(linhas: LinhaEntradaMercado[], produtos: ProdutoMercado[]): LinhaEntradaMercado[] {
+  const porChave = new Map(produtos.map((p) => [chaveProduto(p.nome, p.marca), p]));
+  return linhas.map((l) => {
+    const doCatalogo = porChave.get(chaveProduto(l.nome, l.marca))?.departamentoId;
+    return doCatalogo ? { ...l, departamentoId: doCatalogo } : l;
+  });
 }
 
 export function renomearProduto(
   produtos: ProdutoMercado[],
   id: string,
   nome: string,
-  marca?: string
+  marca?: string,
+  departamentoId?: string
 ): ProdutoMercado[] | "duplicado" {
   const chave = chaveProduto(nome, marca);
   if (produtos.some((p) => p.id !== id && chaveProduto(p.nome, p.marca) === chave)) return "duplicado";
-  return produtos.map((p) => (p.id === id ? { ...p, nome: nome.trim(), marca: marcaLimpa(marca) } : p));
+  return produtos.map((p) => (p.id === id ? { ...p, nome: nome.trim(), marca: marcaLimpa(marca), departamentoId } : p));
 }
 
 export function mesclarProdutos(

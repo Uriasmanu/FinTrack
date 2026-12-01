@@ -3,9 +3,11 @@ import { formatarMoeda } from "@/lib/calculos";
 import { configCarro, HORA_LEMBRETE_PADRAO, statusCalibragem } from "@/lib/carro";
 import { hojeISO } from "@/lib/datas";
 import { adicionarDias } from "@/lib/datas-serie";
+import { dataDoAvisoReposicao } from "@/lib/mercado-estoque";
 
 export const JANELA_DIAS_PAGAMENTO = 60;
 export const DIAS_CALIBRAGEM_ATRASADA = 14;
+export const DIAS_REPOSICAO_ATRASADA = 14;
 export const MAX_LEMBRETES = 60;
 
 export interface LembreteAgendado {
@@ -13,7 +15,7 @@ export interface LembreteAgendado {
   quando: Date;
   titulo: string;
   corpo: string;
-  destino: "/(tabs)/transacoes" | "/carro";
+  destino: "/(tabs)/transacoes" | "/carro" | "/(tabs)/mercado";
 }
 
 function quandoDe(data: string, hora: string): Date {
@@ -24,7 +26,7 @@ function quandoDe(data: string, hora: string): Date {
 
 /** Decide o que agendar a partir dos dados; só entra o que ainda vai acontecer depois de `agora`. */
 export function planejarLembretes(
-  dados: Pick<DadosApp, "transacoes" | "calibragens" | "config">,
+  dados: Pick<DadosApp, "transacoes" | "calibragens" | "config"> & Partial<Pick<DadosApp, "produtosMercado" | "comprasMercado">>,
   agora: Date
 ): LembreteAgendado[] {
   const { lembretesAtivos, horaLembrete, intervaloCalibragemDias } = configCarro(dados.config);
@@ -62,6 +64,27 @@ export function planejarLembretes(
       titulo: "Calibrar os pneus",
       corpo: "Está na hora de calibrar os pneus do carro.",
       destino: "/carro",
+    });
+  }
+
+  const reposicaoPorDia = new Map<string, string[]>();
+  const maisAntigo = adicionarDias(hoje, -DIAS_REPOSICAO_ATRASADA);
+  for (const produto of dados.produtosMercado ?? []) {
+    const aviso = dataDoAvisoReposicao(dados.comprasMercado ?? [], produto.id);
+    if (!aviso || aviso < maisAntigo) continue;
+    const dia = aviso < hoje ? hoje : aviso;
+    reposicaoPorDia.set(dia, [...(reposicaoPorDia.get(dia) ?? []), produto.nome]);
+  }
+  for (const [dia, nomes] of reposicaoPorDia) {
+    lembretes.push({
+      id: `repor-${dia}`,
+      quando: quandoDe(dia, hora),
+      titulo: "Repor no mercado",
+      corpo:
+        nomes.length === 1
+          ? `${nomes[0]} deve estar acabando.`
+          : `${nomes.length} produtos devem estar acabando: ${nomes.slice(0, 3).join(", ")}.`,
+      destino: "/(tabs)/mercado",
     });
   }
 

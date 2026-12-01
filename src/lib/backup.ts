@@ -1,6 +1,7 @@
 import type { DadosApp, Tecnica, TipoTecnica } from "@/types";
 import { confiancaValida, contadorValido, TIPOS_TECNICA } from "@/lib/jiujitsu";
 import { obterConfigDefault } from "@/data/defaults";
+import { departamentoValido } from "@/lib/departamentos-mercado";
 import { dataExiste } from "@/lib/datas";
 
 type Objeto = Record<string, unknown>;
@@ -48,6 +49,11 @@ function itemMercadoValido(i: unknown): boolean {
   );
 }
 
+function limparSobra(item: Objeto): Objeto {
+  const { sobra, ...resto } = item;
+  return ehNumeroFinito(sobra) && sobra > 0 ? { ...resto, sobra } : resto;
+}
+
 function ajustesValidos(bruto: unknown): never[] {
   if (!Array.isArray(bruto)) return [];
   return bruto.filter(
@@ -57,7 +63,12 @@ function ajustesValidos(bruto: unknown): never[] {
 
 function normalizarProduto(p: Objeto): DadosApp["produtosMercado"][number] | null {
   if (typeof p.id !== "string" || typeof p.nome !== "string" || !p.nome.trim()) return null;
-  return typeof p.marca === "string" ? { id: p.id, nome: p.nome, marca: p.marca } : { id: p.id, nome: p.nome };
+  return {
+    id: p.id,
+    nome: p.nome,
+    ...(typeof p.marca === "string" ? { marca: p.marca } : {}),
+    ...(departamentoValido(p.departamentoId) ? { departamentoId: p.departamentoId } : {}),
+  };
 }
 
 // Compra com item sem produtoId e embalagem é do formato antigo (ou inválida) e é descartada.
@@ -66,6 +77,7 @@ function normalizarCompra(c: Objeto): DadosApp["comprasMercado"][number] | null 
   if (!Array.isArray(c.itens) || c.itens.length === 0 || !c.itens.every(itemMercadoValido)) return null;
   return {
     ...(c as unknown as DadosApp["comprasMercado"][number]),
+    itens: (c.itens as Objeto[]).map(limparSobra) as unknown as DadosApp["comprasMercado"][number]["itens"],
     origem: ORIGENS.includes(c.origem as string) ? (c.origem as "ifood") : "outra",
     taxas: ajustesValidos(c.taxas),
     descontos: ajustesValidos(c.descontos),

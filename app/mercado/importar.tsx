@@ -6,6 +6,7 @@ import { File } from "expo-file-system";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { Cartao } from "@/components/cartao";
+import { CamposDespesa } from "@/components/mercado/campos-despesa";
 import { RolagemSegura } from "@/components/pagina";
 import { formatarData, formatarMoeda } from "@/lib/calculos";
 import { ROTULO_ORIGEM_COMPRA } from "@/lib/mercado-formato";
@@ -15,7 +16,9 @@ import {
   lerImportacaoJson,
   type ImportacaoCompra,
 } from "@/lib/mercado-importacao";
+import { opcoesPadraoDespesa } from "@/lib/mercado-despesa";
 import { calcularSubtotalItem } from "@/lib/mercado-precos";
+import { aplicarCatalogoNasLinhas } from "@/lib/mercado-produtos";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import { useCores } from "@/tema";
 
@@ -30,6 +33,7 @@ export default function ImportarCompra() {
   const [semMarca, setSemMarca] = useState<number[]>([]);
   const [marcasDigitadas, setMarcasDigitadas] = useState<Record<number, string>>({});
   const [salvando, setSalvando] = useState(false);
+  const [opcoesDespesa, setOpcoesDespesa] = useState(() => (dados ? opcoesPadraoDespesa(dados) : null));
 
   const conferencia = useMemo(
     () => (importacao && dados ? conferirImportacao(importacao, dados.produtosMercado, dados.comprasMercado) : null),
@@ -78,10 +82,18 @@ export default function ImportarCompra() {
   }
 
   async function salvar() {
-    if (!importacao) return;
+    if (!importacao || !opcoesDespesa) return;
+    if (!opcoesDespesa.contaId || !opcoesDespesa.categoriaId) {
+      Alert.alert("Confira os dados", "Escolha a conta e a categoria da despesa.");
+      return;
+    }
     setSalvando(true);
     try {
-      await salvarCompra(importacao.entrada);
+      const { entrada } = importacao;
+      await salvarCompra(
+        { ...entrada, linhas: aplicarCatalogoNasLinhas(entrada.linhas, dados!.produtosMercado) },
+        opcoesDespesa
+      );
       router.back();
     } catch {
       Alert.alert("Não foi possível salvar", "A compra não foi salva.");
@@ -193,6 +205,7 @@ export default function ImportarCompra() {
         </Cartao>
       ) : null}
 
+      {opcoesDespesa ? <CamposDespesa opcoes={opcoesDespesa} onChange={setOpcoesDespesa} /> : null}
       <Botao titulo={salvando ? "Salvando..." : "Salvar compra"} desabilitado={salvando} onPress={() => void salvar()} />
       <Botao titulo="Voltar e corrigir" variante="secundario" onPress={() => setImportacao(null)} />
     </RolagemSegura>

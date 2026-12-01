@@ -4,6 +4,13 @@ import { useRouter } from "expo-router";
 import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
 import { FiltroOrigemMercado } from "@/components/mercado/filtro-origem";
+import { GraficoDepartamentos } from "@/components/mercado/grafico-departamentos";
+import { GraficoGastoDia } from "@/components/mercado/grafico-gasto-dia";
+import { SeletorMes } from "@/components/seletor-mes";
+import { hojeISO } from "@/lib/datas";
+import { devePedirReposicao, estoqueEstimado } from "@/lib/mercado-estoque";
+import { gastoPorDepartamento, gastoPorDia } from "@/lib/mercado-graficos";
+import { periodoDe, type Periodo } from "@/lib/periodo";
 import { SeloVariacao } from "@/components/mercado/selo-variacao";
 import { Cabecalho, Pagina } from "@/components/pagina";
 import { formatarData } from "@/lib/calculos";
@@ -24,6 +31,24 @@ export default function Mercado() {
     [dados, filtro, busca]
   );
   const semCompras = (dados?.comprasMercado.length ?? 0) === 0;
+  const [periodo, setPeriodo] = useState<Periodo>(() => periodoDe(hojeISO()));
+  const acabando = useMemo(() => {
+    if (!dados) return new Set<string>();
+    const hoje = hojeISO();
+    return new Set(
+      dados.produtosMercado
+        .filter((p) => {
+          const e = estoqueEstimado(dados.comprasMercado, p.id, hoje);
+          return !!e && devePedirReposicao(e);
+        })
+        .map((p) => p.id)
+    );
+  }, [dados]);
+  const gastoDias = useMemo(() => (dados ? gastoPorDia(dados.comprasMercado, periodo) : []), [dados, periodo]);
+  const gastoDepartamentos = useMemo(
+    () => (dados ? gastoPorDepartamento(dados.comprasMercado, dados.produtosMercado, periodo) : []),
+    [dados, periodo]
+  );
 
   return (
     <Pagina>
@@ -37,6 +62,15 @@ export default function Mercado() {
             <Botao titulo="Importar" variante="secundario" onPress={() => router.push("/mercado/importar" as never)} />
           </View>
         </View>
+        {!semCompras ? (
+          <Cartao>
+            <SeletorMes periodo={periodo} onChange={setPeriodo} />
+            <Text className="text-sm font-semibold text-suave">Gasto por dia</Text>
+            <GraficoGastoDia dias={gastoDias} />
+            <Text className="text-sm font-semibold text-suave">Gasto por categoria</Text>
+            <GraficoDepartamentos itens={gastoDepartamentos} />
+          </Cartao>
+        ) : null}
         <TextInput
           value={busca}
           onChangeText={setBusca}
@@ -66,6 +100,9 @@ export default function Mercado() {
                     <Text className="flex-1 text-base font-semibold text-texto" numberOfLines={1}>
                       {r.nome}
                     </Text>
+                    {r.marcas.some((m) => acabando.has(m.produto.id)) ? (
+                      <Text className="text-xs font-bold text-alerta">Repor</Text>
+                    ) : null}
                     <SeloVariacao variacao={ultimo.variacao} />
                   </View>
                   <View className="flex-row items-center justify-between">

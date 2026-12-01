@@ -87,3 +87,80 @@ describe("planejarLembretes", () => {
     expect([...tempos].sort((a, b) => a - b)).toEqual(tempos);
   });
 });
+
+describe("lembrete de reposição do mercado", () => {
+  const compraDe = (id: string, data: string, itens: { produtoId: string; quantidade: number; sobra?: number }[]) => ({
+    id,
+    data,
+    origem: "presencial" as const,
+    taxas: [],
+    descontos: [],
+    criadoEm: `${data}T00:00:00Z`,
+    itens: itens.map((i, n) => ({
+      id: `${id}-${n}`,
+      produtoId: i.produtoId,
+      embalagem: { valor: 1, unidade: "un" as const },
+      quantidade: i.quantidade,
+      precoPorEmbalagem: 1,
+      ...(i.sobra !== undefined ? { sobra: i.sobra } : {}),
+    })),
+  });
+  const base = (compras: ReturnType<typeof compraDe>[], produtos = [{ id: "tap", nome: "Tapioca" }]) => ({
+    ...dados([]),
+    produtosMercado: produtos,
+    comprasMercado: compras,
+  });
+
+  it("agenda no dia em que o estoque estimado chega a 10% do ciclo", () => {
+    const r = planejarLembretes(
+      base([
+        compraDe("a", "2026-11-01", [{ produtoId: "tap", quantidade: 8 }]),
+        compraDe("b", "2026-11-27", [{ produtoId: "tap", quantidade: 7, sobra: 2 }]),
+      ]),
+      AGORA
+    );
+    expect(r).toHaveLength(1);
+    expect(r[0].id).toBe("repor-2027-01-02");
+    expect(r[0].quando).toEqual(new Date(2027, 0, 2, 9, 0));
+    expect(r[0].destino).toBe("/(tabs)/mercado");
+    expect(r[0].corpo).toContain("Tapioca");
+  });
+  it("aviso que já passou há pouco vira lembrete de hoje", () => {
+    const r = planejarLembretes(
+      base([
+        compraDe("a", "2026-10-01", [{ produtoId: "tap", quantidade: 8 }]),
+        compraDe("b", "2026-10-31", [{ produtoId: "tap", quantidade: 8 }]),
+      ]),
+      AGORA
+    );
+    expect(r.map((l) => l.id)).toEqual(["repor-2026-11-30"]);
+  });
+  it("ignora produto cujo aviso passou há mais de 14 dias", () => {
+    const r = planejarLembretes(
+      base([
+        compraDe("a", "2026-09-01", [{ produtoId: "tap", quantidade: 8 }]),
+        compraDe("b", "2026-10-01", [{ produtoId: "tap", quantidade: 8 }]),
+      ]),
+      AGORA
+    );
+    expect(r).toEqual([]);
+  });
+  it("junta produtos do mesmo dia num lembrete só", () => {
+    const itens = (qtd: number) => [
+      { produtoId: "tap", quantidade: qtd },
+      { produtoId: "arroz", quantidade: qtd },
+    ];
+    const r = planejarLembretes(
+      base(
+        [compraDe("a", "2026-10-01", itens(8)), compraDe("b", "2026-10-31", itens(8))],
+        [{ id: "tap", nome: "Tapioca" }, { id: "arroz", nome: "Arroz" }]
+      ),
+      AGORA
+    );
+    expect(r).toHaveLength(1);
+    expect(r[0].corpo).toContain("2 produtos");
+  });
+  it("sem ciclo completo não agenda nada", () => {
+    expect(planejarLembretes(base([compraDe("a", "2026-11-01", [{ produtoId: "tap", quantidade: 8 }])]), AGORA)).toEqual([]);
+  });
+});

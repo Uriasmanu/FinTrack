@@ -14,7 +14,15 @@ import type {
 import { incluirTecnica, removerTecnica, substituirTecnica } from "@/lib/jiujitsu";
 import { storage } from "@/lib/storage";
 import { gerarId } from "@/lib/uuid";
-import { registrarCompra, removerCompra, substituirCompra, type EstadoMercado } from "@/lib/mercado-compras";
+import { registrarCompra, type EstadoMercado } from "@/lib/mercado-compras";
+import {
+  alinharDatasDasCompras,
+  registrarCompraComDespesa,
+  removerCompraComDespesa,
+  removerDespesaDaCompra,
+  substituirCompraComDespesa,
+  type OpcoesDespesaCompra,
+} from "@/lib/mercado-despesa";
 import { mesclarProdutos, renomearProduto } from "@/lib/mercado-produtos";
 import { obterCategoriasDefault, obterConfigDefault, obterMetasDefault } from "@/data/defaults";
 import {
@@ -65,10 +73,11 @@ interface FinanceState {
   obterAtivosFiiAtivos: () => AtivoFii[];
 
   // Mercado
-  salvarCompraMercado: (entrada: EntradaCompraMercado) => Promise<void>;
+  salvarCompraMercado: (entrada: EntradaCompraMercado, despesa?: OpcoesDespesaCompra) => Promise<void>;
   atualizarCompraMercado: (id: string, entrada: EntradaCompraMercado) => Promise<void>;
   excluirCompraMercado: (id: string) => Promise<void>;
-  renomearProdutoMercado: (id: string, nome: string, marca?: string) => Promise<"ok" | "duplicado">;
+  excluirDespesaDeCompra: (transacaoId: string, excluirCompra: boolean) => Promise<void>;
+  renomearProdutoMercado: (id: string, nome: string, marca?: string, departamentoId?: string) => Promise<"ok" | "duplicado">;
   mesclarProdutosMercado: (manterId: string, absorverId: string) => Promise<void>;
   adicionarCalibragem: (dados: { data: string; psi?: number }) => Promise<void>;
   excluirCalibragem: (id: string) => Promise<void>;
@@ -109,7 +118,7 @@ function excluirItemArray<T extends { id: string }>(
 async function gravarMercado(
   set: (parcial: { dados: DadosApp }) => void,
   anterior: DadosApp,
-  novo: EstadoMercado
+  novo: EstadoMercado & Partial<Pick<DadosApp, "transacoes">>
 ) {
   const dados: DadosApp = { ...anterior, ...novo };
   set({ dados });
@@ -236,9 +245,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     const state = get().dados;
     if (!state) return;
 
+    const transacoes = editarItemArray(state.transacoes, id, dados);
     const novoState: DadosApp = {
       ...state,
-      transacoes: editarItemArray(state.transacoes, id, dados),
+      transacoes,
+      comprasMercado: alinharDatasDasCompras(transacoes, state.comprasMercado),
     };
 
     set({ dados: novoState });
@@ -255,11 +266,11 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (!state) return;
 
     const idsSet = new Set(ids);
+    const transacoes = state.transacoes.map((t) => (idsSet.has(t.id) ? { ...t, ...dados } : t));
     const novoState: DadosApp = {
       ...state,
-      transacoes: state.transacoes.map((t) =>
-        idsSet.has(t.id) ? { ...t, ...dados } : t
-      ),
+      transacoes,
+      comprasMercado: alinharDatasDasCompras(transacoes, state.comprasMercado),
     };
 
     set({ dados: novoState });
@@ -281,9 +292,14 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     const state = get().dados;
     if (!state) return;
 
-    set({ dados: { ...state, transacoes } });
+    const novoState: DadosApp = {
+      ...state,
+      transacoes,
+      comprasMercado: alinharDatasDasCompras(transacoes, state.comprasMercado),
+    };
+    set({ dados: novoState });
     try {
-      await salvar({ ...state, transacoes });
+      await salvar(novoState);
     } catch (erro) {
       set({ dados: state });
       throw erro;
@@ -850,29 +866,36 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   // ==================== Mercado ====================
 
-  salvarCompraMercado: async (entrada) => {
+  salvarCompraMercado: async (entrada, despesa) => {
     const state = get().dados;
     if (!state) return;
-    const novo = registrarCompra(state, entrada, { novoId: gerarId, agora: new Date().toISOString() });
+    const ids = { novoId: gerarId, agora: new Date().toISOString() };
+    const novo = despesa ? registrarCompraComDespesa(state, entrada, despesa, ids) : registrarCompra(state, entrada, ids);
     await gravarMercado(set, state, novo);
   },
 
   atualizarCompraMercado: async (id, entrada) => {
     const state = get().dados;
     if (!state) return;
-    await gravarMercado(set, state, substituirCompra(state, id, entrada, gerarId));
+    await gravarMercado(set, state, substituirCompraComDespesa(state, id, entrada, gerarId));
   },
 
   excluirCompraMercado: async (id) => {
     const state = get().dados;
     if (!state) return;
-    await gravarMercado(set, state, removerCompra(state, id));
+    await gravarMercado(set, state, removerCompraComDespesa(state, id));
   },
 
-  renomearProdutoMercado: async (id, nome, marca) => {
+  excluirDespesaDeCompra: async (transacaoId, excluirCompra) => {
+    const state = get().dados;
+    if (!state) return;
+    await gravarMercado(set, state, removerDespesaDaCompra(state, transacaoId, excluirCompra));
+  },
+
+  renomearProdutoMercado: async (id, nome, marca, departamentoId) => {
     const state = get().dados;
     if (!state) return "ok";
-    const produtos = renomearProduto(state.produtosMercado, id, nome, marca);
+    const produtos = renomearProduto(state.produtosMercado, id, nome, marca, departamentoId);
     if (produtos === "duplicado") return "duplicado";
     await gravarMercado(set, state, { produtosMercado: produtos, comprasMercado: state.comprasMercado });
     return "ok";

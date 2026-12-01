@@ -6,6 +6,7 @@ import { FolhaAcoes } from "@/components/folha-acoes";
 import { EscolhaProduto } from "@/components/mercado/escolha-produto";
 import { FormularioProduto } from "@/components/mercado/formulario-produto";
 import { RolagemSegura } from "@/components/pagina";
+import { rotuloDepartamento } from "@/lib/departamentos-mercado";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import type { ProdutoMercado } from "@/types";
 
@@ -44,7 +45,7 @@ export default function GerenciarProdutos() {
 
   const acoes = selecionado
     ? [
-        { texto: "Renomear", onPress: () => setRenomeando(selecionado) },
+        { texto: "Editar", onPress: () => setRenomeando(selecionado) },
         { texto: "Mesclar com outro", onPress: () => setMesclando(selecionado) },
       ]
     : [];
@@ -59,7 +60,9 @@ export default function GerenciarProdutos() {
             <Cartao>
               <Text className="text-base font-semibold text-texto">{p.nome}</Text>
               <View className="flex-row justify-between">
-                <Text className="text-sm text-suave">{p.marca ?? "Sem marca"}</Text>
+                <Text className="text-sm text-suave">
+                  {p.marca ?? "Sem marca"} · {rotuloDepartamento(p.departamentoId)}
+                </Text>
                 <Text className="text-sm text-suave">{compras(p.id)} compra(s)</Text>
               </View>
             </Cartao>
@@ -72,7 +75,7 @@ export default function GerenciarProdutos() {
           key={renomeando.id}
           inicial={renomeando}
           onFechar={() => setRenomeando(null)}
-          onSalvar={(campos) => renomear(renomeando.id, campos.nome, campos.marca)}
+          onSalvar={(campos) => renomear(renomeando.id, campos.nome, campos.marca, campos.departamentoId)}
         />
       ) : null}
       <EscolhaProduto

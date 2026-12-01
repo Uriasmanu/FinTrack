@@ -258,3 +258,36 @@ describe("lerArmazenado", () => {
     expect(lerArmazenado('{"contas": []}')).toEqual({ dados: null, corrompido: true });
   });
 });
+
+describe("parseBackup — mercado", () => {
+  it("preserva departamento válido do produto e descarta o inválido", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        produtosMercado: [
+          { id: "a", nome: "Sabão", marca: "Omo", departamentoId: "limpeza" },
+          { id: "b", nome: "Arroz", departamentoId: "xyz" },
+        ],
+      })
+    )!;
+    expect(d.produtosMercado).toEqual([
+      { id: "a", nome: "Sabão", marca: "Omo", departamentoId: "limpeza" },
+      { id: "b", nome: "Arroz" },
+    ]);
+  });
+});
+
+describe("parseBackup — sobra", () => {
+  const compraComSobra = (sobra: unknown) => ({
+    id: "c1", data: "2026-11-27", origem: "presencial", taxas: [], descontos: [], criadoEm: "2026-11-27T00:00:00Z",
+    itens: [{ id: "i1", produtoId: "p1", embalagem: { valor: 1, unidade: "un" }, quantidade: 7, precoPorEmbalagem: 5, sobra }],
+  });
+  it("preserva sobra válida e descarta a inválida", () => {
+    const valida = parseBackup(JSON.stringify({ transacoes: [], comprasMercado: [compraComSobra(2)] }))!;
+    expect(valida.comprasMercado[0].itens[0].sobra).toBe(2);
+    for (const ruim of [-1, "x", null]) {
+      const d = parseBackup(JSON.stringify({ transacoes: [], comprasMercado: [compraComSobra(ruim)] }))!;
+      expect("sobra" in d.comprasMercado[0].itens[0]).toBe(false);
+    }
+  });
+});

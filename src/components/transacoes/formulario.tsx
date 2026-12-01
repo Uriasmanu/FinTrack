@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert, Pressable, Switch, Text, TextInput, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useRouter } from "expo-router";
 import { Botao } from "@/components/botao";
 import { CalculadoraValor } from "@/components/transacoes/calculadora-valor";
 import { Campo } from "@/components/campo";
@@ -39,7 +40,9 @@ function categoriasDoTipo(categorias: Categoria[], tipo: TipoTransacao): Categor
 
 export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Props) {
   const dados = useFinanceStore((s) => s.dados);
+  const router = useRouter();
   const cores = useCores();
+  const compraMercadoId = inicial?.compraMercadoId;
   const [tipo, setTipo] = useState<TipoTransacao>(inicial?.tipo ?? "despesa");
   const [descricao, setDescricao] = useState(inicial?.descricao ?? "");
   const [valor, setValor] = useState(inicial ? String(inicial.valor).replace(".", ",") : "");
@@ -103,7 +106,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         tipo,
         tipoRecorrencia,
         descricao: descricao.trim(),
-        valor: valorDigitado(valor),
+        valor: compraMercadoId ? (dados!.transacoes.find((t) => t.id === inicial?.id)?.valor ?? inicial!.valor) : valorDigitado(valor),
         data,
         categoriaId,
         subtipoId: categoriaId === CATEGORIA_ALIMENTACAO && subtipoId ? subtipoId : null,
@@ -140,15 +143,26 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
           <TextInput
             value={valor}
             onChangeText={setValor}
+            editable={!compraMercadoId}
             keyboardType="decimal-pad"
             placeholder="0,00"
             placeholderTextColor={cores.suave}
             className={`min-w-[120px] text-center text-5xl font-bold ${tipo === "receita" ? "text-receita" : "text-despesa"}`}
           />
-          <Pressable onPress={() => setCalculadoraAberta(true)} accessibilityLabel="Abrir calculadora" className="p-2 active:opacity-70">
-            <Ionicons name="calculator-outline" size={26} color={cores.marca} />
-          </Pressable>
+          {compraMercadoId ? null : (
+            <Pressable onPress={() => setCalculadoraAberta(true)} accessibilityLabel="Abrir calculadora" className="p-2 active:opacity-70">
+              <Ionicons name="calculator-outline" size={26} color={cores.marca} />
+            </Pressable>
+          )}
         </View>
+        {compraMercadoId ? (
+          <Pressable
+            onPress={() => router.push({ pathname: "/mercado/compra", params: { id: compraMercadoId } } as never)}
+            className="active:opacity-70"
+          >
+            <Text className="text-sm font-semibold text-marca">Editar itens da compra</Text>
+          </Pressable>
+        ) : null}
         {calculadoraAberta ? (
           <CalculadoraValor
             valorInicial={valor}

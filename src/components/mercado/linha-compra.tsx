@@ -3,7 +3,9 @@ import { Campo } from "@/components/campo";
 import { Cartao } from "@/components/cartao";
 import { Chips } from "@/components/chips";
 import { SeloVariacao } from "@/components/mercado/selo-variacao";
+import { Seletor } from "@/components/seletor";
 import { parseValorMoeda } from "@/lib/calculos";
+import { DEPARTAMENTOS_MERCADO, ROTULO_SEM_DEPARTAMENTO } from "@/lib/departamentos-mercado";
 import { calcularVariacao, pontosDoProduto } from "@/lib/mercado-consulta";
 import { textoPrecoBase } from "@/lib/mercado-formato";
 import { dimensaoDaUnidade, unidadeBaseDaDimensao, calcularPrecoPorUnidadeBase } from "@/lib/mercado-precos";
@@ -17,6 +19,11 @@ const UNIDADES: { valor: UnidadeMedida; texto: string }[] = [
   { valor: "ml", texto: "ml" },
   { valor: "L", texto: "L" },
   { valor: "un", texto: "un" },
+];
+
+const OPCOES_DEPARTAMENTO = [
+  { valor: "", texto: ROTULO_SEM_DEPARTAMENTO },
+  ...DEPARTAMENTOS_MERCADO.map((d) => ({ valor: d.id as string, texto: d.rotulo })),
 ];
 
 type Props = {
@@ -44,6 +51,7 @@ export function LinhaCompra({ linha, onChange, onRemover, produtos, compras, ori
       ...linha,
       nome: produto.nome,
       marca: produto.marca ?? "",
+      departamentoId: produto.departamentoId ?? linha.departamentoId,
       embalagemValor: embalagem ? String(embalagem.valor).replace(".", ",") : linha.embalagemValor,
       unidade: embalagem?.unidade ?? linha.unidade,
     });
@@ -80,6 +88,12 @@ export function LinhaCompra({ linha, onChange, onRemover, produtos, compras, ori
         </Pressable>
       ))}
       <Campo rotulo="Marca" valor={linha.marca} onChangeText={(marca) => onChange({ ...linha, marca })} placeholder="Opcional" />
+      <Seletor
+        rotulo="Categoria"
+        valor={linha.departamentoId ?? ""}
+        opcoes={OPCOES_DEPARTAMENTO}
+        onChange={(departamentoId) => onChange({ ...linha, departamentoId: departamentoId || undefined })}
+      />
       <Campo
         rotulo="Tamanho da embalagem"
         valor={linha.embalagemValor}
@@ -105,6 +119,14 @@ export function LinhaCompra({ linha, onChange, onRemover, produtos, compras, ori
           />
         </View>
       </View>
+      {existente ? (
+        <Campo
+          rotulo="Quanto ainda tinha em casa? (0 = acabou)"
+          valor={linha.sobra ?? "0"}
+          onChangeText={(sobra) => onChange({ ...linha, sobra })}
+          teclado="decimal-pad"
+        />
+      ) : null}
       {precoBase !== null ? (
         <View className="flex-row items-center justify-between">
           <Text className="text-sm font-semibold text-texto">

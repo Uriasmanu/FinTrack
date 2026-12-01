@@ -9,6 +9,7 @@ import type {
 } from "@/types";
 import { parseValorMoeda } from "@/lib/calculos";
 import { dataExiste } from "@/lib/datas";
+import { DEPARTAMENTOS_MERCADO, departamentoPorTexto, rotuloDepartamento } from "@/lib/departamentos-mercado";
 import { calcularSubtotalItem, calcularTotalCompra } from "@/lib/mercado-precos";
 import { chaveProduto, sugerirProdutosParecidos } from "@/lib/mercado-produtos";
 
@@ -108,6 +109,7 @@ function lerLinha(bruto: unknown, n: number): LinhaEntradaMercado | string {
   return {
     nome: bruto.nome.trim(),
     marca: typeof bruto.marca === "string" && bruto.marca.trim() ? bruto.marca.trim() : undefined,
+    departamentoId: departamentoPorTexto(bruto.categoria),
     embalagem: { valor, unidade: emb.unidade as UnidadeMedida },
     quantidade,
     precoPorEmbalagem: preco,
@@ -216,8 +218,8 @@ const EXEMPLO = {
   origem: "ifood",
   data: "2026-11-20",
   itens: [
-    { nome: "Creme de leite", marca: "Mococa", embalagem: { valor: 200, unidade: "g" }, quantidade: 2, precoPorEmbalagem: 4.5 },
-    { nome: "Tomate", marca: "", embalagem: { valor: 1.234, unidade: "kg" }, quantidade: 1, precoPorEmbalagem: 8.17 },
+    { nome: "Creme de leite", marca: "Mococa", categoria: "Frios e Laticínios", embalagem: { valor: 200, unidade: "g" }, quantidade: 2, precoPorEmbalagem: 4.5 },
+    { nome: "Tomate", marca: "", categoria: "Hortifrúti", embalagem: { valor: 1.234, unidade: "kg" }, quantidade: 1, precoPorEmbalagem: 8.17 },
   ],
   taxas: [{ descricao: "Entrega", valor: 6.99 }],
   descontos: [{ descricao: "Cupom", valor: 5 }],
@@ -226,7 +228,9 @@ const EXEMPLO = {
 
 export function gerarInstrucoesIA(produtos: ProdutoMercado[]): string {
   const existentes = produtos.length
-    ? produtos.map((p) => `- ${p.marca ? `${p.nome} — ${p.marca}` : p.nome}`).join("\n")
+    ? produtos
+        .map((p) => `- ${p.marca ? `${p.nome} — ${p.marca}` : p.nome}${p.departamentoId ? ` (${rotuloDepartamento(p.departamentoId)})` : ""}`)
+        .join("\n")
     : "(nenhum ainda)";
   return [
     "Converta o print da compra em JSON, respondendo só com o JSON.",
@@ -238,6 +242,7 @@ export function gerarInstrucoesIA(produtos: ProdutoMercado[]): string {
     '- "origem": ifood, presencial ou outra. "data": AAAA-MM-DD.',
     '- "nome" é o produto genérico, sem a marca e sem o tamanho (ex.: "Creme de leite").',
     '- "marca" fica em campo próprio; deixe vazia ("") quando não aparecer no print.',
+    `- "categoria" é opcional; escolha uma destas ou deixe vazia: ${DEPARTAMENTOS_MERCADO.map((d) => d.rotulo).join(", ")}.`,
     '- "embalagem" é o tamanho de uma unidade vendida: valor numérico e unidade g, kg, ml, L ou un.',
     '- Produto vendido por peso: embalagem é o peso real, "quantidade" 1 e "precoPorEmbalagem" o valor pago.',
     '- "quantidade" é o número de embalagens; "precoPorEmbalagem" é o preço de UMA embalagem.',

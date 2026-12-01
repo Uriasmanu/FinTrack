@@ -4,6 +4,8 @@ import { parseValorMoeda } from "@/lib/calculos";
 export interface LinhaRascunho {
   nome: string;
   marca: string;
+  departamentoId?: string;
+  sobra?: string;
   embalagemValor: string;
   unidade: UnidadeMedida;
   quantidade: string;
@@ -102,6 +104,8 @@ export function converterRascunho(r: RascunhoCompra): { entrada: EntradaCompraMe
     if (!(valor > 0)) problemas.push("tamanho da embalagem inválido");
     if (!(quantidade > 0)) problemas.push("quantidade inválida");
     if (!(preco >= 0)) problemas.push("preço inválido");
+    const sobra = l.sobra?.trim() ? parseValorMoeda(l.sobra) : 0;
+    if (!(sobra >= 0)) problemas.push("sobra inválida");
     if (problemas.length > 0) {
       erros.push(`${prefixo} ${problemas.join(", ")}.`);
       return;
@@ -109,9 +113,11 @@ export function converterRascunho(r: RascunhoCompra): { entrada: EntradaCompraMe
     linhas.push({
       nome: l.nome.trim(),
       marca: l.marca.trim() || undefined,
+      departamentoId: l.departamentoId || undefined,
       embalagem: { valor, unidade: l.unidade },
       quantidade,
       precoPorEmbalagem: preco,
+      sobra: sobra > 0 ? sobra : undefined,
     });
   });
 
@@ -169,6 +175,8 @@ export function rascunhoDeCompra(entrada: EntradaCompraMercado): RascunhoCompra 
     linhas: entrada.linhas.map((l) => ({
       nome: l.nome,
       marca: l.marca ?? "",
+      ...(l.departamentoId ? { departamentoId: l.departamentoId } : {}),
+      ...(l.sobra ? { sobra: texto(l.sobra) } : {}),
       embalagemValor: texto(l.embalagem.valor),
       unidade: l.embalagem.unidade,
       quantidade: texto(l.quantidade),

@@ -37,6 +37,7 @@ export default function TelaTransacoes() {
   const router = useRouter();
   const dados = useFinanceStore((s) => s.dados);
   const substituirTransacoes = useFinanceStore((s) => s.substituirTransacoes);
+  const excluirDespesaDeCompra = useFinanceStore((s) => s.excluirDespesaDeCompra);
   const { efetivar, folha: folhaEfetivar } = useEfetivar();
 
   const [periodo, setPeriodo] = useState<Periodo>(() => periodoDe(hojeISO()));
@@ -74,8 +75,28 @@ export default function TelaTransacoes() {
     }
   }
 
+  async function excluirLigada(id: string, excluirCompra: boolean) {
+    try {
+      await excluirDespesaDeCompra(id, excluirCompra);
+    } catch {
+      Alert.alert("Não foi possível excluir", "Nada foi alterado.");
+    }
+  }
+
   async function excluir(t: Transacao) {
     const atuais = useFinanceStore.getState().dados?.transacoes ?? [];
+    if (t.compraMercadoId) {
+      Alert.alert(
+        "Excluir transação",
+        "Esta despesa veio de uma compra de mercado. Excluir a compra também tira os itens do histórico de preços.",
+        [
+          { text: "Cancelar", style: "cancel" },
+          { text: "Só a despesa", onPress: () => void excluirLigada(t.id, false) },
+          { text: "Despesa e compra", style: "destructive", onPress: () => void excluirLigada(t.id, true) },
+        ]
+      );
+      return;
+    }
     if (!t.grupoParcelaId) {
       const ok = await confirmar("Excluir transação", "Tem certeza? Esta ação não pode ser desfeita.", "Excluir");
       if (ok) await aplicar(excluirSomenteEsta(atuais, t.id));
