@@ -1,5 +1,6 @@
 import { gerarId } from "./uuid";
-import { adicionarMeses, adicionarDias } from "./datas-serie";
+import { adicionarMeses } from "./datas-serie";
+import { datasPorDias, HORIZONTE_MESES } from "./serie-por-dias";
 import type { Transacao, TipoRecorrencia } from "@/types";
 
 interface CriarParcelasParams {
@@ -82,12 +83,9 @@ export function criarTransacoesRecorrentes({
 
   if (tipoRecorrencia === "recorrente_personalizado") {
     const dias = intervaloDias && intervaloDias > 0 ? intervaloDias : 30;
-    const totalDias = 365 * MESES_FUTUROS;
-    const transacoes: Transacao[] = [];
-    for (let i = 0; i <= totalDias; i += dias) {
-      transacoes.push(montar({ data: adicionarDias(dataInicio, i), intervaloDias: dias }));
-    }
-    return transacoes;
+    return datasPorDias(dataInicio, dias, adicionarMeses(dataInicio, HORIZONTE_MESES)).map((data) =>
+      montar({ data, intervaloDias: dias })
+    );
   }
 
   return [];

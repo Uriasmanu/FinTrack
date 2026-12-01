@@ -22,6 +22,7 @@ import {
   type TendenciaConsumo,
 } from "@/lib/carro";
 import { hojeISO } from "@/lib/datas";
+import { intervaloSugerido } from "@/lib/serie-por-dias";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 
 const ULTIMAS_CALIBRAGENS = 5;
@@ -39,11 +40,16 @@ export default function Carro() {
   const adicionarCalibragem = useFinanceStore((s) => s.adicionarCalibragem);
   const excluirCalibragem = useFinanceStore((s) => s.excluirCalibragem);
   const atualizarConfig = useFinanceStore((s) => s.atualizarConfig);
+  const aplicarIntervaloCombustivel = useFinanceStore((s) => s.aplicarIntervaloCombustivel);
   const [registrando, setRegistrando] = useState(false);
   const [atualizandoKm, setAtualizandoKm] = useState(false);
 
   const resumo = useMemo(() => (dados ? resumirCarro(dados.transacoes) : null), [dados]);
   const referenciaTanque = useMemo(() => (dados ? referenciaDoTanque(ciclosDoTanque(dados.transacoes)) : null), [dados]);
+  const sugestao = useMemo(
+    () => (dados ? intervaloSugerido(dados.transacoes, dados.config.intervaloCombustivelRecusado) : null),
+    [dados]
+  );
   if (!dados || !resumo) return null;
 
   const cicloAtual = cicloAtualDoTanque(resumo.ultimo?.data ?? null, dados.config.leituraKm, hojeISO());
@@ -82,6 +88,20 @@ export default function Carro() {
       <Cartao>
         <Text className="text-sm font-semibold text-suave">Tanque</Text>
         <TanqueAnimado referencia={referenciaTanque} atual={cicloAtual} onAtualizarKm={() => setAtualizandoKm(true)} />
+        {sugestao ? (
+          <View className="gap-2 rounded-2xl border border-borda bg-elevada p-3">
+            <Text className="text-sm text-texto">
+              Seus últimos 3 ciclos duraram ~{sugestao.sugerido} dias, mas a repetição do combustível está em {sugestao.atual}.
+              Ajustar para {sugestao.sugerido}?
+            </Text>
+            <Botao titulo="Ajustar" onPress={() => void aplicarIntervaloCombustivel(sugestao.grupoId, sugestao.sugerido)} />
+            <Botao
+              titulo="Agora não"
+              variante="secundario"
+              onPress={() => void atualizarConfig({ intervaloCombustivelRecusado: sugestao.sugerido })}
+            />
+          </View>
+        ) : null}
       </Cartao>
 
       <Cartao>

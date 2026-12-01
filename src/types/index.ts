@@ -124,6 +124,8 @@ export interface Config {
   lembretesAtivos?: boolean;
   /** Última leitura do hodômetro parcial, para o tanque do carro. */
   leituraKm?: { data: string; km: number };
+  /** Intervalo sugerido para a repetição de combustível que o usuário recusou. */
+  intervaloCombustivelRecusado?: number;
 }
 
 export interface RegistroDividendoFii {

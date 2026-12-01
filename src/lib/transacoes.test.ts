@@ -42,11 +42,11 @@ describe("criarTransacoesRecorrentes", () => {
     expect(r[11].data).toBe("2027-10-01");
     expect(r.every((t) => t.descricao === "Sofá")).toBe(true);
   });
-  it("personalizado a cada 30 dias gera 147 itens", () => {
+  it("personalizado a cada 30 dias gera 3 meses à frente", () => {
     const r = criarTransacoesRecorrentes({
       ...base, dataInicio: "2026-01-10", tipoRecorrencia: "recorrente_personalizado", intervaloDias: 30,
     });
-    expect(r).toHaveLength(147);
+    expect(r).toHaveLength(4);
     expect(r[1].data).toBe("2026-02-09");
     expect(r[0].intervaloDias).toBe(30);
   });
@@ -57,7 +57,7 @@ describe("criarTransacoesRecorrentes", () => {
     const zero = criarTransacoesRecorrentes({
       ...base, dataInicio: "2026-01-10", tipoRecorrencia: "recorrente_personalizado", intervaloDias: 0,
     });
-    expect(nulo).toHaveLength(147);
+    expect(nulo).toHaveLength(4);
     expect(zero[1].data).toBe("2026-02-09");
   });
   it("única gera um item com a data informada e sem grupo", () => {

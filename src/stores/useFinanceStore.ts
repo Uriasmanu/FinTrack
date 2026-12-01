@@ -23,6 +23,9 @@ import {
   substituirCompraComDespesa,
   type OpcoesDespesaCompra,
 } from "@/lib/mercado-despesa";
+import { aplicarIntervalo, completarSeriesPorDias, reagendarPendentesDeCombustivel } from "@/lib/serie-por-dias";
+import { hojeISO } from "@/lib/datas";
+import { listarAbastecimentos } from "@/lib/carro";
 import { mesclarProdutos, renomearProduto } from "@/lib/mercado-produtos";
 import { obterCategoriasDefault, obterConfigDefault, obterMetasDefault } from "@/data/defaults";
 import {
@@ -39,6 +42,7 @@ interface FinanceState {
   editarTransacao: (id: string, dados: Partial<Transacao>) => Promise<void>;
   editarTransacoesEmLote: (ids: string[], dados: Partial<Transacao>) => Promise<void>;
   excluirTransacao: (id: string) => Promise<void>;
+  aplicarIntervaloCombustivel: (grupoId: string, dias: number) => Promise<void>;
   salvarEstado: () => Promise<void>;
   substituirTransacoes: (transacoes: Transacao[]) => Promise<void>;
   excluirParcelasFuturas: (grupoParcelaId: string, dataLimite: string) => Promise<void>;
@@ -208,6 +212,12 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
         houveMudanca = true;
       }
 
+      const comSeries = completarSeriesPorDias(dados.transacoes, hojeISO());
+      if (comSeries !== dados.transacoes) {
+        dados.transacoes = comSeries;
+        houveMudanca = true;
+      }
+
       if (houveMudanca) {
         await salvar(dados);
       }
@@ -245,13 +255,34 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     const state = get().dados;
     if (!state) return;
 
-    const transacoes = editarItemArray(state.transacoes, id, dados);
+    const original = state.transacoes.find((t) => t.id === id);
+    let transacoes = editarItemArray(state.transacoes, id, dados);
+    if (original && !original.confirmada && dados.confirmada === true && original.grupoParcelaId) {
+      transacoes = reagendarPendentesDeCombustivel(transacoes, id, dados.data ?? original.data);
+      transacoes = completarSeriesPorDias(transacoes, hojeISO(), [original.grupoParcelaId]);
+    }
     const novoState: DadosApp = {
       ...state,
       transacoes,
       comprasMercado: alinharDatasDasCompras(transacoes, state.comprasMercado),
     };
 
+    set({ dados: novoState });
+    try {
+      await salvar(novoState);
+    } catch (erro) {
+      set({ dados: state });
+      throw erro;
+    }
+  },
+
+  aplicarIntervaloCombustivel: async (grupoId, dias) => {
+    const state = get().dados;
+    if (!state) return;
+
+    const abastecimentos = listarAbastecimentos(state.transacoes);
+    const base = abastecimentos[abastecimentos.length - 1]?.data ?? hojeISO();
+    const novoState: DadosApp = { ...state, transacoes: aplicarIntervalo(state.transacoes, grupoId, dias, base, hojeISO()) };
     set({ dados: novoState });
     try {
       await salvar(novoState);

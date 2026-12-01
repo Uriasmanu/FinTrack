@@ -152,13 +152,14 @@ function leituraKmValida(v: unknown): v is { data: string; km: number } {
 }
 
 function normalizarConfigCarro(config: Partial<DadosApp["config"]>): Partial<DadosApp["config"]> {
-  const { intervaloCalibragemDias, horaLembrete, lembretesAtivos, leituraKm, ...resto } = config;
+  const { intervaloCalibragemDias, horaLembrete, lembretesAtivos, leituraKm, intervaloCombustivelRecusado, ...resto } = config;
   return {
     ...resto,
     ...(leituraKmValida(leituraKm) ? { leituraKm: { data: leituraKm.data, km: leituraKm.km } } : {}),
     ...(Number.isInteger(intervaloCalibragemDias) && (intervaloCalibragemDias as number) > 0 ? { intervaloCalibragemDias } : {}),
     ...(typeof horaLembrete === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(horaLembrete) ? { horaLembrete } : {}),
     ...(typeof lembretesAtivos === "boolean" ? { lembretesAtivos } : {}),
+    ...(Number.isInteger(intervaloCombustivelRecusado) && (intervaloCombustivelRecusado as number) > 0 ? { intervaloCombustivelRecusado } : {}),
   };
 }
 

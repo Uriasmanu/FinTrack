@@ -166,6 +166,10 @@ _Avoid_: Preço da gasolina
 Dias e **Km Rodados** entre um **Abastecimento** e o seguinte, supondo que o usuário sempre abastece perto da reserva; é a referência para mostrar quanto do tanque resta.
 _Avoid_: Autonomia, Ciclo de Reserva
 
+**Intervalo Sugerido**:
+Média em dias dos últimos 3 **Ciclos do Tanque** válidos, oferecida como novo intervalo da **Recorrência** personalizada de Combustível; só vale se o usuário aceitar.
+_Avoid_: Intervalo automático
+
 **Consumo**:
 Quilômetros por litro de um **Abastecimento**, ou seja, **Km Rodados** divididos por **Litros**, supondo que todo abastecimento enche o tanque.
 _Avoid_: Média, rendimento

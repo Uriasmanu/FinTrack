@@ -63,6 +63,7 @@ const completo: DadosApp = {
     horaLembrete: "08:30",
     lembretesAtivos: false,
     leituraKm: { data: "2026-12-01", km: 70 },
+    intervaloCombustivelRecusado: 13,
   },
 };
 
