@@ -291,3 +291,43 @@ describe("parseBackup — sobra", () => {
     }
   });
 });
+
+describe("parseBackup — preço por litro", () => {
+  const transacao = (extras: object) => ({
+    id: "t1", tipo: "despesa", tipoRecorrencia: "unica", descricao: "Gasolina", valor: 200, data: "2026-11-01",
+    categoriaId: "c", subtipoId: null, contaId: "c1", cartaoId: null, parcelaAtual: 1, totalParcelas: 1,
+    grupoParcelaId: null, intervaloDias: null, criadoEm: "", confirmada: true, ...extras,
+  });
+  it("preserva preço por litro positivo e descarta o inválido", () => {
+    const d = parseBackup(JSON.stringify({ transacoes: [transacao({ precoPorLitro: 5.499 })] }))!;
+    expect((d.transacoes[0] as { precoPorLitro?: number }).precoPorLitro).toBe(5.499);
+    for (const ruim of [0, -1, "x", null]) {
+      const r = parseBackup(JSON.stringify({ transacoes: [transacao({ precoPorLitro: ruim })] }))!;
+      expect("precoPorLitro" in r.transacoes[0]).toBe(false);
+    }
+  });
+});
+
+describe("parseBackup — reserva e leitura de km", () => {
+  const tx = (extras: object) => ({
+    id: "t1", tipo: "despesa", tipoRecorrencia: "unica", descricao: "Gasolina", valor: 200, data: "2026-11-01",
+    categoriaId: "c", subtipoId: null, contaId: "c1", cartaoId: null, parcelaAtual: 1, totalParcelas: 1,
+    grupoParcelaId: null, intervaloDias: null, criadoEm: "", confirmada: true, ...extras,
+  });
+  it("preserva foraDaReserva verdadeiro e descarta o resto", () => {
+    const d = parseBackup(JSON.stringify({ transacoes: [tx({ foraDaReserva: true })] }))!;
+    expect((d.transacoes[0] as { foraDaReserva?: boolean }).foraDaReserva).toBe(true);
+    for (const ruim of [false, "sim", 1, null]) {
+      const r = parseBackup(JSON.stringify({ transacoes: [tx({ foraDaReserva: ruim })] }))!;
+      expect("foraDaReserva" in r.transacoes[0]).toBe(false);
+    }
+  });
+  it("preserva leituraKm válida na config e descarta a inválida", () => {
+    const ok = parseBackup(JSON.stringify({ transacoes: [], config: { leituraKm: { data: "2026-11-25", km: 70 } } }))!;
+    expect(ok.config.leituraKm).toEqual({ data: "2026-11-25", km: 70 });
+    for (const ruim of [{ data: "2026-02-30", km: 70 }, { data: "2026-11-25", km: -1 }, { data: "x", km: 1 }, "x", null]) {
+      const r = parseBackup(JSON.stringify({ transacoes: [], config: { leituraKm: ruim } }))!;
+      expect("leituraKm" in r.config).toBe(false);
+    }
+  });
+});

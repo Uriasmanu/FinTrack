@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Switch, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { ModalFormulario } from "@/components/modal-formulario";
@@ -8,6 +8,7 @@ import { ehDespesaDeCombustivel } from "@/lib/carro";
 import { hojeISO } from "@/lib/datas";
 import { entradaConfirmacaoValida, montarConfirmacao } from "@/lib/confirmacao";
 import { valorDigitado } from "@/lib/validacao";
+import { useCores } from "@/tema";
 import type { Transacao } from "@/types";
 
 type Props = {
@@ -26,19 +27,33 @@ export function FolhaConfirmar({ transacao, onFechar, onConfirmar }: Props) {
   const [data, setData] = useState(hojeISO());
   const [litros, setLitros] = useState(texto(transacao.litros));
   const [km, setKm] = useState(texto(transacao.kmRodados));
+  const [precoLitro, setPrecoLitro] = useState(texto(transacao.precoPorLitro));
+  const [foraDaReserva, setForaDaReserva] = useState(transacao.foraDaReserva ?? false);
+  const cores = useCores();
   const [erro, setErro] = useState<string | null>(null);
 
   function confirmar() {
+    const opcional = (t: string) => (t.trim() ? valorDigitado(t) : undefined);
     const novoValor = valorDigitado(valor);
-    const novosLitros = litros.trim() ? valorDigitado(litros) : undefined;
-    const novoKm = km.trim() ? valorDigitado(km) : undefined;
-    const camposOpcionaisInvalidos =
-      combustivel && ((novosLitros !== undefined && !(novosLitros > 0)) || (novoKm !== undefined && !(novoKm > 0)));
+    const novosLitros = opcional(litros);
+    const novoKm = opcional(km);
+    const novoPreco = opcional(precoLitro);
+    const invalido = (n: number | undefined) => n !== undefined && !(n > 0);
+    const camposOpcionaisInvalidos = combustivel && (invalido(novosLitros) || invalido(novoKm) || invalido(novoPreco));
     if (!entradaConfirmacaoValida({ valor: novoValor, data }) || camposOpcionaisInvalidos) {
-      setErro("Confira o valor, a data e, no combustível, os litros e o Km.");
+      setErro("Confira o valor, a data e, no combustível, os litros, o preço por litro e o Km.");
       return;
     }
-    onConfirmar(montarConfirmacao(transacao, { valor: novoValor, data, litros: novosLitros, kmRodados: novoKm }));
+    onConfirmar(
+      montarConfirmacao(transacao, {
+        valor: novoValor,
+        data,
+        litros: novosLitros,
+        kmRodados: novoKm,
+        precoPorLitro: novoPreco,
+        foraDaReserva,
+      })
+    );
   }
 
   return (
@@ -52,12 +67,24 @@ export function FolhaConfirmar({ transacao, onFechar, onConfirmar }: Props) {
       <Campo rotulo="Valor" valor={valor} onChangeText={setValor} teclado="decimal-pad" />
       <SeletorData rotulo="Data" valor={data} onChange={setData} />
       {combustivel ? (
-        <View className="flex-row gap-3">
-          <View className="flex-1">
-            <Campo rotulo="Litros" valor={litros} onChangeText={setLitros} teclado="decimal-pad" placeholder="Opcional" />
+        <View className="gap-3">
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <Campo rotulo="Litros" valor={litros} onChangeText={setLitros} teclado="decimal-pad" placeholder="Opcional" />
+            </View>
+            <View className="flex-1">
+              <Campo rotulo="Preço por litro" valor={precoLitro} onChangeText={setPrecoLitro} teclado="decimal-pad" placeholder="Opcional" />
+            </View>
           </View>
-          <View className="flex-1">
-            <Campo rotulo="Km rodados" valor={km} onChangeText={setKm} teclado="decimal-pad" placeholder="Opcional" />
+          <Campo rotulo="Km rodados" valor={km} onChangeText={setKm} teclado="decimal-pad" placeholder="Opcional" />
+          <View className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3">
+            <Text className="text-base text-texto">Não foi perto da reserva</Text>
+            <Switch
+              value={foraDaReserva}
+              onValueChange={setForaDaReserva}
+              trackColor={{ false: cores.elevada, true: cores.marca }}
+              thumbColor={cores.superficie}
+            />
           </View>
         </View>
       ) : null}

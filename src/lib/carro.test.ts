@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   autonomiaEstimada,
+  cicloAtualDoTanque,
+  ciclosDoTanque,
+  nivelDoTanque,
+  referenciaDoTanque,
   CAPACIDADE_TANQUE_LITROS,
   configCarro,
   ehDespesaDeCombustivel,
@@ -136,5 +140,89 @@ describe("carro", () => {
       horaLembrete: "07:30",
       lembretesAtivos: false,
     });
+  });
+});
+
+describe("preço por litro guardado", () => {
+  it("o abastecimento usa o preço guardado e, sem ele, calcula", () => {
+    const lista = listarAbastecimentos([
+      abast("a", "2026-11-01", { valor: 200, litros: 40, precoPorLitro: 4.999 }),
+      abast("b", "2026-11-16", { valor: 220, litros: 40 }),
+    ]);
+    expect(lista.map((a) => a.precoPorLitro)).toEqual([4.999, 5.5]);
+  });
+});
+
+describe("ciclos do tanque", () => {
+  const seq = (...partes: [string, number, Partial<Transacao>?][]) =>
+    partes.map(([data, km, extras], i) => abast(`t${i}`, data, { kmRodados: km, ...extras }));
+
+  it("cada abastecimento a partir do segundo fecha um ciclo com dias e km", () => {
+    const c = ciclosDoTanque(seq(["2026-11-01", 100], ["2026-11-15", 120], ["2026-11-27", 100]));
+    expect(c).toEqual([
+      { data: "2026-11-15", dias: 14, km: 120, ignorado: false },
+      { data: "2026-11-27", dias: 12, km: 100, ignorado: false },
+    ]);
+  });
+  it("o primeiro abastecimento sozinho não gera ciclo", () => {
+    expect(ciclosDoTanque(seq(["2026-11-01", 100]))).toEqual([]);
+    expect(ciclosDoTanque([])).toEqual([]);
+  });
+  it("marca como ignorado o ciclo que termina num abastecimento fora da reserva", () => {
+    const c = ciclosDoTanque(seq(["2026-11-01", 100], ["2026-11-08", 60, { foraDaReserva: true }]));
+    expect(c[0].ignorado).toBe(true);
+  });
+  it("abastecimentos no mesmo dia não geram ciclo de zero dia", () => {
+    expect(ciclosDoTanque(seq(["2026-11-01", 100], ["2026-11-01", 20]))).toEqual([]);
+  });
+});
+
+describe("referenciaDoTanque", () => {
+  const ciclo = (dias: number, km: number, ignorado = false) => ({ data: "2026-11-01", dias, km, ignorado });
+  it("média simples dos três últimos ciclos não ignorados", () => {
+    const r = referenciaDoTanque([ciclo(20, 200), ciclo(14, 120), ciclo(14, 120), ciclo(12, 100)])!;
+    expect(r.dias).toBeCloseTo(40 / 3, 6);
+    expect(r.km).toBeCloseTo(340 / 3, 6);
+  });
+  it("não conta os ignorados e usa menos de três quando não há mais", () => {
+    expect(referenciaDoTanque([ciclo(14, 120), ciclo(3, 30, true)])).toEqual({ dias: 14, km: 120 });
+  });
+  it("sem ciclo válido devolve null", () => {
+    expect(referenciaDoTanque([])).toBeNull();
+    expect(referenciaDoTanque([ciclo(3, 30, true)])).toBeNull();
+  });
+});
+
+describe("nivelDoTanque", () => {
+  const ref = { dias: 14, km: 120 };
+  it("o que chegar primeiro manda e a atenção começa em 80%", () => {
+    const n = nivelDoTanque(ref, { dias: 12, km: 70 });
+    expect(n.fracao).toBeCloseTo(12 / 14, 6);
+    expect(n.estado).toBe("atencao");
+  });
+  it("reserva a partir de 100%, por dias ou por km", () => {
+    expect(nivelDoTanque(ref, { dias: 15, km: 10 }).estado).toBe("reserva");
+    expect(nivelDoTanque(ref, { dias: 2, km: 125 }).estado).toBe("reserva");
+  });
+  it("tanque recém-abastecido está normal e com fração zero", () => {
+    expect(nivelDoTanque(ref, { dias: 0, km: 0 })).toEqual({ fracao: 0, estado: "normal" });
+  });
+  it("referência zerada não gera divisão por zero", () => {
+    const n = nivelDoTanque({ dias: 0, km: 120 }, { dias: 5, km: 60 });
+    expect(n.fracao).toBeCloseTo(0.5, 6);
+    expect(nivelDoTanque({ dias: 0, km: 0 }, { dias: 5, km: 60 })).toEqual({ fracao: 0, estado: "normal" });
+  });
+});
+
+describe("cicloAtualDoTanque", () => {
+  it("dias desde o último abastecimento e km da leitura posterior a ele", () => {
+    expect(cicloAtualDoTanque("2026-11-20", { data: "2026-11-25", km: 70 }, "2026-11-30")).toEqual({ dias: 10, km: 70 });
+  });
+  it("leitura anterior ao abastecimento ou ausente conta 0 km", () => {
+    expect(cicloAtualDoTanque("2026-11-20", { data: "2026-11-10", km: 300 }, "2026-11-30")).toEqual({ dias: 10, km: 0 });
+    expect(cicloAtualDoTanque("2026-11-20", undefined, "2026-11-30")).toEqual({ dias: 10, km: 0 });
+  });
+  it("sem abastecimento devolve null", () => {
+    expect(cicloAtualDoTanque(null, undefined, "2026-11-30")).toBeNull();
   });
 });

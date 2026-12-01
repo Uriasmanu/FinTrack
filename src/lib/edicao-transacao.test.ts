@@ -35,7 +35,10 @@ function serieCombustivel(): Transacao[] {
   });
 }
 
-const SEM_CAMPOS = (t: Transacao) => !("litros" in t && t.litros !== undefined) && !("kmRodados" in t && t.kmRodados !== undefined);
+const SEM_CAMPOS = (t: Transacao) =>
+  !("litros" in t && t.litros !== undefined) &&
+  !("kmRodados" in t && t.kmRodados !== undefined) &&
+  !("precoPorLitro" in t && t.precoPorLitro !== undefined);
 
 describe("Litros e Km na edição de série", () => {
   it("só esta grava Litros e Km apenas na ocorrência editada", () => {
@@ -59,7 +62,7 @@ describe("Litros e Km na edição de série", () => {
     expect(r.slice(1).every((t) => t.categoriaId === CAT_TRANSPORTE && SEM_CAMPOS(t))).toBe(true);
   });
   it("transação única que sai de Combustível também perde Litros e Km", () => {
-    const u = unica({ categoriaId: CATEGORIA_COMBUSTIVEL, litros: 40, kmRodados: 480 });
+    const u = unica({ categoriaId: CATEGORIA_COMBUSTIVEL, litros: 40, kmRodados: 480, precoPorLitro: 5 });
     const r = aplicarEdicao([u], u, formDe(u, { categoriaId: CAT_TRANSPORTE }));
     expect(SEM_CAMPOS(r[0])).toBe(true);
   });
@@ -208,5 +211,17 @@ describe("edição de parcelas no mesmo dia e mudança de total", () => {
     expect(r.map((t) => t.data)).toEqual([
       "2026-01-15", "2026-02-15", "2026-03-15", "2026-04-15", "2026-05-15", "2026-06-15",
     ]);
+  });
+});
+
+describe("foraDaReserva na edição", () => {
+  it("sair de Combustível também apaga a marca", () => {
+    const u = unica({ categoriaId: CATEGORIA_COMBUSTIVEL, litros: 40, kmRodados: 480, foraDaReserva: true });
+    const r = aplicarEdicao([u], u, formDe(u, { categoriaId: CAT_TRANSPORTE }));
+    expect("foraDaReserva" in r[0]).toBe(false);
+  });
+  it("manter em Combustível preserva a marca", () => {
+    const u = unica({ categoriaId: CATEGORIA_COMBUSTIVEL, foraDaReserva: true });
+    expect(aplicarEdicao([u], u, formDe(u, { valor: 99 }))[0].foraDaReserva).toBe(true);
   });
 });

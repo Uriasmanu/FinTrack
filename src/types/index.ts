@@ -29,6 +29,9 @@ export interface Transacao {
   confirmada: boolean;
   litros?: number;
   kmRodados?: number;
+  precoPorLitro?: number;
+  /** Abastecimento feito longe da reserva; o ciclo que ele fecha não entra na média do tanque. */
+  foraDaReserva?: boolean;
   compraMercadoId?: string;
 }
 
@@ -119,6 +122,8 @@ export interface Config {
   intervaloCalibragemDias?: number;
   horaLembrete?: string;
   lembretesAtivos?: boolean;
+  /** Última leitura do hodômetro parcial, para o tanque do carro. */
+  leituraKm?: { data: string; km: number };
 }
 
 export interface RegistroDividendoFii {

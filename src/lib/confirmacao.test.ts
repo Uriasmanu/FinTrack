@@ -21,7 +21,7 @@ describe("montarConfirmacao", () => {
   it("inclui litros e km só em despesa de combustível", () => {
     const comb = tx({ categoriaId: CATEGORIA_COMBUSTIVEL });
     expect(montarConfirmacao(comb, { valor: 200, data: "2026-12-01", litros: 30, kmRodados: 400 })).toEqual({
-      confirmada: true, valor: 200, data: "2026-12-01", litros: 30, kmRodados: 400,
+      confirmada: true, valor: 200, data: "2026-12-01", litros: 30, kmRodados: 400, precoPorLitro: 6.667,
     });
     expect(montarConfirmacao(tx({}), { valor: 200, data: "2026-12-01", litros: 30, kmRodados: 400 })).not.toHaveProperty("litros");
   });
@@ -30,6 +30,40 @@ describe("montarConfirmacao", () => {
     expect(montarConfirmacao(comb, { valor: 200, data: "2026-12-01" })).toEqual({
       confirmada: true, valor: 200, data: "2026-12-01",
     });
+  });
+});
+
+describe("montarConfirmacao: preço por litro", () => {
+  const comb = tx({ categoriaId: CATEGORIA_COMBUSTIVEL });
+  it("deduz os litros quando só o preço foi informado", () => {
+    expect(montarConfirmacao(comb, { valor: 200, data: "2026-12-01", precoPorLitro: 5 })).toEqual({
+      confirmada: true, valor: 200, data: "2026-12-01", litros: 40, precoPorLitro: 5,
+    });
+  });
+  it("com litros e preço informados, o valor pago prevalece", () => {
+    const r = montarConfirmacao(comb, { valor: 200, data: "2026-12-01", litros: 40, precoPorLitro: 6 });
+    expect(r.precoPorLitro).toBe(5);
+    expect(r.litros).toBe(40);
+  });
+  it("fora de combustível não grava preço nem litros", () => {
+    expect(montarConfirmacao(tx({}), { valor: 200, data: "2026-12-01", litros: 40, precoPorLitro: 5 })).toEqual({
+      confirmada: true, valor: 200, data: "2026-12-01",
+    });
+  });
+});
+
+describe("montarConfirmacao: fora da reserva", () => {
+  it("grava true só em combustível e quando marcado", () => {
+    const comb = tx({ categoriaId: CATEGORIA_COMBUSTIVEL });
+    expect(montarConfirmacao(comb, { valor: 200, data: "2026-12-01", foraDaReserva: true }).foraDaReserva).toBe(true);
+    expect(montarConfirmacao(comb, { valor: 200, data: "2026-12-01" })).not.toHaveProperty("foraDaReserva");
+    expect(montarConfirmacao(tx({}), { valor: 200, data: "2026-12-01", foraDaReserva: true })).not.toHaveProperty("foraDaReserva");
+  });
+  it("desmarcar apaga a marca de uma transação que já estava marcada", () => {
+    const comb = tx({ categoriaId: CATEGORIA_COMBUSTIVEL, foraDaReserva: true });
+    const r = montarConfirmacao(comb, { valor: 200, data: "2026-12-01", foraDaReserva: false });
+    expect(r.foraDaReserva).toBeUndefined();
+    expect("foraDaReserva" in r).toBe(true);
   });
 });
 

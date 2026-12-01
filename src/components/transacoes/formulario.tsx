@@ -10,6 +10,7 @@ import { BolinhaCategoria } from "@/components/icone-categoria";
 import { Segmento } from "@/components/segmento";
 import { Seletor } from "@/components/seletor";
 import { SeletorData } from "@/components/seletor-data";
+import { deduzirAbastecimento } from "@/lib/abastecimento";
 import { ehDespesaDeCombustivel } from "@/lib/carro";
 import { hojeISO } from "@/lib/datas";
 import type { DadosFormTransacao } from "@/lib/edicao-transacao";
@@ -64,6 +65,8 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
   const [confirmada, setConfirmada] = useState(inicial?.confirmada ?? false);
   const [litros, setLitros] = useState(inicial?.litros ? String(inicial.litros).replace(".", ",") : "");
   const [km, setKm] = useState(inicial?.kmRodados ? String(inicial.kmRodados).replace(".", ",") : "");
+  const [foraDaReserva, setForaDaReserva] = useState(inicial?.foraDaReserva ?? false);
+  const [precoLitro, setPrecoLitro] = useState(inicial?.precoPorLitro ? String(inicial.precoPorLitro).replace(".", ",") : "");
   const [erros, setErros] = useState<ReturnType<typeof validarTransacao>>({});
   const [salvando, setSalvando] = useState(false);
   const [calculadoraAberta, setCalculadoraAberta] = useState(false);
@@ -74,6 +77,20 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
   function categoriasDo(t: TipoTransacao) {
     return categoriasDoTipo(dados!.categorias, t);
   }
+
+  function deduzirDoFormulario() {
+    const numero = (texto: string) => (texto.trim() ? valorDigitado(texto) : undefined);
+    return deduzirAbastecimento({ valor: numero(valor), litros: numero(litros), precoPorLitro: numero(precoLitro) });
+  }
+
+  const deduzido = combustivel ? deduzirDoFormulario() : null;
+  const dicaAbastecimento = !deduzido
+    ? null
+    : !litros.trim()
+      ? `Litros estimados: ${String(deduzido.litros).replace(".", ",")}`
+      : !precoLitro.trim()
+        ? `Preço por litro: R$ ${String(deduzido.precoPorLitro).replace(".", ",")}`
+        : null;
 
   function mudarTipo(novo: TipoTransacao) {
     setTipo(novo);
@@ -95,11 +112,13 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
       intervaloDias: intervaloDias.trim() === "" ? null : Number(intervaloDias),
       litros: combustivel ? litros : undefined,
       km: combustivel ? km : undefined,
+      precoPorLitro: combustivel ? precoLitro : undefined,
     });
     setErros(encontrados);
     if (Object.keys(encontrados).length > 0) return;
 
     const parcelado = tipoRecorrencia === "parcelado";
+    const abastecimento = combustivel ? deduzirDoFormulario() : null;
     setSalvando(true);
     try {
       await onSalvar({
@@ -116,7 +135,9 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         totalParcelas: parcelado ? Number(totalParcelas) : 1,
         intervaloDias: tipoRecorrencia === "recorrente_personalizado" ? Number(intervaloDias) : null,
         confirmada: tipoRecorrencia === "unica" ? confirmada : (inicial?.confirmada ?? false),
-        litros: combustivel && litros.trim() ? valorDigitado(litros) : undefined,
+        litros: abastecimento?.litros,
+        precoPorLitro: abastecimento?.precoPorLitro,
+        foraDaReserva: combustivel && foraDaReserva ? true : undefined,
         kmRodados: combustivel && km.trim() ? valorDigitado(km) : undefined,
       });
     } catch {
@@ -198,12 +219,32 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         {erros.categoriaId ? <Text className="text-xs text-despesa">{erros.categoriaId}</Text> : null}
       </View>
       {combustivel ? (
-        <View className="flex-row gap-3">
-          <View className="flex-1">
-            <Campo rotulo="Litros" valor={litros} onChangeText={setLitros} teclado="decimal-pad" erro={erros.litros} placeholder="Opcional" />
+        <View className="gap-3">
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <Campo rotulo="Litros" valor={litros} onChangeText={setLitros} teclado="decimal-pad" erro={erros.litros} placeholder="Opcional" />
+            </View>
+            <View className="flex-1">
+              <Campo
+                rotulo="Preço por litro"
+                valor={precoLitro}
+                onChangeText={setPrecoLitro}
+                teclado="decimal-pad"
+                erro={erros.precoPorLitro}
+                placeholder="Opcional"
+              />
+            </View>
           </View>
-          <View className="flex-1">
-            <Campo rotulo="Km rodados" valor={km} onChangeText={setKm} teclado="decimal-pad" erro={erros.km} placeholder="Opcional" />
+          {dicaAbastecimento ? <Text className="text-xs text-suave">{dicaAbastecimento}</Text> : null}
+          <Campo rotulo="Km rodados" valor={km} onChangeText={setKm} teclado="decimal-pad" erro={erros.km} placeholder="Opcional" />
+          <View className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3">
+            <Text className="text-base text-texto">Não foi perto da reserva</Text>
+            <Switch
+              value={foraDaReserva}
+              onValueChange={setForaDaReserva}
+              trackColor={{ false: cores.elevada, true: cores.marca }}
+              thumbColor={cores.superficie}
+            />
           </View>
         </View>
       ) : null}

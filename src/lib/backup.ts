@@ -137,18 +137,25 @@ function normalizarTecnicas(bruto: unknown): Tecnica[] {
 }
 
 function normalizarTransacao(t: Objeto): Objeto {
-  const { litros, kmRodados, ...resto } = t;
+  const { litros, kmRodados, precoPorLitro, foraDaReserva, ...resto } = t;
   return {
     ...resto,
+    ...(foraDaReserva === true ? { foraDaReserva } : {}),
     ...(ehNumeroFinito(litros) && litros > 0 ? { litros } : {}),
     ...(ehNumeroFinito(kmRodados) && kmRodados > 0 ? { kmRodados } : {}),
+    ...(ehNumeroFinito(precoPorLitro) && precoPorLitro > 0 ? { precoPorLitro } : {}),
   };
 }
 
+function leituraKmValida(v: unknown): v is { data: string; km: number } {
+  return ehObjeto(v) && typeof v.data === "string" && dataExiste(v.data) && ehNumeroFinito(v.km) && v.km >= 0;
+}
+
 function normalizarConfigCarro(config: Partial<DadosApp["config"]>): Partial<DadosApp["config"]> {
-  const { intervaloCalibragemDias, horaLembrete, lembretesAtivos, ...resto } = config;
+  const { intervaloCalibragemDias, horaLembrete, lembretesAtivos, leituraKm, ...resto } = config;
   return {
     ...resto,
+    ...(leituraKmValida(leituraKm) ? { leituraKm: { data: leituraKm.data, km: leituraKm.km } } : {}),
     ...(Number.isInteger(intervaloCalibragemDias) && (intervaloCalibragemDias as number) > 0 ? { intervaloCalibragemDias } : {}),
     ...(typeof horaLembrete === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(horaLembrete) ? { horaLembrete } : {}),
     ...(typeof lembretesAtivos === "boolean" ? { lembretesAtivos } : {}),

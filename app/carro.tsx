@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { FolhaCalibragem } from "@/components/carro/folha-calibragem";
+import { FolhaKm } from "@/components/carro/folha-km";
+import { TanqueAnimado } from "@/components/carro/tanque-animado";
 import { GraficoConsumo } from "@/components/carro/grafico-consumo";
 import { Cartao } from "@/components/cartao";
 import { confirmar } from "@/components/confirmacao";
@@ -10,8 +12,11 @@ import { formatarData, formatarMoeda } from "@/lib/calculos";
 import {
   autonomiaEstimada,
   CAPACIDADE_TANQUE_LITROS,
+  cicloAtualDoTanque,
+  ciclosDoTanque,
   configCarro,
   formatarConsumo,
+  referenciaDoTanque,
   resumirCarro,
   statusCalibragem,
   type TendenciaConsumo,
@@ -33,11 +38,15 @@ export default function Carro() {
   const dados = useFinanceStore((s) => s.dados);
   const adicionarCalibragem = useFinanceStore((s) => s.adicionarCalibragem);
   const excluirCalibragem = useFinanceStore((s) => s.excluirCalibragem);
+  const atualizarConfig = useFinanceStore((s) => s.atualizarConfig);
   const [registrando, setRegistrando] = useState(false);
+  const [atualizandoKm, setAtualizandoKm] = useState(false);
 
   const resumo = useMemo(() => (dados ? resumirCarro(dados.transacoes) : null), [dados]);
+  const referenciaTanque = useMemo(() => (dados ? referenciaDoTanque(ciclosDoTanque(dados.transacoes)) : null), [dados]);
   if (!dados || !resumo) return null;
 
+  const cicloAtual = cicloAtualDoTanque(resumo.ultimo?.data ?? null, dados.config.leituraKm, hojeISO());
   const { intervaloCalibragemDias } = configCarro(dados.config);
   const status = statusCalibragem(dados.calibragens, intervaloCalibragemDias, hojeISO());
   const tendencia = textoTendencia(resumo.tendencia);
@@ -68,6 +77,11 @@ export default function Carro() {
             <Text className="text-sm font-semibold text-texto">≈ {autonomia} km</Text>
           </View>
         ) : null}
+      </Cartao>
+
+      <Cartao>
+        <Text className="text-sm font-semibold text-suave">Tanque</Text>
+        <TanqueAnimado referencia={referenciaTanque} atual={cicloAtual} onAtualizarKm={() => setAtualizandoKm(true)} />
       </Cartao>
 
       <Cartao>
@@ -132,6 +146,13 @@ export default function Carro() {
         ))}
       </Cartao>
 
+      {atualizandoKm ? (
+        <FolhaKm
+          kmAtual={cicloAtual?.km}
+          onFechar={() => setAtualizandoKm(false)}
+          onSalvar={(km) => atualizarConfig({ leituraKm: { data: hojeISO(), km } })}
+        />
+      ) : null}
       {registrando ? <FolhaCalibragem onFechar={() => setRegistrando(false)} onSalvar={adicionarCalibragem} /> : null}
     </RolagemSegura>
   );

@@ -312,3 +312,10 @@
 - Task 12: o vínculo é só `Transacao.compraMercadoId`. `alinharDatasDasCompras` roda no store em toda edição de transação, então a compra acompanha a data. A exclusão em lote não pergunta; só o Extrato individual pergunta (despesa ligada).
 - Task 13: a interface final é `ciclosDoProduto`, `sugerirQuantidade`, `estoqueEstimado`, `devePedirReposicao` e `dataDoAvisoReposicao`. A sugestão ainda usa "consumido menos o que há em casa" (aguarda a usuária confirmar a fórmula). O lembrete (`repor-AAAA-MM-DD`) ignora aviso que passou há mais de 14 dias.
 - Task 17 deve cobrir também `compraMercadoId`, `sobra` e `departamentoId` no teste de ida e volta.
+
+## Notas de execução da Fase 4
+
+- Task 14: `deduzirAbastecimento` arredonda litros e valor em 2 casas e o preço em 3. `montarConfirmacao` também deduz, então o preço por litro é guardado na confirmação.
+- Task 15: o ciclo é calculado sobre `listarAbastecimentos` (exige Litros e Km); o primeiro abastecimento não gera ciclo. `foraDaReserva` fica no abastecimento que fecha o ciclo curto. O switch aparece no formulário e na folha de confirmar.
+- Task 16: o tanque é desenhado com `Animated.View` (sem SVG); a lógica fica toda em `carro.ts`. O "Atualizar km" grava `config.leituraKm` com a data de hoje.
+- Task 17 deve cobrir também `precoPorLitro`, `foraDaReserva` e `config.leituraKm` no teste de ida e volta.

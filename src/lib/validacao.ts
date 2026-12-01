@@ -19,6 +19,7 @@ export function validarTransacao(f: {
   intervaloDias: number | null;
   litros?: string;
   km?: string;
+  precoPorLitro?: string;
 }): Erros<
   | "descricao"
   | "valor"
@@ -30,10 +31,11 @@ export function validarTransacao(f: {
   | "intervaloDias"
   | "litros"
   | "km"
+  | "precoPorLitro"
 > {
   const erros: ReturnType<typeof validarTransacao> = {};
 
-  for (const campo of ["litros", "km"] as const) {
+  for (const campo of ["litros", "km", "precoPorLitro"] as const) {
     const texto = f[campo];
     if (texto?.trim() && !(valorDigitado(texto) > 0)) erros[campo] = "Informe um valor válido";
   }
