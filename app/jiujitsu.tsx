@@ -7,16 +7,20 @@ import { FolhaTecnica } from "@/components/jiujitsu/folha-tecnica";
 import { Radar } from "@/components/jiujitsu/radar";
 import { RolagemSegura } from "@/components/pagina";
 import {
+  CONTEXTOS_TECNICA,
+  dominioPorTipo,
   eixosDoTipo,
   eixosFinalizacoes,
-  eixosGeral,
   mediaPorTipo,
   PONTAS_FINALIZACOES,
   PONTAS_MAXIMAS,
   PONTAS_MINIMAS,
+  ROTULOS_CONTEXTO,
   ROTULOS_TIPO_TECNICA,
+  serieGeralNoContexto,
   TIPOS_TECNICA,
   tecnicasDoTipo,
+  type ContextoRadar,
 } from "@/lib/jiujitsu";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import { useCores } from "@/tema";
@@ -34,18 +38,21 @@ export default function Jiujitsu() {
   const editarTecnica = useFinanceStore((s) => s.editarTecnica);
   const excluirTecnica = useFinanceStore((s) => s.excluirTecnica);
   const [aba, setAba] = useState<Aba>("geral");
+  const [contexto, setContexto] = useState<ContextoRadar>("base");
   const [folha, setFolha] = useState<{ tecnica?: Tecnica } | null>(null);
 
   const tecnicas = dados?.tecnicas;
-  const geral = useMemo(() => (tecnicas ? eixosGeral(tecnicas) : null), [tecnicas]);
+  const geral = useMemo(() => (tecnicas && tecnicas.length > 0 ? serieGeralNoContexto(tecnicas, contexto) : null), [tecnicas, contexto]);
+  const base = useMemo(() => (tecnicas ? serieGeralNoContexto(tecnicas, "base") : null), [tecnicas]);
+  const dominio = useMemo(() => (tecnicas ? dominioPorTipo(tecnicas) : null), [tecnicas]);
   const medias = useMemo(() => (tecnicas ? mediaPorTipo(tecnicas) : null), [tecnicas]);
   const doTipo = useMemo(
-    () => (tecnicas && aba !== "geral" && aba !== "placar" ? eixosDoTipo(tecnicas, aba) : null),
-    [tecnicas, aba]
+    () => (tecnicas && aba !== "geral" && aba !== "placar" ? eixosDoTipo(tecnicas, aba, contexto) : null),
+    [tecnicas, aba, contexto]
   );
   const placar = useMemo(() => (tecnicas ? eixosFinalizacoes(tecnicas) : null), [tecnicas]);
   const cores = useCores();
-  if (!dados || !tecnicas || !medias) return null;
+  if (!dados || !tecnicas || !medias || !base || !dominio) return null;
 
   const opcoes: { valor: Aba; texto: string }[] = [
     { valor: "geral", texto: "Geral" },
@@ -57,15 +64,43 @@ export default function Jiujitsu() {
   return (
     <RolagemSegura className="flex-1 bg-fundo" contentContainerClassName="gap-3 p-4">
       <Chips<Aba> opcoes={opcoes} valor={aba} onChange={setAba} />
+      {aba !== "placar" ? (
+        <Chips<ContextoRadar>
+          opcoes={[{ valor: "base", texto: ROTULOS_CONTEXTO.base }, ...CONTEXTOS_TECNICA.map((c) => ({ valor: c as ContextoRadar, texto: ROTULOS_CONTEXTO[c] }))]}
+          valor={contexto}
+          onChange={setContexto}
+        />
+      ) : null}
 
       {aba === "geral" ? (
         <>
           <Cartao>
             {geral ? (
-              <Radar eixos={geral} />
+              <Radar
+                eixos={geral.eixos}
+                series={
+                  contexto === "base"
+                    ? [
+                        { valores: base.valores, cor: cores.marca, nome: "Média" },
+                        { valores: TIPOS_TECNICA.map((t) => dominio[t]), cor: cores.receita, nome: "Domínio" },
+                      ]
+                    : [
+                        { valores: base.valores, cor: cores.suave, nome: "Base" },
+                        { valores: geral.valores, cor: cores.marca, nome: ROTULOS_CONTEXTO[contexto] },
+                      ]
+                }
+              />
             ) : (
               <Text className="py-2 text-sm text-suave">Escolha um tipo e toque em Nova técnica para começar.</Text>
             )}
+            {geral && contexto !== "base" ? (
+              <Text className="text-xs text-suave">
+                Avaliadas neste contexto: {geral.avaliadas} de {geral.total}. As sem nota não entram na média.
+              </Text>
+            ) : null}
+            {geral && contexto === "base" ? (
+              <Text className="text-xs text-suave">Domínio: técnicas com nota 6 ou mais contra pesados, de 0 a 10 por tipo.</Text>
+            ) : null}
           </Cartao>
           <Cartao>
             {TIPOS_TECNICA.map((t) => (
@@ -118,9 +153,14 @@ export default function Jiujitsu() {
               <Radar eixos={doTipo.eixos} />
             ) : (
               <Text className="py-2 text-sm text-suave">
-                Cadastre pelo menos {PONTAS_MINIMAS} técnicas deste tipo para ver o radar.
+                Avalie pelo menos {PONTAS_MINIMAS} técnicas deste tipo neste contexto para ver o radar.
               </Text>
             )}
+            {doTipo ? (
+              <Text className="text-xs text-suave">
+                Avaliadas: {doTipo.avaliadas} de {doTipo.total}.
+              </Text>
+            ) : null}
             {doTipo?.truncado ? (
               <Text className="text-xs text-suave">Mostrando as {PONTAS_MAXIMAS} de maior Confiança; veja todas na lista.</Text>
             ) : null}

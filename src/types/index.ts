@@ -50,11 +50,15 @@ export type TipoTecnica =
   | "queda"
   | "finalizacao";
 
+export type ContextoTecnica = "pesado" | "azul" | "roxa" | "marrom" | "preta";
+
 export interface Tecnica {
   id: string;
   nome: string;
   tipo: TipoTecnica;
   confianca: number;
+  /** Notas opcionais em outros contextos; a base vale contra faixa branca e parceiro leve. */
+  contextos?: Partial<Record<ContextoTecnica, number>>;
   /** Contadores só existem em técnica do Tipo Finalização. */
   finalizei?: number;
   finalizaram?: number;

@@ -198,8 +198,16 @@ Classificação fixa de uma **Técnica**: Chamada para guarda, Guarda, Passagem,
 _Avoid_: Categoria, Contenção
 
 **Confiança**:
-Nota inteira de 0 a 10 que o usuário dá à própria segurança para executar uma **Técnica**.
+Nota inteira de 0 a 10 que o usuário dá à própria segurança para executar uma **Técnica**. A nota base vale contra faixa branca e parceiro leve; notas por **Contexto** são opcionais.
 _Avoid_: Nível, nota
+
+**Contexto**:
+Situação em que uma **Confiança** vale: parceiro pesado ou uma faixa (azul, roxa, marrom, preta). Leve e pesado seguem a sensação do usuário em relação a si mesmo.
+_Avoid_: Cenário, Condição
+
+**Dominada**:
+**Técnica** com **Confiança** contra pesados de 6 ou mais, sinal de que o usuário sabe executá-la de verdade, sem depender de peso. Técnica sem nota nesse **Contexto** não é dominada.
+_Avoid_: Aprendida
 
 **Finalização**:
 **Técnica** do **Tipo** Finalização, como o triângulo ou o armlock.

@@ -1,5 +1,5 @@
 import type { DadosApp, Tecnica, TipoTecnica } from "@/types";
-import { confiancaValida, contadorValido, TIPOS_TECNICA } from "@/lib/jiujitsu";
+import { confiancaValida, contadorValido, limparContextos, TIPOS_TECNICA } from "@/lib/jiujitsu";
 import { obterConfigDefault } from "@/data/defaults";
 import { departamentoValido } from "@/lib/departamentos-mercado";
 import { dataExiste } from "@/lib/datas";
@@ -124,6 +124,7 @@ function normalizarTecnicas(bruto: unknown): Tecnica[] {
       nome: (t.nome as string).trim(),
       tipo: t.tipo as TipoTecnica,
       confianca: t.confianca as number,
+      ...(limparContextos(t.contextos as Tecnica["contextos"]) ? { contextos: limparContextos(t.contextos as Tecnica["contextos"]) } : {}),
     };
     if (base.tipo !== "finalizacao") return base;
     const finalizei = (contadorValido(t.finalizei) ? t.finalizei : 0) + (migradoFinalizei.get(base.id) ?? 0);

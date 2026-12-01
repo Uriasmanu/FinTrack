@@ -52,7 +52,7 @@ const completo: DadosApp = {
   calibragens: [{ id: "cal1", data: "2026-11-20", psi: 32 }],
   tecnicas: [
     { id: "a", nome: "Puxada de guarda", tipo: "chamada_guarda", confianca: 4 },
-    { id: "b", nome: "Guarda fechada", tipo: "guarda", confianca: 7 },
+    { id: "b", nome: "Guarda fechada", tipo: "guarda", confianca: 7, contextos: { pesado: 6, azul: 4, preta: 0 } },
     { id: "c", nome: "Costas", tipo: "controle", confianca: 6 },
     { id: "d", nome: "Queda de quadril", tipo: "queda", confianca: 3 },
     { id: "e", nome: "Triângulo", tipo: "finalizacao", confianca: 6, finalizei: 3, finalizaram: 2 },

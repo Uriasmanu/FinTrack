@@ -5,8 +5,15 @@ import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
 import { confirmar } from "@/components/confirmacao";
 import { ModalFormulario } from "@/components/modal-formulario";
-import { CONFIANCA_MAXIMA, ROTULOS_TIPO_TECNICA, TIPOS_TECNICA, trocaApagaContadores } from "@/lib/jiujitsu";
-import type { EntradaTecnica, Tecnica, TipoTecnica } from "@/types";
+import {
+  CONFIANCA_MAXIMA,
+  CONTEXTOS_TECNICA,
+  ROTULOS_CONTEXTO,
+  ROTULOS_TIPO_TECNICA,
+  TIPOS_TECNICA,
+  trocaApagaContadores,
+} from "@/lib/jiujitsu";
+import type { ContextoTecnica, EntradaTecnica, Tecnica, TipoTecnica } from "@/types";
 
 type Props = {
   tecnica?: Tecnica;
@@ -21,6 +28,28 @@ function Passo({ rotulo, onPress }: { rotulo: string; onPress: () => void }) {
     <Pressable onPress={onPress} className="h-9 w-9 items-center justify-center rounded-full bg-elevada active:opacity-70">
       <Text className="text-lg font-semibold text-texto">{rotulo}</Text>
     </Pressable>
+  );
+}
+
+type NotaContextoProps = { rotulo: string; nota: number | undefined; inicial: number; onChange: (nota: number | undefined) => void };
+
+function NotaContexto({ rotulo, nota, inicial, onChange }: NotaContextoProps) {
+  return (
+    <View className="flex-row items-center justify-between">
+      <Text className="flex-1 text-base text-texto">{rotulo}</Text>
+      <View className="flex-row items-center gap-3">
+        <Passo rotulo="−" onPress={() => onChange(Math.max(0, (nota ?? inicial) - (nota === undefined ? 0 : 1)))} />
+        <Text className="w-8 text-center text-xl font-bold text-texto">{nota ?? "—"}</Text>
+        <Passo rotulo="+" onPress={() => onChange(Math.min(CONFIANCA_MAXIMA, (nota ?? inicial) + (nota === undefined ? 0 : 1)))} />
+        <Pressable
+          onPress={() => onChange(undefined)}
+          disabled={nota === undefined}
+          className={`h-9 justify-center rounded-full bg-elevada px-3 active:opacity-70 ${nota === undefined ? "opacity-40" : ""}`}
+        >
+          <Text className="text-sm font-semibold text-texto">Limpar</Text>
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -49,6 +78,7 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
   const [nome, setNome] = useState(tecnica?.nome ?? "");
   const [tipo, setTipo] = useState<TipoTecnica>(tecnica?.tipo ?? tipoInicial);
   const [confianca, setConfianca] = useState(tecnica?.confianca ?? 0);
+  const [contextos, setContextos] = useState<Partial<Record<ContextoTecnica, number>>>(tecnica?.contextos ?? {});
   const [finalizei, setFinalizei] = useState(tecnica?.finalizei ?? 0);
   const [finalizaram, setFinalizaram] = useState(tecnica?.finalizaram ?? 0);
   const [erro, setErro] = useState<string | undefined>();
@@ -67,7 +97,7 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
     }
     setSalvando(true);
     try {
-      const r = await onSalvar({ nome, tipo, confianca, finalizei, finalizaram });
+      const r = await onSalvar({ nome, tipo, confianca, contextos, finalizei, finalizaram });
       if (r === "duplicado") setErro("Já existe uma técnica com esse nome neste tipo.");
       else onFechar();
     } catch {
@@ -98,12 +128,29 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
         onChange={setTipo}
       />
       <View className="gap-2">
-        <Text className="text-sm font-semibold text-suave">Confiança</Text>
+        <Text className="text-sm font-semibold text-suave">Confiança (faixa branca, parceiro leve)</Text>
         <View className="flex-row items-center gap-4">
           <Passo rotulo="−" onPress={() => setConfianca((c) => Math.max(0, c - 1))} />
           <Text className="w-10 text-center text-2xl font-bold text-texto">{confianca}</Text>
           <Passo rotulo="+" onPress={() => setConfianca((c) => Math.min(CONFIANCA_MAXIMA, c + 1))} />
         </View>
+      </View>
+      <View className="gap-3">
+        <Text className="text-sm font-semibold text-suave">Em outros contextos (opcional)</Text>
+        {CONTEXTOS_TECNICA.map((c) => (
+          <NotaContexto
+            key={c}
+            rotulo={ROTULOS_CONTEXTO[c]}
+            nota={contextos[c]}
+            inicial={confianca}
+            onChange={(nota) =>
+              setContextos((atual) => {
+                const { [c]: _removido, ...resto } = atual;
+                return nota === undefined ? resto : { ...resto, [c]: nota };
+              })
+            }
+          />
+        ))}
       </View>
       {ehFinalizacao ? (
         <View className="flex-row gap-3">

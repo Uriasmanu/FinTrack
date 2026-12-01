@@ -1,4 +1,4 @@
-import type { EntradaTecnica, Tecnica, TipoTecnica } from "@/types";
+import type { ContextoTecnica, EntradaTecnica, Tecnica, TipoTecnica } from "@/types";
 import { normalizarTexto } from "@/lib/mercado-produtos";
 
 export const TIPOS_TECNICA: readonly TipoTecnica[] = [
@@ -21,6 +21,19 @@ export const ROTULOS_TIPO_TECNICA: Record<TipoTecnica, string> = {
   finalizacao: "Finalização",
 };
 
+export const CONTEXTOS_TECNICA: readonly ContextoTecnica[] = ["pesado", "azul", "roxa", "marrom", "preta"];
+export type ContextoRadar = "base" | ContextoTecnica;
+
+export const ROTULOS_CONTEXTO: Record<ContextoRadar, string> = {
+  base: "Base",
+  pesado: "Pesado",
+  azul: "Faixa azul",
+  roxa: "Faixa roxa",
+  marrom: "Faixa marrom",
+  preta: "Faixa preta",
+};
+
+export const LIMITE_DOMINADA = 6;
 export const CONFIANCA_MAXIMA = 10;
 export const PONTAS_MAXIMAS = 10;
 export const PONTAS_MINIMAS = 3;
@@ -28,6 +41,25 @@ export const PONTAS_MINIMAS = 3;
 /** Confiança é inteiro de 0 a CONFIANCA_MAXIMA. */
 export function confiancaValida(valor: unknown): valor is number {
   return typeof valor === "number" && Number.isInteger(valor) && valor >= 0 && valor <= CONFIANCA_MAXIMA;
+}
+
+export function limparContextos(contextos: Tecnica["contextos"]): Tecnica["contextos"] {
+  if (!contextos) return undefined;
+  const limpos: NonNullable<Tecnica["contextos"]> = {};
+  for (const c of CONTEXTOS_TECNICA) {
+    const nota = contextos[c];
+    if (confiancaValida(nota)) limpos[c] = nota;
+  }
+  return Object.keys(limpos).length ? limpos : undefined;
+}
+
+export function notaNoContexto(t: Tecnica, contexto: ContextoRadar): number | undefined {
+  return contexto === "base" ? t.confianca : t.contextos?.[contexto];
+}
+
+/** Dominada: funciona contra pesados com nota de LIMITE_DOMINADA ou mais. */
+export function ehDominada(t: Tecnica): boolean {
+  return (t.contextos?.pesado ?? -1) >= LIMITE_DOMINADA;
 }
 
 function chave(t: Tecnica): string {
@@ -62,7 +94,14 @@ export function trocaApagaContadores(tecnica: Tecnica, novoTipo: TipoTecnica): b
 }
 
 function montar(id: string, entrada: EntradaTecnica): Tecnica {
-  const base: Tecnica = { id, nome: entrada.nome.trim(), tipo: entrada.tipo, confianca: entrada.confianca };
+  const contextos = limparContextos(entrada.contextos);
+  const base: Tecnica = {
+    id,
+    nome: entrada.nome.trim(),
+    tipo: entrada.tipo,
+    confianca: entrada.confianca,
+    ...(contextos ? { contextos } : {}),
+  };
   if (entrada.tipo !== "finalizacao") return base;
   return {
     ...base,
@@ -135,13 +174,51 @@ export function eixosFinalizacoes(tecnicas: Tecnica[]): EixosFinalizacoes | null
   };
 }
 
-export function eixosDoTipo(tecnicas: Tecnica[], tipo: TipoTecnica): { eixos: EixoRadar[]; truncado: boolean } | null {
+/** Por Tipo: dominadas sobre o total, em escala de 0 a CONFIANCA_MAXIMA. */
+export function dominioPorTipo(tecnicas: Tecnica[]): Record<TipoTecnica, number> {
+  const r = {} as Record<TipoTecnica, number>;
+  for (const tipo of TIPOS_TECNICA) {
+    const l = tecnicas.filter((t) => t.tipo === tipo);
+    r[tipo] = l.length ? (l.filter(ehDominada).length / l.length) * CONFIANCA_MAXIMA : 0;
+  }
+  return r;
+}
+
+/** Média por Tipo só das técnicas com nota no contexto; Tipo sem nenhuma fica em 0. */
+export function serieGeralNoContexto(
+  tecnicas: Tecnica[],
+  contexto: ContextoRadar
+): { eixos: EixoRadar[]; valores: number[]; avaliadas: number; total: number } {
+  const eixos = TIPOS_TECNICA.map((tipo) => ({ id: tipo, rotulo: ROTULOS_TIPO_TECNICA[tipo], valor: 0 }));
+  let avaliadas = 0;
+  const valores = TIPOS_TECNICA.map((tipo) => {
+    const notas = tecnicas
+      .filter((t) => t.tipo === tipo)
+      .map((t) => notaNoContexto(t, contexto))
+      .filter((n): n is number => n !== undefined);
+    avaliadas += notas.length;
+    return notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : 0;
+  });
+  return { eixos, valores, avaliadas, total: tecnicas.length };
+}
+
+export function eixosDoTipo(
+  tecnicas: Tecnica[],
+  tipo: TipoTecnica,
+  contexto: ContextoRadar = "base"
+): { eixos: EixoRadar[]; truncado: boolean; avaliadas: number; total: number } | null {
   const doTipo = tecnicas.filter((t) => t.tipo === tipo);
-  if (doTipo.length < PONTAS_MINIMAS) return null;
-  const escolhidas = [...doTipo].sort((a, b) => b.confianca - a.confianca || chave(a).localeCompare(chave(b))).slice(0, PONTAS_MAXIMAS);
-  escolhidas.sort((a, b) => chave(a).localeCompare(chave(b)));
+  const avaliadas = doTipo.flatMap((t) => {
+    const nota = notaNoContexto(t, contexto);
+    return nota === undefined ? [] : [{ t, nota }];
+  });
+  if (avaliadas.length < PONTAS_MINIMAS) return null;
+  const escolhidas = [...avaliadas].sort((a, b) => b.nota - a.nota || chave(a.t).localeCompare(chave(b.t))).slice(0, PONTAS_MAXIMAS);
+  escolhidas.sort((a, b) => chave(a.t).localeCompare(chave(b.t)));
   return {
-    eixos: escolhidas.map((t) => ({ id: t.id, rotulo: t.nome, valor: t.confianca })),
-    truncado: doTipo.length > PONTAS_MAXIMAS,
+    eixos: escolhidas.map(({ t, nota }) => ({ id: t.id, rotulo: t.nome, valor: nota })),
+    truncado: avaliadas.length > PONTAS_MAXIMAS,
+    avaliadas: avaliadas.length,
+    total: doTipo.length,
   };
 }
