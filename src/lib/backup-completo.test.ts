@@ -1,0 +1,83 @@
+import { describe, it, expect } from "vitest";
+import { obterConfigDefault } from "@/data/defaults";
+import { parseBackup } from "@/lib/backup";
+import type { DadosApp } from "@/types";
+
+/** Tipado como DadosApp: coleção nova em DadosApp quebra a compilação até entrar aqui. */
+const completo: DadosApp = {
+  transacoes: [
+    {
+      id: "t1", tipo: "despesa", tipoRecorrencia: "unica", descricao: "Gasolina", valor: 200, data: "2026-11-27",
+      categoriaId: "combustivel", subtipoId: null, contaId: "c1", cartaoId: "k1", parcelaAtual: 1, totalParcelas: 1,
+      grupoParcelaId: null, intervaloDias: null, criadoEm: "2026-11-27T10:00:00Z", confirmada: true,
+      litros: 40, kmRodados: 480, precoPorLitro: 5, foraDaReserva: true,
+    },
+    {
+      id: "t2", tipo: "despesa", tipoRecorrencia: "unica", descricao: "Compra de mercado (iFood)", valor: 30, data: "2026-12-01",
+      categoriaId: "alimentacao", subtipoId: null, contaId: "c1", cartaoId: null, parcelaAtual: 1, totalParcelas: 1,
+      grupoParcelaId: null, intervaloDias: null, criadoEm: "2026-12-01T10:00:00Z", confirmada: false,
+      compraMercadoId: "compra1",
+    },
+  ],
+  categorias: [{ id: "alimentacao", nome: "Alimentação", cor: "#111111", icone: "restaurant", tipo: "despesa" }],
+  contas: [{ id: "c1", banco: "Banco", saldoInicial: 1000, tipo: "corrente" }],
+  cartoes: [{ id: "k1", nome: "Cartão", bandeira: "visa", limite: 3000, diaFechamento: 5, diaVencimento: 12 }],
+  metas: [
+    {
+      id: "m1", nome: "Reserva", tipo: "personalizado", ativo: true, valorAlvo: 10000, valorAtual: 500, meses: 12,
+      parcelaMensal: 800, dataInicio: "2026-01-01", dataFim: "2026-12-31", status: "em_andamento", receitasBase: ["salario"],
+    },
+  ],
+  ativosFii: [
+    {
+      id: "f1", ticker: "XPTO11", nome: "Fundo", dataCompra: "2026-01-10", precoCota: 100, quantidadeCotas: 10,
+      diaDividendo: 15, valorDividendoMensal: 1, historicoDividendos: [{ competencia: "2026-10", valorPorCota: 1 }],
+      ativo: true, criadoEm: "2026-01-10T00:00:00Z",
+    },
+  ],
+  produtosMercado: [
+    { id: "p1", nome: "Tapioca", marca: "Dona Maria", departamentoId: "graos-cereais" },
+    { id: "p2", nome: "Sabão", departamentoId: "limpeza" },
+  ],
+  comprasMercado: [
+    {
+      id: "compra1", data: "2026-12-01", origem: "ifood", taxas: [{ descricao: "Entrega", valor: 5 }],
+      descontos: [{ descricao: "Cupom", valor: 2 }], observacoes: "Pedido grande", criadoEm: "2026-12-01T10:00:00Z",
+      itens: [
+        { id: "i1", produtoId: "p1", embalagem: { valor: 500, unidade: "g" }, quantidade: 7, precoPorEmbalagem: 4, sobra: 2 },
+        { id: "i2", produtoId: "p2", embalagem: { valor: 1, unidade: "L" }, quantidade: 1, precoPorEmbalagem: 5 },
+      ],
+    },
+  ],
+  calibragens: [{ id: "cal1", data: "2026-11-20", psi: 32 }],
+  tecnicas: [
+    { id: "a", nome: "Puxada de guarda", tipo: "chamada_guarda", confianca: 4 },
+    { id: "b", nome: "Guarda fechada", tipo: "guarda", confianca: 7 },
+    { id: "c", nome: "Costas", tipo: "controle", confianca: 6 },
+    { id: "d", nome: "Queda de quadril", tipo: "queda", confianca: 3 },
+    { id: "e", nome: "Triângulo", tipo: "finalizacao", confianca: 6, finalizei: 3, finalizaram: 2 },
+  ],
+  config: {
+    ...obterConfigDefault(),
+    intervaloCalibragemDias: 20,
+    horaLembrete: "08:30",
+    lembretesAtivos: false,
+    leituraKm: { data: "2026-12-01", km: 70 },
+  },
+};
+
+describe("exportar e importar sem perda", () => {
+  it("devolve o mesmo estado, com todos os campos novos", () => {
+    expect(parseBackup(JSON.stringify(completo))).toEqual(completo);
+  });
+  it("importar de novo o que foi importado não muda nada", () => {
+    const primeiro = parseBackup(JSON.stringify(completo))!;
+    expect(parseBackup(JSON.stringify(primeiro))).toEqual(primeiro);
+  });
+  it("cada coleção de DadosApp chega ao resultado", () => {
+    const r = parseBackup(JSON.stringify(completo))!;
+    for (const chave of Object.keys(completo) as (keyof DadosApp)[]) {
+      expect(r[chave], chave).toBeDefined();
+    }
+  });
+});

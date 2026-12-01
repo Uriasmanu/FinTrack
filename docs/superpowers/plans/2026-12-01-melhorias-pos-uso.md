@@ -319,3 +319,7 @@
 - Task 15: o ciclo é calculado sobre `listarAbastecimentos` (exige Litros e Km); o primeiro abastecimento não gera ciclo. `foraDaReserva` fica no abastecimento que fecha o ciclo curto. O switch aparece no formulário e na folha de confirmar.
 - Task 16: o tanque é desenhado com `Animated.View` (sem SVG); a lógica fica toda em `carro.ts`. O "Atualizar km" grava `config.leituraKm` com a data de hoje.
 - Task 17 deve cobrir também `precoPorLitro`, `foraDaReserva` e `config.leituraKm` no teste de ida e volta.
+
+## Notas de execução da Fase 5
+
+- Task 17: `src/lib/backup-completo.test.ts` exporta e reimporta um `DadosApp` completo tipado, então coleção nova em `DadosApp` quebra a compilação até entrar na fixture. Campos opcionais aninhados novos precisam ser acrescentados à fixture à mão.
