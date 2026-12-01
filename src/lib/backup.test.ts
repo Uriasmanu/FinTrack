@@ -22,12 +22,31 @@ describe("parseBackup — técnicas", () => {
     );
     expect(d!.tecnicas).toEqual([{ id: "g1", nome: "Guarda fechada", tipo: "guarda", confianca: 7 }]);
   });
-  it("linhas de finalização inválidas são descartadas e repetidas são somadas", () => {
+  it("tipo contencao vira controle", () => {
+    const d = parseBackup(
+      JSON.stringify({ transacoes: [], tecnicas: [{ id: "c1", nome: "Costas", tipo: "contencao", confianca: 6 }] })
+    )!;
+    expect(d.tecnicas).toEqual([{ id: "c1", nome: "Costas", tipo: "controle", confianca: 6 }]);
+  });
+  it("aceita os tipos novos", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        tecnicas: [
+          { id: "a", nome: "A", tipo: "chamada_guarda", confianca: 1 },
+          { id: "b", nome: "B", tipo: "queda", confianca: 1 },
+        ],
+      })
+    )!;
+    expect(d.tecnicas.map((t) => t.tipo)).toEqual(["chamada_guarda", "queda"]);
+  });
+  it("migra as listas por posição para os contadores da Finalização", () => {
     const d = parseBackup(
       JSON.stringify({
         transacoes: [],
         tecnicas: [
           { id: "tri", nome: "Triângulo", tipo: "finalizacao", confianca: 6, finalizacoesSofridas: [{ finalizacaoId: "tri", vezes: 1 }] },
+          { id: "kim", nome: "Kimura", tipo: "finalizacao", confianca: 4 },
           {
             id: "gf",
             nome: "Guarda fechada",
@@ -40,16 +59,41 @@ describe("parseBackup — técnicas", () => {
               { finalizacaoId: "gf", vezes: 1 },
               { finalizacaoId: "tri", vezes: 0 },
             ],
-            finalizacoesAplicadas: [{ finalizacaoId: "tri", vezes: 2.5 }],
+            finalizacoesAplicadas: [
+              { finalizacaoId: "tri", vezes: 2.5 },
+              { finalizacaoId: "kim", vezes: 4 },
+            ],
+          },
+          {
+            id: "pa",
+            nome: "Passagem",
+            tipo: "passagem",
+            confianca: 5,
+            finalizacoesSofridas: [{ finalizacaoId: "tri", vezes: 2 }],
+            finalizacoesAplicadas: [{ finalizacaoId: "kim", vezes: 1 }],
           },
         ],
       })
     )!;
-    const [tri, gf] = d.tecnicas;
-    expect(tri).toEqual({ id: "tri", nome: "Triângulo", tipo: "finalizacao", confianca: 6 });
-    expect("finalizacoesSofridas" in tri).toBe(false);
-    expect(gf.finalizacoesSofridas).toEqual([{ finalizacaoId: "tri", vezes: 3 }]);
-    expect("finalizacoesAplicadas" in gf).toBe(false);
+    const [tri, kim, gf, pa] = d.tecnicas;
+    expect(tri).toEqual({ id: "tri", nome: "Triângulo", tipo: "finalizacao", confianca: 6, finalizaram: 5 });
+    expect(kim).toEqual({ id: "kim", nome: "Kimura", tipo: "finalizacao", confianca: 4, finalizei: 5 });
+    expect(gf).toEqual({ id: "gf", nome: "Guarda fechada", tipo: "guarda", confianca: 7 });
+    expect(pa).toEqual({ id: "pa", nome: "Passagem", tipo: "passagem", confianca: 5 });
+  });
+  it("preserva contadores já existentes e a migração não se repete", () => {
+    const primeiro = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        tecnicas: [
+          { id: "tri", nome: "Triângulo", tipo: "finalizacao", confianca: 6, finalizei: 2, finalizaram: 1.5 },
+          { id: "gf", nome: "GF", tipo: "guarda", confianca: 7, finalizacoesAplicadas: [{ finalizacaoId: "tri", vezes: 3 }] },
+        ],
+      })
+    )!;
+    expect(primeiro.tecnicas[0]).toEqual({ id: "tri", nome: "Triângulo", tipo: "finalizacao", confianca: 6, finalizei: 5 });
+    const segundo = parseBackup(JSON.stringify(primeiro))!;
+    expect(segundo.tecnicas).toEqual(primeiro.tecnicas);
   });
 });
 

@@ -1,13 +1,23 @@
-import type { EntradaTecnica, LinhaFinalizacao, Tecnica, TipoTecnica } from "@/types";
+import type { EntradaTecnica, Tecnica, TipoTecnica } from "@/types";
 import { normalizarTexto } from "@/lib/mercado-produtos";
 
-export const TIPOS_TECNICA: readonly TipoTecnica[] = ["guarda", "passagem", "contencao", "raspagem", "finalizacao"];
+export const TIPOS_TECNICA: readonly TipoTecnica[] = [
+  "chamada_guarda",
+  "guarda",
+  "passagem",
+  "controle",
+  "raspagem",
+  "queda",
+  "finalizacao",
+];
 
 export const ROTULOS_TIPO_TECNICA: Record<TipoTecnica, string> = {
+  chamada_guarda: "Chamada para guarda",
   guarda: "Guarda",
   passagem: "Passagem",
-  contencao: "Contenção",
+  controle: "Controle",
   raspagem: "Raspagem",
+  queda: "Queda",
   finalizacao: "Finalização",
 };
 
@@ -33,45 +43,31 @@ export function tecnicasDoTipo(tecnicas: Tecnica[], tipo: TipoTecnica): Tecnica[
   return tecnicas.filter((t) => t.tipo === tipo).sort((a, b) => chave(a).localeCompare(chave(b)));
 }
 
-/** Soma `delta` na linha da Finalização; some quando o total chega a 0. */
-export function somarLinha(lista: LinhaFinalizacao[] | undefined, finalizacaoId: string, delta: number): LinhaFinalizacao[] {
-  const atual = lista ?? [];
-  const total = (atual.find((l) => l.finalizacaoId === finalizacaoId)?.vezes ?? 0) + delta;
-  const resto = atual.filter((l) => l.finalizacaoId !== finalizacaoId);
-  if (total <= 0) return resto;
-  const nova = { finalizacaoId, vezes: total };
-  const existe = atual.some((l) => l.finalizacaoId === finalizacaoId);
-  return existe ? atual.map((l) => (l.finalizacaoId === finalizacaoId ? nova : l)) : [...resto, nova];
+export type CampoContador = "finalizei" | "finalizaram";
+
+export function contadorValido(valor: unknown): valor is number {
+  return typeof valor === "number" && Number.isInteger(valor) && valor >= 1;
 }
 
-export function usosDaFinalizacao(tecnicas: Tecnica[], finalizacaoId: string): number {
-  return tecnicas.reduce(
-    (n, t) =>
-      n +
-      [...(t.finalizacoesSofridas ?? []), ...(t.finalizacoesAplicadas ?? [])].filter((l) => l.finalizacaoId === finalizacaoId).length,
-    0
-  );
+/** Soma `delta` no contador da Finalização; o campo some em 0 e nunca fica negativo. */
+export function somarContador(tecnica: Tecnica, campo: CampoContador, delta: number): Tecnica {
+  if (tecnica.tipo !== "finalizacao") return tecnica;
+  const { [campo]: atual, ...resto } = tecnica;
+  const total = Math.max(0, (atual ?? 0) + delta);
+  return total > 0 ? { ...resto, [campo]: total } : resto;
 }
 
-export function totaisDaFinalizacao(tecnicas: Tecnica[], finalizacaoId: string): { aplicada: number; sofrida: number } {
-  const soma = (l?: LinhaFinalizacao[]) => (l ?? []).filter((x) => x.finalizacaoId === finalizacaoId).reduce((n, x) => n + x.vezes, 0);
-  return {
-    aplicada: tecnicas.reduce((n, t) => n + soma(t.finalizacoesAplicadas), 0),
-    sofrida: tecnicas.reduce((n, t) => n + soma(t.finalizacoesSofridas), 0),
-  };
-}
-
-export function trocaApagaListas(tecnica: Tecnica, novoTipo: TipoTecnica): boolean {
-  return novoTipo === "finalizacao" && !!(tecnica.finalizacoesSofridas?.length || tecnica.finalizacoesAplicadas?.length);
+export function trocaApagaContadores(tecnica: Tecnica, novoTipo: TipoTecnica): boolean {
+  return tecnica.tipo === "finalizacao" && novoTipo !== "finalizacao" && !!(tecnica.finalizei || tecnica.finalizaram);
 }
 
 function montar(id: string, entrada: EntradaTecnica): Tecnica {
   const base: Tecnica = { id, nome: entrada.nome.trim(), tipo: entrada.tipo, confianca: entrada.confianca };
-  if (entrada.tipo === "finalizacao") return base;
+  if (entrada.tipo !== "finalizacao") return base;
   return {
     ...base,
-    ...(entrada.finalizacoesSofridas?.length ? { finalizacoesSofridas: entrada.finalizacoesSofridas } : {}),
-    ...(entrada.finalizacoesAplicadas?.length ? { finalizacoesAplicadas: entrada.finalizacoesAplicadas } : {}),
+    ...(contadorValido(entrada.finalizei) ? { finalizei: entrada.finalizei } : {}),
+    ...(contadorValido(entrada.finalizaram) ? { finalizaram: entrada.finalizaram } : {}),
   };
 }
 
@@ -80,17 +76,13 @@ export function incluirTecnica(tecnicas: Tecnica[], entrada: EntradaTecnica, id:
   return [...tecnicas, montar(id, entrada)];
 }
 
-export function substituirTecnica(tecnicas: Tecnica[], id: string, entrada: EntradaTecnica): Tecnica[] | "duplicado" | "em-uso" {
-  const atual = tecnicas.find((t) => t.id === id);
-  if (!atual) return tecnicas;
-  if (atual.tipo === "finalizacao" && entrada.tipo !== "finalizacao" && usosDaFinalizacao(tecnicas, id) > 0) return "em-uso";
+export function substituirTecnica(tecnicas: Tecnica[], id: string, entrada: EntradaTecnica): Tecnica[] | "duplicado" {
+  if (!tecnicas.some((t) => t.id === id)) return tecnicas;
   if (nomeDuplicado(tecnicas, entrada.tipo, entrada.nome, id)) return "duplicado";
   return tecnicas.map((t) => (t.id === id ? montar(id, entrada) : t));
 }
 
-export function removerTecnica(tecnicas: Tecnica[], id: string): Tecnica[] | "em-uso" {
-  const alvo = tecnicas.find((t) => t.id === id);
-  if (alvo?.tipo === "finalizacao" && usosDaFinalizacao(tecnicas, id) > 0) return "em-uso";
+export function removerTecnica(tecnicas: Tecnica[], id: string): Tecnica[] {
   return tecnicas.filter((t) => t.id !== id);
 }
 
@@ -113,6 +105,34 @@ export function eixosGeral(tecnicas: Tecnica[]): EixoRadar[] | null {
   if (tecnicas.length === 0) return null;
   const medias = mediaPorTipo(tecnicas);
   return TIPOS_TECNICA.map((tipo) => ({ id: tipo, rotulo: ROTULOS_TIPO_TECNICA[tipo], valor: medias[tipo].media }));
+}
+
+export const PONTAS_FINALIZACOES = 8;
+
+export interface EixosFinalizacoes {
+  eixos: { id: string; rotulo: string }[];
+  finalizei: number[];
+  finalizaram: number[];
+  maximo: number;
+}
+
+/** Até 8 Finalizações de maior contagem somada; null com menos de 3 que tenham contagem. */
+export function eixosFinalizacoes(tecnicas: Tecnica[]): EixosFinalizacoes | null {
+  const total = (t: Tecnica) => (t.finalizei ?? 0) + (t.finalizaram ?? 0);
+  const comContagem = tecnicas.filter((t) => t.tipo === "finalizacao" && total(t) > 0);
+  if (comContagem.length < PONTAS_MINIMAS) return null;
+  const escolhidas = [...comContagem]
+    .sort((a, b) => total(b) - total(a) || chave(a).localeCompare(chave(b)))
+    .slice(0, PONTAS_FINALIZACOES)
+    .sort((a, b) => chave(a).localeCompare(chave(b)));
+  const finalizei = escolhidas.map((t) => t.finalizei ?? 0);
+  const finalizaram = escolhidas.map((t) => t.finalizaram ?? 0);
+  return {
+    eixos: escolhidas.map((t) => ({ id: t.id, rotulo: t.nome })),
+    finalizei,
+    finalizaram,
+    maximo: Math.max(...finalizei, ...finalizaram),
+  };
 }
 
 export function eixosDoTipo(tecnicas: Tecnica[], tipo: TipoTecnica): { eixos: EixoRadar[]; truncado: boolean } | null {

@@ -2,19 +2,18 @@ import { describe, it, expect } from "vitest";
 import {
   confiancaValida,
   eixosDoTipo,
+  eixosFinalizacoes,
   eixosGeral,
   incluirTecnica,
   mediaPorTipo,
   nomeDuplicado,
   removerTecnica,
   ROTULOS_TIPO_TECNICA,
-  somarLinha,
+  somarContador,
   substituirTecnica,
   TIPOS_TECNICA,
   tecnicasDoTipo,
-  totaisDaFinalizacao,
-  trocaApagaListas,
-  usosDaFinalizacao,
+  trocaApagaContadores,
 } from "@/lib/jiujitsu";
 import type { Tecnica, TipoTecnica } from "@/types";
 
@@ -22,24 +21,20 @@ function tec(id: string, nome: string, tipo: TipoTecnica, confianca = 5, extras:
   return { id, nome, tipo, confianca, ...extras };
 }
 
-const tri = tec("tri", "Triângulo", "finalizacao");
-const kim = tec("kim", "Kimura", "finalizacao");
-const gf = tec("gf", "Guarda fechada", "guarda", 7, {
-  finalizacoesSofridas: [{ finalizacaoId: "tri", vezes: 2 }],
-  finalizacoesAplicadas: [
-    { finalizacaoId: "tri", vezes: 1 },
-    { finalizacaoId: "kim", vezes: 4 },
-  ],
-});
-const pa = tec("pa", "Passagem de joelho", "passagem", 5, { finalizacoesAplicadas: [{ finalizacaoId: "tri", vezes: 1 }] });
+const tri = tec("tri", "Triângulo", "finalizacao", 5, { finalizei: 2, finalizaram: 1 });
+const kim = tec("kim", "Kimura", "finalizacao", 5, { finalizei: 4 });
+const gf = tec("gf", "Guarda fechada", "guarda", 7);
+const pa = tec("pa", "Passagem de joelho", "passagem", 5);
 const a1 = tec("a1", "Armlock", "guarda");
 const a2 = tec("a2", "Armlock", "finalizacao");
 const T = [tri, kim, gf, pa, a1, a2];
 
 describe("constantes", () => {
   it("tipos na ordem dos chips e rótulos com acento", () => {
-    expect(TIPOS_TECNICA).toEqual(["guarda", "passagem", "contencao", "raspagem", "finalizacao"]);
-    expect(ROTULOS_TIPO_TECNICA.contencao).toBe("Contenção");
+    expect(TIPOS_TECNICA).toEqual(["chamada_guarda", "guarda", "passagem", "controle", "raspagem", "queda", "finalizacao"]);
+    expect(ROTULOS_TIPO_TECNICA.chamada_guarda).toBe("Chamada para guarda");
+    expect(ROTULOS_TIPO_TECNICA.controle).toBe("Controle");
+    expect(ROTULOS_TIPO_TECNICA.queda).toBe("Queda");
   });
 });
 
@@ -68,72 +63,65 @@ describe("tecnicasDoTipo", () => {
   });
 });
 
-describe("somarLinha", () => {
-  it("cria, soma e remove ao chegar a zero", () => {
-    expect(somarLinha(undefined, "tri", 1)).toEqual([{ finalizacaoId: "tri", vezes: 1 }]);
-    expect(somarLinha([{ finalizacaoId: "tri", vezes: 2 }], "tri", 1)).toEqual([{ finalizacaoId: "tri", vezes: 3 }]);
-    expect(somarLinha([{ finalizacaoId: "tri", vezes: 1 }], "tri", -1)).toEqual([]);
-    expect(
-      somarLinha(
-        [
-          { finalizacaoId: "tri", vezes: 1 },
-          { finalizacaoId: "kim", vezes: 2 },
-        ],
-        "tri",
-        -1
-      )
-    ).toEqual([{ finalizacaoId: "kim", vezes: 2 }]);
-    expect(somarLinha([], "tri", -1)).toEqual([]);
+describe("somarContador", () => {
+  it("cria o contador, soma e remove o campo ao chegar a zero", () => {
+    expect(somarContador(a2, "finalizei", 1)).toEqual({ ...a2, finalizei: 1 });
+    expect(somarContador(tri, "finalizei", 1).finalizei).toBe(3);
+    const zerado = somarContador(kim, "finalizaram", -1);
+    expect("finalizaram" in zerado).toBe(false);
+    expect(somarContador({ ...a2, finalizei: 1 }, "finalizei", -1)).toEqual(a2);
+  });
+  it("os dois contadores são independentes", () => {
+    const r = somarContador(tri, "finalizaram", 1);
+    expect(r.finalizaram).toBe(2);
+    expect(r.finalizei).toBe(2);
+  });
+  it("nunca fica abaixo de zero e ignora técnica que não é Finalização", () => {
+    expect(somarContador(a2, "finalizei", -1)).toEqual(a2);
+    expect(somarContador(gf, "finalizei", 1)).toEqual(gf);
   });
 });
 
-describe("usos e totais", () => {
-  it("conta linhas e soma vezes", () => {
-    expect(usosDaFinalizacao(T, "tri")).toBe(3);
-    expect(usosDaFinalizacao(T, "kim")).toBe(1);
-    expect(usosDaFinalizacao(T, "nao")).toBe(0);
-    expect(totaisDaFinalizacao(T, "tri")).toEqual({ aplicada: 2, sofrida: 2 });
-    expect(totaisDaFinalizacao(T, "kim")).toEqual({ aplicada: 4, sofrida: 0 });
-  });
-});
-
-describe("trocaApagaListas", () => {
-  it("só quando vira Finalização e havia linhas", () => {
-    expect(trocaApagaListas(gf, "finalizacao")).toBe(true);
-    expect(trocaApagaListas(gf, "passagem")).toBe(false);
-    expect(trocaApagaListas(a1, "finalizacao")).toBe(false);
+describe("trocaApagaContadores", () => {
+  it("só quando uma Finalização com contagem muda de Tipo", () => {
+    expect(trocaApagaContadores(tri, "guarda")).toBe(true);
+    expect(trocaApagaContadores(tri, "finalizacao")).toBe(false);
+    expect(trocaApagaContadores(a2, "guarda")).toBe(false);
+    expect(trocaApagaContadores(gf, "finalizacao")).toBe(false);
   });
 });
 
 describe("incluirTecnica", () => {
-  it("apara o nome, recusa duplicado e omite listas", () => {
+  it("apara o nome e recusa duplicado", () => {
     expect(incluirTecnica([], { nome: "  Triângulo ", tipo: "finalizacao", confianca: 6 }, "id1")).toEqual([
       { id: "id1", nome: "Triângulo", tipo: "finalizacao", confianca: 6 },
     ]);
     expect(incluirTecnica([tri], { nome: "triangulo", tipo: "finalizacao", confianca: 1 }, "x")).toBe("duplicado");
-    const f = incluirTecnica([], { nome: "F", tipo: "finalizacao", confianca: 1, finalizacoesSofridas: [{ finalizacaoId: "x", vezes: 1 }] }, "i");
-    expect("finalizacoesSofridas" in (f as Tecnica[])[0]).toBe(false);
-    const g = incluirTecnica([], { nome: "G", tipo: "guarda", confianca: 1, finalizacoesSofridas: [] }, "i");
-    expect("finalizacoesSofridas" in (g as Tecnica[])[0]).toBe(false);
+  });
+  it("mantém contadores válidos só em Finalização", () => {
+    const f = incluirTecnica([], { nome: "F", tipo: "finalizacao", confianca: 1, finalizei: 3, finalizaram: 0 }, "i") as Tecnica[];
+    expect(f[0].finalizei).toBe(3);
+    expect("finalizaram" in f[0]).toBe(false);
+    const g = incluirTecnica([], { nome: "G", tipo: "guarda", confianca: 1, finalizei: 3 }, "i") as Tecnica[];
+    expect("finalizei" in g[0]).toBe(false);
   });
 });
 
 describe("substituirTecnica", () => {
-  it("edita só a Técnica alvo, mantendo posição e listas", () => {
-    const r = substituirTecnica(T, "gf", { nome: "Guarda fechada 2", tipo: "guarda", confianca: 9, finalizacoesSofridas: gf.finalizacoesSofridas, finalizacoesAplicadas: gf.finalizacoesAplicadas }) as Tecnica[];
+  it("edita só a Técnica alvo, mantendo a posição", () => {
+    const r = substituirTecnica(T, "gf", { nome: "Guarda fechada 2", tipo: "guarda", confianca: 9 }) as Tecnica[];
     expect(r[2]).toEqual({ ...gf, nome: "Guarda fechada 2", confianca: 9 });
     expect(r.filter((_, i) => i !== 2)).toEqual(T.filter((_, i) => i !== 2));
   });
-  it("virar Finalização apaga listas; trocar entre outros mantém", () => {
-    const f = substituirTecnica(T, "gf", { ...gf, nome: "GF", tipo: "finalizacao" }) as Tecnica[];
-    expect("finalizacoesSofridas" in f[2]).toBe(false);
-    const p = substituirTecnica(T, "gf", { ...gf, tipo: "passagem" }) as Tecnica[];
-    expect(p[2].finalizacoesSofridas).toEqual(gf.finalizacoesSofridas);
+  it("trocar Finalização com contagem para outro Tipo apaga os contadores", () => {
+    const r = substituirTecnica(T, "tri", { ...tri, tipo: "guarda" }) as Tecnica[];
+    expect(r[0].tipo).toBe("guarda");
+    expect("finalizei" in r[0]).toBe(false);
+    expect("finalizaram" in r[0]).toBe(false);
   });
-  it("Finalização em uso não troca de Tipo mas pode ser renomeada", () => {
-    expect(substituirTecnica(T, "tri", { nome: "Triângulo", tipo: "guarda", confianca: 5 })).toBe("em-uso");
-    const r = substituirTecnica(T, "tri", { nome: "Triângulo fechado", tipo: "finalizacao", confianca: 5 }) as Tecnica[];
-    expect(r[0].nome).toBe("Triângulo fechado");
+  it("renomear Finalização mantém os contadores", () => {
+    const r = substituirTecnica(T, "tri", { ...tri, nome: "Triângulo fechado" }) as Tecnica[];
+    expect(r[0]).toEqual({ ...tri, nome: "Triângulo fechado" });
   });
   it("duplicado no Tipo de destino, próprio nome e id desconhecido", () => {
     expect(substituirTecnica(T, "gf", { nome: "triangulo", tipo: "finalizacao", confianca: 5 })).toBe("duplicado");
@@ -143,11 +131,38 @@ describe("substituirTecnica", () => {
 });
 
 describe("removerTecnica", () => {
-  it("bloqueia Finalização em uso", () => {
-    expect(removerTecnica(T, "tri")).toBe("em-uso");
-    expect(removerTecnica(T, "kim")).toBe("em-uso");
+  it("remove qualquer técnica, inclusive Finalização com contagem", () => {
+    expect(removerTecnica(T, "tri")).toEqual(T.filter((t) => t.id !== "tri"));
     expect(removerTecnica(T, "gf")).toEqual(T.filter((t) => t.id !== "gf"));
-    expect(removerTecnica(T, "a2")).toEqual(T.filter((t) => t.id !== "a2"));
+  });
+});
+
+describe("eixosFinalizacoes", () => {
+  const fin = (n: string, finalizei = 0, finalizaram = 0) =>
+    tec(`f-${n}`, n, "finalizacao", 5, { ...(finalizei ? { finalizei } : {}), ...(finalizaram ? { finalizaram } : {}) });
+
+  it("devolve null com menos de 3 Finalizações com contagem", () => {
+    expect(eixosFinalizacoes([])).toBeNull();
+    expect(eixosFinalizacoes([fin("A", 1), fin("B", 0, 2), fin("C")])).toBeNull();
+  });
+  it("usa as 8 de maior soma, em ordem alfabética, com as duas séries", () => {
+    const lista = ["A", "B", "C", "D", "E", "F", "G", "H", "I"].map((n, i) => fin(n, i + 1, 9 - i));
+    const r = eixosFinalizacoes([...lista, gf])!;
+    expect(r.eixos.map((e) => e.rotulo)).toEqual(["A", "B", "C", "D", "E", "F", "G", "H"]);
+    expect(r.finalizei).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(r.finalizaram).toEqual([9, 8, 7, 6, 5, 4, 3, 2]);
+  });
+  it("desempata por nome e fica com a de maior soma quando passa de 8", () => {
+    const lista = ["A", "B", "C", "D", "E", "F", "G", "H"].map((n) => fin(n, 5));
+    const r = eixosFinalizacoes([...lista, fin("Z", 6)])!;
+    expect(r.eixos.map((e) => e.rotulo)).toEqual(["A", "B", "C", "D", "E", "F", "G", "Z"]);
+  });
+  it("calcula o máximo entre as duas séries e ignora Finalização sem contagem", () => {
+    const r = eixosFinalizacoes([fin("A", 3, 1), fin("B", 0, 7), fin("C", 2), fin("D")])!;
+    expect(r.eixos.map((e) => e.rotulo)).toEqual(["A", "B", "C"]);
+    expect(r.finalizei).toEqual([3, 0, 2]);
+    expect(r.finalizaram).toEqual([1, 7, 0]);
+    expect(r.maximo).toBe(7);
   });
 });
 
@@ -156,13 +171,15 @@ describe("eixos do radar", () => {
     const m = mediaPorTipo([tec("1", "A", "guarda", 7), tec("2", "B", "guarda", 8)]);
     expect(m.guarda).toEqual({ media: 7.5, quantidade: 2 });
     expect(m.passagem).toEqual({ media: 0, quantidade: 0 });
-    expect(Object.keys(m)).toHaveLength(5);
+    expect(Object.keys(m)).toHaveLength(7);
   });
   it("eixosGeral", () => {
     expect(eixosGeral([])).toBeNull();
     const e = eixosGeral([tec("1", "A", "guarda", 7), tec("2", "B", "guarda", 8), tec("3", "C", "finalizacao", 6)])!;
-    expect(e.map((x) => x.rotulo)).toEqual(["Guarda", "Passagem", "Contenção", "Raspagem", "Finalização"]);
-    expect(e.map((x) => x.valor)).toEqual([7.5, 0, 0, 0, 6]);
+    expect(e.map((x) => x.rotulo)).toEqual([
+      "Chamada para guarda", "Guarda", "Passagem", "Controle", "Raspagem", "Queda", "Finalização",
+    ]);
+    expect(e.map((x) => x.valor)).toEqual([0, 7.5, 0, 0, 0, 0, 6]);
   });
   it("eixosDoTipo: mínimo, zeros, corte e desempate", () => {
     const g = (n: number, c: (i: number) => number, ini = 0) =>
@@ -179,4 +196,3 @@ describe("eixos do radar", () => {
     expect(empate.eixos.map((x) => x.rotulo)).toEqual(Array.from({ length: 10 }, (_, i) => `T${String(i + 1).padStart(2, "0")}`));
   });
 });
-

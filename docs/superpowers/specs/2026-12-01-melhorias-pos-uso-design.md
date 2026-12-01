@@ -7,7 +7,7 @@ Decisões fechadas em entrevista com a usuária em 2026-12-01. Vocabulário em `
 - O Tipo Contenção vira **Controle** (a pegada nas costas é Controle). Entram os Tipos **Chamada para guarda** e **Queda**. Os dados existentes de Contenção viram Controle.
 - Cada técnica do Tipo Finalização tem dois contadores independentes, **Finalizei** e **Finalizaram**. Cada um tem botão "+1" e um desfazer próprio, que nunca passa de 0. As listas por posição das outras técnicas saem; ao migrar, somar por Finalização.
 - Trocar o Tipo de qualquer técnica é livre. Uma Finalização com contadores maiores que zero trocada de Tipo pede confirmação e perde os contadores.
-- Novo radar na aba "Finalizações" da tela de jiu-jitsu: eixos são as Finalizações (até 8 com maior soma), duas séries sobrepostas (Finalizei e Finalizaram). Menos de 3 Finalizações mostra lista.
+- Novo radar na aba "Placar" da tela de jiu-jitsu (o nome "Finalizações" confundiria com o chip do Tipo Finalização): eixos são as Finalizações (até 8 com maior soma), duas séries sobrepostas (Finalizei e Finalizaram). Menos de 3 Finalizações mostra lista.
 - Bug: rótulos do radar cortados nas laterais.
 
 ## Transações e Contas

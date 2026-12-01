@@ -73,8 +73,8 @@ interface FinanceState {
   adicionarCalibragem: (dados: { data: string; psi?: number }) => Promise<void>;
   excluirCalibragem: (id: string) => Promise<void>;
   adicionarTecnica: (entrada: EntradaTecnica) => Promise<"ok" | "duplicado">;
-  editarTecnica: (id: string, entrada: EntradaTecnica) => Promise<"ok" | "duplicado" | "em-uso">;
-  excluirTecnica: (id: string) => Promise<"ok" | "em-uso">;
+  editarTecnica: (id: string, entrada: EntradaTecnica) => Promise<"ok" | "duplicado">;
+  excluirTecnica: (id: string) => Promise<"ok">;
 }
 
 async function salvar(state: DadosApp) {
@@ -923,9 +923,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
   excluirTecnica: async (id) => {
     const state = get().dados;
     if (!state) return "ok";
-    const r = removerTecnica(state.tecnicas, id);
-    if (typeof r === "string") return r;
-    await gravarJiujitsu(set, state, { tecnicas: r });
+    await gravarJiujitsu(set, state, { tecnicas: removerTecnica(state.tecnicas, id) });
     return "ok";
   },
 }));

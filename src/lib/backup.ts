@@ -1,5 +1,5 @@
-import type { DadosApp, LinhaFinalizacao, Tecnica, TipoTecnica } from "@/types";
-import { confiancaValida, TIPOS_TECNICA } from "@/lib/jiujitsu";
+import type { DadosApp, Tecnica, TipoTecnica } from "@/types";
+import { confiancaValida, contadorValido, TIPOS_TECNICA } from "@/lib/jiujitsu";
 import { obterConfigDefault } from "@/data/defaults";
 import { dataExiste } from "@/lib/datas";
 
@@ -78,28 +78,34 @@ function normalizarCalibragem(c: Objeto): DadosApp["calibragens"][number] | null
   return ehNumeroFinito(c.psi) && c.psi > 0 ? { id: c.id, data: c.data, psi: c.psi } : { id: c.id, data: c.data };
 }
 
-function linhasValidas(bruto: unknown, finalizacoes: Set<string>): LinhaFinalizacao[] {
-  if (!Array.isArray(bruto)) return [];
-  const soma = new Map<string, number>();
+/** Formato antigo: soma `vezes` das linhas por Finalização, ignorando linhas inválidas. */
+function somarLinhasAntigas(bruto: unknown, finalizacoes: Set<string>, destino: Map<string, number>): void {
+  if (!Array.isArray(bruto)) return;
   for (const l of bruto) {
     if (!ehObjeto(l) || typeof l.finalizacaoId !== "string" || !finalizacoes.has(l.finalizacaoId)) continue;
-    if (!Number.isInteger(l.vezes) || (l.vezes as number) < 1) continue;
-    soma.set(l.finalizacaoId, (soma.get(l.finalizacaoId) ?? 0) + (l.vezes as number));
+    if (!contadorValido(l.vezes)) continue;
+    destino.set(l.finalizacaoId, (destino.get(l.finalizacaoId) ?? 0) + l.vezes);
   }
-  return [...soma].map(([finalizacaoId, vezes]) => ({ finalizacaoId, vezes }));
 }
 
 function normalizarTecnicas(bruto: unknown): Tecnica[] {
   const vistos = new Set<string>();
   const validas: Objeto[] = [];
   for (const t of lista<Objeto>(bruto)) {
+    const tipo = t.tipo === "contencao" ? "controle" : t.tipo;
     if (typeof t.id !== "string" || vistos.has(t.id)) continue;
     if (typeof t.nome !== "string" || !t.nome.trim()) continue;
-    if (!TIPOS_TECNICA.includes(t.tipo as TipoTecnica) || !confiancaValida(t.confianca)) continue;
+    if (!TIPOS_TECNICA.includes(tipo as TipoTecnica) || !confiancaValida(t.confianca)) continue;
     vistos.add(t.id);
-    validas.push(t);
+    validas.push({ ...t, tipo });
   }
   const finalizacoes = new Set(validas.filter((t) => t.tipo === "finalizacao").map((t) => t.id as string));
+  const migradoFinalizei = new Map<string, number>();
+  const migradoFinalizaram = new Map<string, number>();
+  for (const t of validas.filter((x) => x.tipo !== "finalizacao")) {
+    somarLinhasAntigas(t.finalizacoesAplicadas, finalizacoes, migradoFinalizei);
+    somarLinhasAntigas(t.finalizacoesSofridas, finalizacoes, migradoFinalizaram);
+  }
   return validas.map((t) => {
     const base: Tecnica = {
       id: t.id as string,
@@ -107,13 +113,13 @@ function normalizarTecnicas(bruto: unknown): Tecnica[] {
       tipo: t.tipo as TipoTecnica,
       confianca: t.confianca as number,
     };
-    if (base.tipo === "finalizacao") return base;
-    const sofridas = linhasValidas(t.finalizacoesSofridas, finalizacoes);
-    const aplicadas = linhasValidas(t.finalizacoesAplicadas, finalizacoes);
+    if (base.tipo !== "finalizacao") return base;
+    const finalizei = (contadorValido(t.finalizei) ? t.finalizei : 0) + (migradoFinalizei.get(base.id) ?? 0);
+    const finalizaram = (contadorValido(t.finalizaram) ? t.finalizaram : 0) + (migradoFinalizaram.get(base.id) ?? 0);
     return {
       ...base,
-      ...(sofridas.length ? { finalizacoesSofridas: sofridas } : {}),
-      ...(aplicadas.length ? { finalizacoesAplicadas: aplicadas } : {}),
+      ...(finalizei > 0 ? { finalizei } : {}),
+      ...(finalizaram > 0 ? { finalizaram } : {}),
     };
   });
 }

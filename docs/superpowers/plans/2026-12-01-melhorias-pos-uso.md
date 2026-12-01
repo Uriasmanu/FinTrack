@@ -168,7 +168,7 @@
 - [ ] **Step 1: Testes** com 9 Finalizações com contadores: retorna 8, as de menor soma ficam fora; com 2 retorna null; `maximo` é o maior contador entre as duas séries.
 - [ ] **Step 2:** `npx vitest run src/lib/jiujitsu.test.ts` falha.
 - [ ] **Step 3:** Implementar `eixosFinalizacoes`; generalizar `Radar` para N séries (verde para Finalizei, vermelho para Finalizaram, cores do tema).
-- [ ] **Step 4:** Aba "Finalizações" em `app/jiujitsu.tsx`, com lista quando `eixosFinalizacoes` devolve null.
+- [ ] **Step 4:** Aba "Placar" em `app/jiujitsu.tsx` (não "Finalizações", para não confundir com o chip do Tipo), com lista quando `eixosFinalizacoes` devolve null.
 - [ ] **Step 5:** Testes passam; conferir no app.
 
 ---

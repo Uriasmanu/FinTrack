@@ -5,30 +5,16 @@ import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
 import { confirmar } from "@/components/confirmacao";
 import { ModalFormulario } from "@/components/modal-formulario";
-import {
-  CONFIANCA_MAXIMA,
-  ROTULOS_TIPO_TECNICA,
-  somarLinha,
-  TIPOS_TECNICA,
-  tecnicasDoTipo,
-  totaisDaFinalizacao,
-  trocaApagaListas,
-  usosDaFinalizacao,
-} from "@/lib/jiujitsu";
-import type { EntradaTecnica, LinhaFinalizacao, Tecnica, TipoTecnica } from "@/types";
+import { CONFIANCA_MAXIMA, ROTULOS_TIPO_TECNICA, TIPOS_TECNICA, trocaApagaContadores } from "@/lib/jiujitsu";
+import type { EntradaTecnica, Tecnica, TipoTecnica } from "@/types";
 
 type Props = {
   tecnica?: Tecnica;
   tipoInicial: TipoTecnica;
-  tecnicas: Tecnica[];
   onFechar: () => void;
-  onSalvar: (entrada: EntradaTecnica) => Promise<"ok" | "duplicado" | "em-uso">;
-  onExcluir?: () => Promise<"ok" | "em-uso">;
+  onSalvar: (entrada: EntradaTecnica) => Promise<"ok" | "duplicado">;
+  onExcluir?: () => Promise<"ok">;
 };
-
-function avisoEmUso(n: number) {
-  Alert.alert("Não é possível", `Usada em ${n} ${n === 1 ? "registro" : "registros"}.`);
-}
 
 function Passo({ rotulo, onPress }: { rotulo: string; onPress: () => void }) {
   return (
@@ -38,63 +24,29 @@ function Passo({ rotulo, onPress }: { rotulo: string; onPress: () => void }) {
   );
 }
 
-type SecaoProps = {
-  titulo: string;
-  linhas: LinhaFinalizacao[];
-  tecnicas: Tecnica[];
-  onMudar: (finalizacaoId: string, delta: number) => void;
-};
+type ContadorProps = { titulo: string; valor: number; onMais: () => void; onDesfazer: () => void };
 
-function Secao({ titulo, linhas, tecnicas, onMudar }: SecaoProps) {
-  const [escolhendo, setEscolhendo] = useState(false);
-  const finalizacoes = tecnicasDoTipo(tecnicas, "finalizacao");
-
-  function abrirSeletor() {
-    if (finalizacoes.length === 0) {
-      Alert.alert("Sem finalizações", "Cadastre uma Técnica do tipo Finalização primeiro.");
-      return;
-    }
-    setEscolhendo((v) => !v);
-  }
-
+function Contador({ titulo, valor, onMais, onDesfazer }: ContadorProps) {
   return (
-    <View className="gap-2">
+    <View className="flex-1 items-center gap-2 rounded-2xl bg-superficie p-3">
       <Text className="text-sm font-semibold text-suave">{titulo}</Text>
-      {linhas.map((l) => (
-        <View key={l.finalizacaoId} className="flex-row items-center justify-between">
-          <Text className="flex-1 text-base text-texto">{tecnicas.find((t) => t.id === l.finalizacaoId)?.nome ?? "—"}</Text>
-          <View className="flex-row items-center gap-3">
-            <Passo rotulo="−" onPress={() => onMudar(l.finalizacaoId, -1)} />
-            <Text className="w-6 text-center text-base text-texto">{l.vezes}</Text>
-            <Passo rotulo="+" onPress={() => onMudar(l.finalizacaoId, 1)} />
-          </View>
-        </View>
-      ))}
-      <Botao titulo="Adicionar finalização" variante="secundario" onPress={abrirSeletor} />
-      {escolhendo
-        ? finalizacoes.map((f) => (
-            <Pressable
-              key={f.id}
-              onPress={() => {
-                onMudar(f.id, 1);
-                setEscolhendo(false);
-              }}
-              className="rounded-xl border border-borda px-3 py-2 active:opacity-70"
-            >
-              <Text className="text-base text-texto">{f.nome}</Text>
-            </Pressable>
-          ))
-        : null}
+      <Text className="text-3xl font-bold text-texto">{valor}</Text>
+      <Pressable onPress={onMais} className="w-full rounded-xl bg-marca py-2 active:opacity-80">
+        <Text className="text-center text-base font-bold text-marca-sobre">+1</Text>
+      </Pressable>
+      <Pressable onPress={onDesfazer} disabled={valor === 0} className={`py-1 active:opacity-70 ${valor === 0 ? "opacity-40" : ""}`}>
+        <Text className="text-xs text-suave">desfazer</Text>
+      </Pressable>
     </View>
   );
 }
 
-export function FolhaTecnica({ tecnica, tipoInicial, tecnicas, onFechar, onSalvar, onExcluir }: Props) {
+export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExcluir }: Props) {
   const [nome, setNome] = useState(tecnica?.nome ?? "");
   const [tipo, setTipo] = useState<TipoTecnica>(tecnica?.tipo ?? tipoInicial);
   const [confianca, setConfianca] = useState(tecnica?.confianca ?? 0);
-  const [sofridas, setSofridas] = useState<LinhaFinalizacao[]>(tecnica?.finalizacoesSofridas ?? []);
-  const [aplicadas, setAplicadas] = useState<LinhaFinalizacao[]>(tecnica?.finalizacoesAplicadas ?? []);
+  const [finalizei, setFinalizei] = useState(tecnica?.finalizei ?? 0);
+  const [finalizaram, setFinalizaram] = useState(tecnica?.finalizaram ?? 0);
   const [erro, setErro] = useState<string | undefined>();
   const [salvando, setSalvando] = useState(false);
 
@@ -105,15 +57,14 @@ export function FolhaTecnica({ tecnica, tipoInicial, tecnicas, onFechar, onSalva
       setErro("Informe o nome da técnica.");
       return;
     }
-    if (tecnica && trocaApagaListas({ ...tecnica, finalizacoesSofridas: sofridas, finalizacoesAplicadas: aplicadas }, tipo)) {
-      const ok = await confirmar("Apagar listas", "As listas de finalizações desta técnica serão apagadas.", "Continuar");
+    if (tecnica && trocaApagaContadores({ ...tecnica, finalizei, finalizaram }, tipo)) {
+      const ok = await confirmar("Apagar contadores", "Os contadores Finalizei e Finalizaram desta técnica serão apagados.", "Continuar");
       if (!ok) return;
     }
     setSalvando(true);
     try {
-      const r = await onSalvar({ nome, tipo, confianca, finalizacoesSofridas: sofridas, finalizacoesAplicadas: aplicadas });
+      const r = await onSalvar({ nome, tipo, confianca, finalizei, finalizaram });
       if (r === "duplicado") setErro("Já existe uma técnica com esse nome neste tipo.");
-      else if (r === "em-uso" && tecnica) avisoEmUso(usosDaFinalizacao(tecnicas, tecnica.id));
       else onFechar();
     } catch {
       setErro("Não foi possível salvar a técnica.");
@@ -123,18 +74,15 @@ export function FolhaTecnica({ tecnica, tipoInicial, tecnicas, onFechar, onSalva
   }
 
   async function excluir() {
-    if (!onExcluir || !tecnica) return;
+    if (!onExcluir) return;
     if (!(await confirmar("Excluir técnica", "Tem certeza? Esta ação não pode ser desfeita.", "Excluir"))) return;
     try {
-      const r = await onExcluir();
-      if (r === "em-uso") avisoEmUso(usosDaFinalizacao(tecnicas, tecnica.id));
-      else onFechar();
+      await onExcluir();
+      onFechar();
     } catch {
       Alert.alert("Não foi possível excluir", "Nada foi alterado.");
     }
   }
-
-  const totais = tecnica && ehFinalizacao ? totaisDaFinalizacao(tecnicas, tecnica.id) : null;
 
   return (
     <ModalFormulario onFechar={onFechar}>
@@ -153,27 +101,21 @@ export function FolhaTecnica({ tecnica, tipoInicial, tecnicas, onFechar, onSalva
           <Passo rotulo="+" onPress={() => setConfianca((c) => Math.min(CONFIANCA_MAXIMA, c + 1))} />
         </View>
       </View>
-      {totais ? (
-        <Text className="text-base text-texto">
-          Aplicada {totais.aplicada} {totais.aplicada === 1 ? "vez" : "vezes"} · Sofrida {totais.sofrida}{" "}
-          {totais.sofrida === 1 ? "vez" : "vezes"}
-        </Text>
-      ) : null}
-      {!ehFinalizacao ? (
-        <>
-          <Secao
-            titulo="Fui finalizada"
-            linhas={sofridas}
-            tecnicas={tecnicas}
-            onMudar={(id, d) => setSofridas((l) => somarLinha(l, id, d))}
-          />
-          <Secao
+      {ehFinalizacao ? (
+        <View className="flex-row gap-3">
+          <Contador
             titulo="Finalizei"
-            linhas={aplicadas}
-            tecnicas={tecnicas}
-            onMudar={(id, d) => setAplicadas((l) => somarLinha(l, id, d))}
+            valor={finalizei}
+            onMais={() => setFinalizei((n) => n + 1)}
+            onDesfazer={() => setFinalizei((n) => Math.max(0, n - 1))}
           />
-        </>
+          <Contador
+            titulo="Finalizaram"
+            valor={finalizaram}
+            onMais={() => setFinalizaram((n) => n + 1)}
+            onDesfazer={() => setFinalizaram((n) => Math.max(0, n - 1))}
+          />
+        </View>
       ) : null}
       <Botao titulo={salvando ? "Salvando..." : "Salvar"} desabilitado={salvando} onPress={() => void salvar()} />
       <Botao titulo="Cancelar" variante="secundario" onPress={onFechar} />

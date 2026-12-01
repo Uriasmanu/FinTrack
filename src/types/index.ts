@@ -37,20 +37,23 @@ export interface Calibragem {
   psi?: number;
 }
 
-export type TipoTecnica = "guarda" | "passagem" | "contencao" | "raspagem" | "finalizacao";
-
-export interface LinhaFinalizacao {
-  finalizacaoId: string;
-  vezes: number;
-}
+export type TipoTecnica =
+  | "chamada_guarda"
+  | "guarda"
+  | "passagem"
+  | "controle"
+  | "raspagem"
+  | "queda"
+  | "finalizacao";
 
 export interface Tecnica {
   id: string;
   nome: string;
   tipo: TipoTecnica;
   confianca: number;
-  finalizacoesSofridas?: LinhaFinalizacao[];
-  finalizacoesAplicadas?: LinhaFinalizacao[];
+  /** Contadores só existem em técnica do Tipo Finalização. */
+  finalizei?: number;
+  finalizaram?: number;
 }
 
 export type EntradaTecnica = Omit<Tecnica, "id">;

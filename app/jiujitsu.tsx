@@ -8,8 +8,10 @@ import { Radar } from "@/components/jiujitsu/radar";
 import { RolagemSegura } from "@/components/pagina";
 import {
   eixosDoTipo,
+  eixosFinalizacoes,
   eixosGeral,
   mediaPorTipo,
+  PONTAS_FINALIZACOES,
   PONTAS_MAXIMAS,
   PONTAS_MINIMAS,
   ROTULOS_TIPO_TECNICA,
@@ -17,9 +19,10 @@ import {
   tecnicasDoTipo,
 } from "@/lib/jiujitsu";
 import { useFinanceStore } from "@/stores/useFinanceStore";
+import { useCores } from "@/tema";
 import type { Tecnica, TipoTecnica } from "@/types";
 
-type Aba = "geral" | TipoTecnica;
+type Aba = "geral" | "placar" | TipoTecnica;
 
 function numero(n: number): string {
   return String(Math.round(n * 10) / 10).replace(".", ",");
@@ -36,13 +39,20 @@ export default function Jiujitsu() {
   const tecnicas = dados?.tecnicas;
   const geral = useMemo(() => (tecnicas ? eixosGeral(tecnicas) : null), [tecnicas]);
   const medias = useMemo(() => (tecnicas ? mediaPorTipo(tecnicas) : null), [tecnicas]);
-  const doTipo = useMemo(() => (tecnicas && aba !== "geral" ? eixosDoTipo(tecnicas, aba) : null), [tecnicas, aba]);
+  const doTipo = useMemo(
+    () => (tecnicas && aba !== "geral" && aba !== "placar" ? eixosDoTipo(tecnicas, aba) : null),
+    [tecnicas, aba]
+  );
+  const placar = useMemo(() => (tecnicas ? eixosFinalizacoes(tecnicas) : null), [tecnicas]);
+  const cores = useCores();
   if (!dados || !tecnicas || !medias) return null;
 
   const opcoes: { valor: Aba; texto: string }[] = [
     { valor: "geral", texto: "Geral" },
+    { valor: "placar", texto: "Placar" },
     ...TIPOS_TECNICA.map((t) => ({ valor: t as Aba, texto: ROTULOS_TIPO_TECNICA[t] })),
   ];
+  const comContagem = tecnicasDoTipo(tecnicas, "finalizacao").filter((t) => t.finalizei || t.finalizaram);
 
   return (
     <RolagemSegura className="flex-1 bg-fundo" contentContainerClassName="gap-3 p-4">
@@ -66,6 +76,39 @@ export default function Jiujitsu() {
                 </Text>
               </View>
             ))}
+          </Cartao>
+        </>
+      ) : aba === "placar" ? (
+        <>
+          <Cartao>
+            {placar ? (
+              <Radar
+                eixos={placar.eixos}
+                maximo={placar.maximo}
+                series={[
+                  { valores: placar.finalizei, cor: cores.receita, nome: "Finalizei" },
+                  { valores: placar.finalizaram, cor: cores.despesa, nome: "Finalizaram" },
+                ]}
+              />
+            ) : (
+              <Text className="py-2 text-sm text-suave">
+                Anote Finalizei ou Finalizaram em pelo menos {PONTAS_MINIMAS} finalizações para ver o radar.
+              </Text>
+            )}
+            {placar && comContagem.length > PONTAS_FINALIZACOES ? (
+              <Text className="text-xs text-suave">Mostrando as {PONTAS_FINALIZACOES} com mais registros.</Text>
+            ) : null}
+          </Cartao>
+          <Cartao>
+            {comContagem.map((t) => (
+              <View key={t.id} className="flex-row items-center justify-between py-1">
+                <Text className="flex-1 text-base text-texto">{t.nome}</Text>
+                <Text className="text-sm text-suave">
+                  Finalizei {t.finalizei ?? 0} · Finalizaram {t.finalizaram ?? 0}
+                </Text>
+              </View>
+            ))}
+            {comContagem.length === 0 ? <Text className="text-sm text-suave">Nenhum registro ainda.</Text> : null}
           </Cartao>
         </>
       ) : (
@@ -98,8 +141,7 @@ export default function Jiujitsu() {
       {folha ? (
         <FolhaTecnica
           tecnica={folha.tecnica}
-          tipoInicial={aba === "geral" ? "guarda" : aba}
-          tecnicas={tecnicas}
+          tipoInicial={aba === "geral" || aba === "placar" ? "guarda" : aba}
           onFechar={() => setFolha(null)}
           onSalvar={(entrada) => (folha.tecnica ? editarTecnica(folha.tecnica.id, entrada) : adicionarTecnica(entrada))}
           onExcluir={folha.tecnica ? () => excluirTecnica(folha.tecnica!.id) : undefined}
