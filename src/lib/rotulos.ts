@@ -4,9 +4,9 @@ export const ROTULO_TIPO_CONTA: Record<TipoConta, string> = {
   corrente: "Corrente",
   poupanca: "Poupança",
   investimento: "Investimento",
-  ticket: "Ticket (Mercado)",
+  ticket: "Ticket",
 };
 
 export function rotuloConta(conta: Pick<Conta, "banco" | "tipo">): string {
-  return `${conta.banco} (${ROTULO_TIPO_CONTA[conta.tipo]})`;
+  return `${conta.banco} · ${ROTULO_TIPO_CONTA[conta.tipo]}`;
 }

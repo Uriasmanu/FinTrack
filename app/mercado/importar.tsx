@@ -120,7 +120,7 @@ export default function ImportarCompra() {
           placeholder="Cole o JSON aqui"
           placeholderTextColor={cores.suave}
           textAlignVertical="top"
-          className="min-h-48 rounded-2xl border border-borda bg-superficie p-4 text-sm text-texto"
+          className="h-48 rounded-2xl border border-borda bg-superficie p-4 text-sm text-texto"
         />
         {erro ? <Text className="text-sm text-despesa">{erro}</Text> : null}
         <Botao titulo="Escolher arquivo" variante="secundario" onPress={() => void escolherArquivo()} />

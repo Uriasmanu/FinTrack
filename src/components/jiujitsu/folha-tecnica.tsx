@@ -34,8 +34,12 @@ function Contador({ titulo, valor, onMais, onDesfazer }: ContadorProps) {
       <Pressable onPress={onMais} className="w-full rounded-xl bg-marca py-2 active:opacity-80">
         <Text className="text-center text-base font-bold text-marca-sobre">+1</Text>
       </Pressable>
-      <Pressable onPress={onDesfazer} disabled={valor === 0} className={`py-1 active:opacity-70 ${valor === 0 ? "opacity-40" : ""}`}>
-        <Text className="text-xs text-suave">desfazer</Text>
+      <Pressable
+        onPress={onDesfazer}
+        disabled={valor === 0}
+        className={`w-full rounded-xl border border-borda bg-elevada py-2 active:opacity-80 ${valor === 0 ? "opacity-40" : ""}`}
+      >
+        <Text className="text-center text-base font-semibold text-texto">Desfazer</Text>
       </Pressable>
     </View>
   );

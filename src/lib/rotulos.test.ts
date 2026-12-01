@@ -7,11 +7,11 @@ describe("rótulos de conta", () => {
       corrente: "Corrente",
       poupanca: "Poupança",
       investimento: "Investimento",
-      ticket: "Ticket (Mercado)",
+      ticket: "Ticket",
     });
   });
-  it("monta banco com o tipo entre parênteses", () => {
-    expect(rotuloConta({ banco: "Itaú", tipo: "corrente" })).toBe("Itaú (Corrente)");
-    expect(rotuloConta({ banco: "VR", tipo: "ticket" })).toBe("VR (Ticket (Mercado))");
+  it("monta banco e tipo separados por ponto", () => {
+    expect(rotuloConta({ banco: "Itaú", tipo: "corrente" })).toBe("Itaú · Corrente");
+    expect(rotuloConta({ banco: "VR", tipo: "ticket" })).toBe("VR · Ticket");
   });
 });

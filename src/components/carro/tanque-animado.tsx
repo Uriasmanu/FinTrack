@@ -26,7 +26,7 @@ export function TanqueAnimado({ referencia, atual, onAtualizarKm }: Props) {
   const [aberto, setAberto] = useState(false);
   const restante = useRef(new Animated.Value(1)).current;
   const nivel = referencia && atual ? nivelDoTanque(referencia, atual) : null;
-  const alvo = nivel ? Math.min(Math.max(1 - nivel.fracao, 0), 1) : 1;
+  const alvo = nivel ? Math.min(Math.max(1 - nivel.fracao, 0), 1) : 0;
 
   useEffect(() => {
     Animated.timing(restante, { toValue: alvo, duration: DURACAO_MS, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
@@ -34,9 +34,18 @@ export function TanqueAnimado({ referencia, atual, onAtualizarKm }: Props) {
 
   if (!referencia || !atual || !nivel) {
     return (
-      <Text className="text-sm text-suave">
-        Registre mais um abastecimento com Litros e Km para o tanque aprender o seu ritmo.
-      </Text>
+      <View className="items-center gap-3">
+        <View
+          style={{ width: LARGURA, height: ALTURA, borderColor: cores.borda }}
+          className="items-center justify-center rounded-3xl border-2 bg-elevada"
+        >
+          <Text className="text-2xl font-bold text-suave">?</Text>
+        </View>
+        <Text className="text-center text-sm text-suave">
+          Registre mais um abastecimento com Litros e Km para o tanque aprender o seu ritmo.
+        </Text>
+        <Botao titulo="Atualizar km" variante="secundario" onPress={onAtualizarKm} />
+      </View>
     );
   }
 
