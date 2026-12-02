@@ -68,6 +68,7 @@ function normalizarProduto(p: Objeto): DadosApp["produtosMercado"][number] | nul
     nome: p.nome,
     ...(typeof p.marca === "string" ? { marca: p.marca } : {}),
     ...(departamentoValido(p.departamentoId) ? { departamentoId: p.departamentoId } : {}),
+    ...(p.vendidoPorPeso === true ? { vendidoPorPeso: true as const } : {}),
   };
 }
 
@@ -119,12 +120,16 @@ function normalizarTecnicas(bruto: unknown): Tecnica[] {
     somarLinhasAntigas(t.finalizacoesSofridas, finalizacoes, migradoFinalizaram);
   }
   return validas.map((t) => {
+    const soDefesa = t.soDefesa === true;
+    const contextos = soDefesa ? undefined : limparContextos(t.contextos as Tecnica["contextos"]);
     const base: Tecnica = {
       id: t.id as string,
       nome: (t.nome as string).trim(),
       tipo: t.tipo as TipoTecnica,
-      confianca: t.confianca as number,
-      ...(limparContextos(t.contextos as Tecnica["contextos"]) ? { contextos: limparContextos(t.contextos as Tecnica["contextos"]) } : {}),
+      confianca: soDefesa ? 0 : (t.confianca as number),
+      ...(contextos ? { contextos } : {}),
+      ...(confiancaValida(t.defesa) ? { defesa: t.defesa } : {}),
+      ...(soDefesa ? { soDefesa: true as const } : {}),
     };
     if (base.tipo !== "finalizacao") return base;
     const finalizei = (contadorValido(t.finalizei) ? t.finalizei : 0) + (migradoFinalizei.get(base.id) ?? 0);

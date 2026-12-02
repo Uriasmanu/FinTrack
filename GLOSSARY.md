@@ -106,6 +106,10 @@ _Avoid_: Item, mercadoria
 Linha de uma **Compra de Mercado**: um **Produto** com sua **Embalagem**, a quantidade comprada e o preço efetivamente pago.
 _Avoid_: Linha, produto
 
+**Vendido por Peso**:
+**Item de Mercado** cobrado pelo peso real, como carne de açougue: a **Embalagem** é o peso pesado, a quantidade é 1 e o preço pago é peso × preço por kg. Peso, preço por kg e total se deduzem entre si.
+_Avoid_: Item a granel
+
 **Departamento**:
 Grupo opcional de um **Produto** (Mercearia, Limpeza, Doces e Besteiras etc.), usado para ver para onde vai o gasto do mês. Na tela aparece como "Categoria".
 _Avoid_: Categoria
@@ -204,6 +208,14 @@ _Avoid_: Nível, nota
 **Contexto**:
 Situação em que uma **Confiança** vale: parceiro pesado ou uma faixa (azul, roxa, marrom, preta). Leve e pesado seguem a sensação do usuário em relação a si mesmo.
 _Avoid_: Cenário, Condição
+
+**Defesa**:
+Nota inteira de 0 a 10 que o usuário dá à própria capacidade de neutralizar uma **Técnica** quando ela é aplicada nele (escapar, defender, reter guarda). Opcional e sem **Contexto**; vale para todos os **Tipos**.
+_Avoid_: Escape, Contra-ataque
+
+**Só Defesa**:
+Marca de uma **Técnica** que o usuário não executa, apenas defende; ela fica fora da média e do radar de **Confiança**.
+_Avoid_: Técnica do adversário
 
 **Dominada**:
 **Técnica** com **Confiança** contra pesados de 6 ou mais, sinal de que o usuário sabe executá-la de verdade, sem depender de peso. Técnica sem nota nesse **Contexto** não é dominada.

@@ -59,6 +59,10 @@ export interface Tecnica {
   confianca: number;
   /** Notas opcionais em outros contextos; a base vale contra faixa branca e parceiro leve. */
   contextos?: Partial<Record<ContextoTecnica, number>>;
+  /** Nota de 0 a 10 de quanto o usuário se defende desta técnica quando aplicada nele. */
+  defesa?: number;
+  /** Técnica que o usuário só defende; fica fora das médias de Confiança. */
+  soDefesa?: true;
   /** Contadores só existem em técnica do Tipo Finalização. */
   finalizei?: number;
   finalizaram?: number;
@@ -161,6 +165,8 @@ export interface ProdutoMercado {
   nome: string;
   marca?: string;
   departamentoId?: string;
+  /** Comprado pelo peso real, como no açougue; a próxima compra já abre por peso. */
+  vendidoPorPeso?: true;
 }
 
 export interface Embalagem {
@@ -202,6 +208,8 @@ export interface LinhaEntradaMercado {
   quantidade: number;
   precoPorEmbalagem: number;
   sobra?: number;
+  /** true marca o produto como vendido por peso; false remove a marca; ausente mantém. */
+  vendidoPorPeso?: boolean;
 }
 
 export interface EntradaCompraMercado {

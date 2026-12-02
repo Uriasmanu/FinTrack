@@ -37,13 +37,24 @@ export function resolverProdutos(
     if (!produto) {
       produto = { id: novoId(), nome: l.nome.trim(), marca: marcaLimpa(l.marca) };
       if (l.departamentoId) produto.departamentoId = l.departamentoId;
+      if (l.vendidoPorPeso) produto.vendidoPorPeso = true;
       porChave.set(chave, produto);
       lista.push(produto);
-    } else if (l.departamentoId && produto.departamentoId !== l.departamentoId) {
-      const atualizado = { ...produto, departamentoId: l.departamentoId };
-      lista[lista.indexOf(produto)] = atualizado;
-      porChave.set(chave, atualizado);
-      produto = atualizado;
+    } else {
+      const mudaDepartamento = !!l.departamentoId && produto.departamentoId !== l.departamentoId;
+      const mudaPeso = l.vendidoPorPeso !== undefined && (produto.vendidoPorPeso === true) !== l.vendidoPorPeso;
+      if (mudaDepartamento || mudaPeso) {
+        const { vendidoPorPeso: _antigo, ...resto } = produto;
+        const porPeso = l.vendidoPorPeso ?? produto.vendidoPorPeso === true;
+        const atualizado: ProdutoMercado = {
+          ...resto,
+          ...(mudaDepartamento ? { departamentoId: l.departamentoId } : {}),
+          ...(porPeso ? { vendidoPorPeso: true as const } : {}),
+        };
+        lista[lista.indexOf(produto)] = atualizado;
+        porChave.set(chave, atualizado);
+        produto = atualizado;
+      }
     }
     itens.push({
       id: novoId(),

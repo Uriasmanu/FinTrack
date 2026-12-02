@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Switch, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
@@ -13,6 +13,7 @@ import {
   TIPOS_TECNICA,
   trocaApagaContadores,
 } from "@/lib/jiujitsu";
+import { useCores } from "@/tema";
 import type { ContextoTecnica, EntradaTecnica, Tecnica, TipoTecnica } from "@/types";
 
 type Props = {
@@ -79,6 +80,9 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
   const [tipo, setTipo] = useState<TipoTecnica>(tecnica?.tipo ?? tipoInicial);
   const [confianca, setConfianca] = useState(tecnica?.confianca ?? 0);
   const [contextos, setContextos] = useState<Partial<Record<ContextoTecnica, number>>>(tecnica?.contextos ?? {});
+  const [defesa, setDefesa] = useState<number | undefined>(tecnica?.defesa);
+  const [soDefesa, setSoDefesa] = useState(tecnica?.soDefesa === true);
+  const cores = useCores();
   const [finalizei, setFinalizei] = useState(tecnica?.finalizei ?? 0);
   const [finalizaram, setFinalizaram] = useState(tecnica?.finalizaram ?? 0);
   const [erro, setErro] = useState<string | undefined>();
@@ -97,7 +101,7 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
     }
     setSalvando(true);
     try {
-      const r = await onSalvar({ nome, tipo, confianca, contextos, finalizei, finalizaram });
+      const r = await onSalvar({ nome, tipo, confianca, contextos, defesa, ...(soDefesa ? { soDefesa: true as const } : {}), finalizei, finalizaram });
       if (r === "duplicado") setErro("Já existe uma técnica com esse nome neste tipo.");
       else onFechar();
     } catch {
@@ -127,6 +131,17 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
         valor={tipo}
         onChange={setTipo}
       />
+      <View className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3">
+        <Text className="text-base text-texto">Só defesa (não executo)</Text>
+        <Switch
+          value={soDefesa}
+          onValueChange={setSoDefesa}
+          trackColor={{ false: cores.elevada, true: cores.marca }}
+          thumbColor={cores.superficie}
+        />
+      </View>
+      {!soDefesa ? (
+        <>
       <View className="gap-2">
         <Text className="text-sm font-semibold text-suave">Confiança (faixa branca, parceiro leve)</Text>
         <View className="flex-row items-center gap-4">
@@ -151,6 +166,12 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
             }
           />
         ))}
+      </View>
+        </>
+      ) : null}
+      <View className="gap-2">
+        <Text className="text-sm font-semibold text-suave">Defesa (opcional)</Text>
+        <NotaContexto rotulo="Quando fazem em mim" nota={defesa} inicial={5} onChange={setDefesa} />
       </View>
       {ehFinalizacao ? (
         <View className="flex-row gap-3">

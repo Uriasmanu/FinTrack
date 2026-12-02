@@ -21,6 +21,7 @@ import {
   TIPOS_TECNICA,
   tecnicasDoTipo,
   type ContextoRadar,
+  type NotaRadar,
 } from "@/lib/jiujitsu";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import { useCores } from "@/tema";
@@ -38,7 +39,9 @@ export default function Jiujitsu() {
   const editarTecnica = useFinanceStore((s) => s.editarTecnica);
   const excluirTecnica = useFinanceStore((s) => s.excluirTecnica);
   const [aba, setAba] = useState<Aba>("geral");
-  const [contexto, setContexto] = useState<ContextoRadar>("base");
+  const [contextoEscolhido, setContextoEscolhido] = useState<ContextoRadar>("base");
+  const [defesaAtiva, setDefesaAtiva] = useState(false);
+  const contexto: NotaRadar = defesaAtiva ? "defesa" : contextoEscolhido;
   const [folha, setFolha] = useState<{ tecnica?: Tecnica } | null>(null);
 
   const tecnicas = dados?.tecnicas;
@@ -65,10 +68,20 @@ export default function Jiujitsu() {
     <RolagemSegura className="flex-1 bg-fundo" contentContainerClassName="gap-3 p-4">
       <Chips<Aba> opcoes={opcoes} valor={aba} onChange={setAba} />
       {aba !== "placar" ? (
+        <Chips<"execucao" | "defesa">
+          opcoes={[
+            { valor: "execucao", texto: "Execução" },
+            { valor: "defesa", texto: "Defesa" },
+          ]}
+          valor={defesaAtiva ? "defesa" : "execucao"}
+          onChange={(v) => setDefesaAtiva(v === "defesa")}
+        />
+      ) : null}
+      {aba !== "placar" && !defesaAtiva ? (
         <Chips<ContextoRadar>
           opcoes={[{ valor: "base", texto: ROTULOS_CONTEXTO.base }, ...CONTEXTOS_TECNICA.map((c) => ({ valor: c as ContextoRadar, texto: ROTULOS_CONTEXTO[c] }))]}
-          valor={contexto}
-          onChange={setContexto}
+          valor={contextoEscolhido}
+          onChange={setContextoEscolhido}
         />
       ) : null}
 
@@ -85,8 +98,8 @@ export default function Jiujitsu() {
                         { valores: TIPOS_TECNICA.map((t) => dominio[t]), cor: cores.receita, nome: "Domínio" },
                       ]
                     : [
-                        { valores: base.valores, cor: cores.suave, nome: "Base" },
-                        { valores: geral.valores, cor: cores.marca, nome: ROTULOS_CONTEXTO[contexto] },
+                        { valores: base.valores, cor: cores.suave, nome: contexto === "defesa" ? "Execução" : "Base" },
+                        { valores: geral.valores, cor: cores.marca, nome: contexto === "defesa" ? "Defesa" : ROTULOS_CONTEXTO[contexto] },
                       ]
                 }
               />
@@ -95,7 +108,7 @@ export default function Jiujitsu() {
             )}
             {geral && contexto !== "base" ? (
               <Text className="text-xs text-suave">
-                Avaliadas neste contexto: {geral.avaliadas} de {geral.total}. As sem nota não entram na média.
+                Avaliadas {contexto === "defesa" ? "na defesa" : "neste contexto"}: {geral.avaliadas} de {geral.total}. As sem nota não entram na média.
               </Text>
             ) : null}
             {geral && contexto === "base" ? (
@@ -170,10 +183,13 @@ export default function Jiujitsu() {
             {tecnicasDoTipo(tecnicas, aba).map((t) => (
               <Pressable key={t.id} onPress={() => setFolha({ tecnica: t })} className="flex-row items-center justify-between py-2 active:opacity-70">
                 <Text className="flex-1 text-base text-texto">{t.nome}</Text>
-                <Text className="text-base font-semibold text-texto">{t.confianca}</Text>
+                <Text className="text-base font-semibold text-texto">
+                  {t.soDefesa ? "Só defesa" : t.confianca}
+                  {t.defesa !== undefined ? ` · D ${t.defesa}` : ""}
+                </Text>
               </Pressable>
             ))}
-            {medias[aba].quantidade === 0 ? <Text className="text-sm text-suave">Nenhuma técnica cadastrada.</Text> : null}
+            {tecnicasDoTipo(tecnicas, aba).length === 0 ? <Text className="text-sm text-suave">Nenhuma técnica cadastrada.</Text> : null}
           </Cartao>
         </>
       )}

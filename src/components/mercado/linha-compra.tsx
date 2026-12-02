@@ -1,16 +1,18 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Switch, Text, View } from "react-native";
 import { Campo } from "@/components/campo";
 import { Cartao } from "@/components/cartao";
 import { Chips } from "@/components/chips";
 import { SeloVariacao } from "@/components/mercado/selo-variacao";
 import { Seletor } from "@/components/seletor";
-import { parseValorMoeda } from "@/lib/calculos";
+import { formatarMoeda, parseValorMoeda } from "@/lib/calculos";
 import { DEPARTAMENTOS_MERCADO, ROTULO_SEM_DEPARTAMENTO } from "@/lib/departamentos-mercado";
 import { calcularVariacao, pontosDoProduto } from "@/lib/mercado-consulta";
 import { textoPrecoBase } from "@/lib/mercado-formato";
 import { dimensaoDaUnidade, unidadeBaseDaDimensao, calcularPrecoPorUnidadeBase } from "@/lib/mercado-precos";
+import { podeVenderPorPeso } from "@/lib/mercado-peso";
 import { buscarProdutos, chaveProduto, ultimaEmbalagem } from "@/lib/mercado-produtos";
-import type { LinhaRascunho } from "@/lib/mercado-rascunho";
+import { resolverLinhaPorPeso, type LinhaRascunho } from "@/lib/mercado-rascunho";
+import { useCores } from "@/tema";
 import type { CompraMercado, OrigemCompra, ProdutoMercado, UnidadeMedida } from "@/types";
 
 const UNIDADES: { valor: UnidadeMedida; texto: string }[] = [
@@ -41,7 +43,12 @@ function numero(texto: string): number {
   return parseValorMoeda(texto);
 }
 
+function textoValor(n: number): string {
+  return String(n).replace(".", ",");
+}
+
 export function LinhaCompra({ linha, onChange, onRemover, produtos, compras, origem, sugerindo, onSugerir }: Props) {
+  const cores = useCores();
   const sugestoes = sugerindo ? buscarProdutos(produtos, linha.nome, 5) : [];
 
   function escolher(produto: ProdutoMercado) {
@@ -52,13 +59,17 @@ export function LinhaCompra({ linha, onChange, onRemover, produtos, compras, ori
       nome: produto.nome,
       marca: produto.marca ?? "",
       departamentoId: produto.departamentoId ?? linha.departamentoId,
+      ...(produto.vendidoPorPeso ? { porPeso: true, quantidade: "1" } : {}),
       embalagemValor: embalagem ? String(embalagem.valor).replace(".", ",") : linha.embalagemValor,
       unidade: embalagem?.unidade ?? linha.unidade,
     });
   }
 
-  const valor = numero(linha.embalagemValor);
-  const preco = numero(linha.preco);
+  const podePorPeso = podeVenderPorPeso(linha.unidade);
+  const porPeso = linha.porPeso === true && podePorPeso;
+  const deduzido = porPeso ? resolverLinhaPorPeso(linha) : null;
+  const valor = deduzido ? deduzido.peso : numero(linha.embalagemValor);
+  const preco = deduzido ? deduzido.total : numero(linha.preco);
   const precoBase =
     valor > 0 && preco >= 0 ? calcularPrecoPorUnidadeBase({ embalagem: { valor, unidade: linha.unidade }, precoPorEmbalagem: preco }) : null;
   const dimensao = dimensaoDaUnidade(linha.unidade);
@@ -95,30 +106,71 @@ export function LinhaCompra({ linha, onChange, onRemover, produtos, compras, ori
         onChange={(departamentoId) => onChange({ ...linha, departamentoId: departamentoId || undefined })}
       />
       <Campo
-        rotulo="Tamanho da embalagem"
+        rotulo={porPeso ? "Peso" : "Tamanho da embalagem"}
         valor={linha.embalagemValor}
         onChangeText={(embalagemValor) => onChange({ ...linha, embalagemValor })}
         teclado="decimal-pad"
       />
       <Chips<UnidadeMedida> opcoes={UNIDADES} valor={linha.unidade} onChange={(unidade) => onChange({ ...linha, unidade })} />
-      <View className="flex-row gap-3">
-        <View className="flex-1">
-          <Campo
-            rotulo="Quantidade"
-            valor={linha.quantidade}
-            onChangeText={(quantidade) => onChange({ ...linha, quantidade })}
-            teclado="decimal-pad"
+      {podePorPeso ? (
+        <View className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3">
+          <Text className="text-base text-texto">Vendido por peso</Text>
+          <Switch
+            value={porPeso}
+            onValueChange={(ligado) => onChange({ ...linha, porPeso: ligado, ...(ligado ? { quantidade: "1" } : {}) })}
+            trackColor={{ false: cores.elevada, true: cores.marca }}
+            thumbColor={cores.superficie}
           />
         </View>
-        <View className="flex-1">
-          <Campo
-            rotulo="Preço por embalagem"
-            valor={linha.preco}
-            onChangeText={(p) => onChange({ ...linha, preco: p })}
-            teclado="decimal-pad"
-          />
+      ) : null}
+      {porPeso ? (
+        <>
+          <View className="flex-row gap-3">
+            <View className="flex-1">
+              <Campo
+                rotulo={`Preço por ${unidadeBaseDaDimensao(dimensao)}`}
+                valor={linha.precoPorBase ?? ""}
+                onChangeText={(precoPorBase) => onChange({ ...linha, precoPorBase })}
+                teclado="decimal-pad"
+                placeholder="Opcional"
+              />
+            </View>
+            <View className="flex-1">
+              <Campo
+                rotulo="Total pago"
+                valor={linha.preco}
+                onChangeText={(p) => onChange({ ...linha, preco: p })}
+                teclado="decimal-pad"
+                placeholder="Opcional"
+              />
+            </View>
+          </View>
+          <Text className="text-xs text-suave">
+            {deduzido
+              ? `${textoValor(deduzido.peso)} ${linha.unidade} · ${formatarMoeda(deduzido.precoPorBase)}/${unidadeBaseDaDimensao(dimensao)} · ${formatarMoeda(deduzido.total)}`
+              : "Preencha dois entre peso, preço e total; o app calcula o terceiro."}
+          </Text>
+        </>
+      ) : (
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <Campo
+              rotulo="Quantidade"
+              valor={linha.quantidade}
+              onChangeText={(quantidade) => onChange({ ...linha, quantidade })}
+              teclado="decimal-pad"
+            />
+          </View>
+          <View className="flex-1">
+            <Campo
+              rotulo="Preço por embalagem"
+              valor={linha.preco}
+              onChangeText={(p) => onChange({ ...linha, preco: p })}
+              teclado="decimal-pad"
+            />
+          </View>
         </View>
-      </View>
+      )}
       {existente ? (
         <Campo
           rotulo="Quanto ainda tinha em casa? (0 = acabou)"

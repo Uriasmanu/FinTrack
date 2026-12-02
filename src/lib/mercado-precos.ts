@@ -28,6 +28,10 @@ export function dimensaoDaUnidade(unidade: UnidadeMedida): Dimensao {
   return DIMENSAO_POR_UNIDADE[unidade];
 }
 
+export function fatorParaBase(unidade: UnidadeMedida): number {
+  return FATOR_PARA_BASE[unidade];
+}
+
 export function unidadeBaseDaDimensao(dimensao: Dimensao): UnidadeMedida {
   return UNIDADE_BASE[dimensao];
 }

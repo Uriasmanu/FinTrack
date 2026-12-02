@@ -10,7 +10,8 @@ import type {
 import { parseValorMoeda } from "@/lib/calculos";
 import { dataExiste } from "@/lib/datas";
 import { DEPARTAMENTOS_MERCADO, departamentoPorTexto, rotuloDepartamento } from "@/lib/departamentos-mercado";
-import { calcularSubtotalItem, calcularTotalCompra } from "@/lib/mercado-precos";
+import { deduzirPorPeso } from "@/lib/mercado-peso";
+import { calcularSubtotalItem, calcularTotalCompra, dimensaoDaUnidade } from "@/lib/mercado-precos";
 import { chaveProduto, sugerirProdutosParecidos } from "@/lib/mercado-produtos";
 
 export interface ImportacaoCompra {
@@ -102,10 +103,19 @@ function lerLinha(bruto: unknown, n: number): LinhaEntradaMercado | string {
   if (quantidade === undefined || !(quantidade > 0)) {
     return `${rotulo}: "quantidade" deve ser um número maior que zero.`;
   }
-  const preco = lerNumero(bruto.precoPorEmbalagem);
+  const unidade = emb.unidade as UnidadeMedida;
+  const precoPorKg = lerNumero(bruto.precoPorKg);
+  let preco = lerNumero(bruto.precoPorEmbalagem);
+  if (preco === undefined && precoPorKg !== undefined) {
+    if (dimensaoDaUnidade(unidade) !== "massa" || !(precoPorKg > 0)) {
+      return `${rotulo}: "precoPorKg" só vale para embalagem em g ou kg e deve ser maior que zero.`;
+    }
+    preco = deduzirPorPeso({ peso: valor, precoPorBase: precoPorKg }, unidade)?.total;
+  }
   if (preco === undefined || preco < 0) {
     return `${rotulo}: "precoPorEmbalagem" deve ser um número, ex.: 4.5 ou 4,5.`;
   }
+  const porPeso = precoPorKg !== undefined || (unidade === "kg" && quantidade === 1 && !Number.isInteger(valor));
   return {
     nome: bruto.nome.trim(),
     marca: typeof bruto.marca === "string" && bruto.marca.trim() ? bruto.marca.trim() : undefined,
@@ -113,6 +123,7 @@ function lerLinha(bruto: unknown, n: number): LinhaEntradaMercado | string {
     embalagem: { valor, unidade: emb.unidade as UnidadeMedida },
     quantidade,
     precoPorEmbalagem: preco,
+    ...(porPeso ? { vendidoPorPeso: true } : {}),
   };
 }
 
@@ -245,6 +256,7 @@ export function gerarInstrucoesIA(produtos: ProdutoMercado[]): string {
     `- "categoria" é opcional; escolha uma destas ou deixe vazia: ${DEPARTAMENTOS_MERCADO.map((d) => d.rotulo).join(", ")}.`,
     '- "embalagem" é o tamanho de uma unidade vendida: valor numérico e unidade g, kg, ml, L ou un.',
     '- Produto vendido por peso: embalagem é o peso real, "quantidade" 1 e "precoPorEmbalagem" o valor pago.',
+    '- Se a nota mostrar só o preço por kg, informe "precoPorKg" no lugar de "precoPorEmbalagem" (o app calcula o total).',
     '- "quantidade" é o número de embalagens; "precoPorEmbalagem" é o preço de UMA embalagem.',
     '- Taxas (entrega, serviço) em "taxas" e cupons em "descontos"; nunca dentro dos itens.',
     '- "totalPago" é o total final da compra, para conferência.',

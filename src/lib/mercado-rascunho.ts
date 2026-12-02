@@ -1,11 +1,15 @@
 import type { EntradaCompraMercado, OrigemCompra, UnidadeMedida } from "@/types";
 import { parseValorMoeda } from "@/lib/calculos";
+import { deduzirPorPeso, podeVenderPorPeso } from "@/lib/mercado-peso";
 
 export interface LinhaRascunho {
   nome: string;
   marca: string;
   departamentoId?: string;
   sobra?: string;
+  /** Vendido por peso: a linha usa peso, preço por kg e total, com quantidade 1. */
+  porPeso?: boolean;
+  precoPorBase?: string;
   embalagemValor: string;
   unidade: UnidadeMedida;
   quantidade: string;
@@ -53,6 +57,26 @@ function linhaValida(l: unknown): l is LinhaRascunho {
   );
 }
 
+function opcional(texto: string | undefined): number | undefined {
+  return texto?.trim() ? parseValorMoeda(texto) : undefined;
+}
+
+/** Linha por peso: deduz o que faltar entre peso, preço por kg e total; null se faltar informação. */
+export function resolverLinhaPorPeso(l: LinhaRascunho) {
+  return deduzirPorPeso(
+    { peso: opcional(l.embalagemValor), precoPorBase: opcional(l.precoPorBase), total: opcional(l.preco) },
+    l.unidade
+  );
+}
+
+function ehPorPeso(l: LinhaRascunho): boolean {
+  return l.porPeso === true && podeVenderPorPeso(l.unidade);
+}
+
+function linhaEmBranco(l: LinhaRascunho): boolean {
+  return !l.nome.trim() && !l.marca.trim() && !l.embalagemValor.trim() && !l.preco.trim() && !l.precoPorBase?.trim();
+}
+
 function ajusteValido(a: unknown): a is AjusteRascunho {
   return ehObjeto(a) && typeof a.descricao === "string" && typeof a.valor === "string";
 }
@@ -93,17 +117,20 @@ export function converterRascunho(r: RascunhoCompra): { entrada: EntradaCompraMe
   const linhas: EntradaCompraMercado["linhas"] = [];
 
   r.linhas.forEach((l, i) => {
-    const emBranco = !l.nome.trim() && !l.marca.trim() && !l.embalagemValor.trim() && !l.preco.trim();
-    if (emBranco) return;
+    if (linhaEmBranco(l)) return;
     const prefixo = `Linha ${i + 1}:`;
-    const valor = parseValorMoeda(l.embalagemValor);
-    const quantidade = parseValorMoeda(l.quantidade);
-    const preco = parseValorMoeda(l.preco);
+    const porPeso = ehPorPeso(l) ? resolverLinhaPorPeso(l) : null;
+    const valor = porPeso ? porPeso.peso : parseValorMoeda(l.embalagemValor);
+    const quantidade = ehPorPeso(l) ? 1 : parseValorMoeda(l.quantidade);
+    const preco = porPeso ? porPeso.total : parseValorMoeda(l.preco);
     const problemas: string[] = [];
     if (!l.nome.trim()) problemas.push("informe o nome");
-    if (!(valor > 0)) problemas.push("tamanho da embalagem inválido");
-    if (!(quantidade > 0)) problemas.push("quantidade inválida");
-    if (!(preco >= 0)) problemas.push("preço inválido");
+    if (ehPorPeso(l) && !porPeso) problemas.push("informe dois entre peso, preço por kg e total");
+    else {
+      if (!(valor > 0)) problemas.push("tamanho da embalagem inválido");
+      if (!(quantidade > 0)) problemas.push("quantidade inválida");
+      if (!(preco >= 0)) problemas.push("preço inválido");
+    }
     const sobra = l.sobra?.trim() ? parseValorMoeda(l.sobra) : 0;
     if (!(sobra >= 0)) problemas.push("sobra inválida");
     if (problemas.length > 0) {
@@ -118,6 +145,7 @@ export function converterRascunho(r: RascunhoCompra): { entrada: EntradaCompraMe
       quantidade,
       precoPorEmbalagem: preco,
       sobra: sobra > 0 ? sobra : undefined,
+      ...(l.porPeso !== undefined ? { vendidoPorPeso: ehPorPeso(l) } : {}),
     });
   });
 
@@ -144,7 +172,13 @@ export function totalDoRascunho(r: RascunhoCompra): { total: number; completo: b
   let total = 0;
   let completo = true;
   for (const l of r.linhas) {
-    if (!l.nome.trim() && !l.marca.trim() && !l.embalagemValor.trim() && !l.preco.trim()) continue;
+    if (linhaEmBranco(l)) continue;
+    if (ehPorPeso(l)) {
+      const porPeso = resolverLinhaPorPeso(l);
+      if (!l.nome.trim() || !porPeso) completo = false;
+      else total += porPeso.total;
+      continue;
+    }
     const quantidade = parseValorMoeda(l.quantidade);
     const preco = parseValorMoeda(l.preco);
     if (!l.nome.trim() || !(parseValorMoeda(l.embalagemValor) > 0) || !(quantidade > 0) || !(preco >= 0)) {

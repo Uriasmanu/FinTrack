@@ -38,6 +38,7 @@ const completo: DadosApp = {
   produtosMercado: [
     { id: "p1", nome: "Tapioca", marca: "Dona Maria", departamentoId: "graos-cereais" },
     { id: "p2", nome: "Sabão", departamentoId: "limpeza" },
+    { id: "p3", nome: "Contra filé", departamentoId: "carnes-peixes", vendidoPorPeso: true },
   ],
   comprasMercado: [
     {
@@ -53,7 +54,8 @@ const completo: DadosApp = {
   tecnicas: [
     { id: "a", nome: "Puxada de guarda", tipo: "chamada_guarda", confianca: 4 },
     { id: "b", nome: "Guarda fechada", tipo: "guarda", confianca: 7, contextos: { pesado: 6, azul: 4, preta: 0 } },
-    { id: "c", nome: "Costas", tipo: "controle", confianca: 6 },
+    { id: "c", nome: "Costas", tipo: "controle", confianca: 6, defesa: 4 },
+    { id: "f", nome: "Leglock", tipo: "finalizacao", confianca: 0, soDefesa: true, defesa: 3 },
     { id: "d", nome: "Queda de quadril", tipo: "queda", confianca: 3 },
     { id: "e", nome: "Triângulo", tipo: "finalizacao", confianca: 6, finalizei: 3, finalizaram: 2 },
   ],
