@@ -134,6 +134,7 @@ export interface Config {
   leituraKm?: { data: string; km: number };
   /** Intervalo sugerido para a repetição de combustível que o usuário recusou. */
   intervaloCombustivelRecusado?: number;
+  placaCarro?: string;
 }
 
 export interface RegistroDividendoFii {

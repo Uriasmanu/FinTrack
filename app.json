@@ -6,8 +6,13 @@
     "scheme": "fintrack",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
     "android": {
-      "package": "br.com.fintrack"
+      "package": "br.com.fintrack",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon-foreground.png",
+        "backgroundColor": "#14141c"
+      }
     },
     "plugins": [
       "expo-router",

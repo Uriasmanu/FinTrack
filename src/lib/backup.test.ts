@@ -330,4 +330,12 @@ describe("parseBackup — reserva e leitura de km", () => {
       expect("leituraKm" in r.config).toBe(false);
     }
   });
+  it("preserva placaCarro com texto e descarta string vazia ou tipo errado", () => {
+    const ok = parseBackup(JSON.stringify({ transacoes: [], config: { placaCarro: "ABC1D23" } }))!;
+    expect(ok.config.placaCarro).toBe("ABC1D23");
+    for (const ruim of ["", "   ", 123, null]) {
+      const r = parseBackup(JSON.stringify({ transacoes: [], config: { placaCarro: ruim } }))!;
+      expect("placaCarro" in r.config).toBe(false);
+    }
+  });
 });

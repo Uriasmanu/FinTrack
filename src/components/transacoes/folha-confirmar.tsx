@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { Switch, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
+import { Interruptor } from "@/components/interruptor";
 import { ModalFormulario } from "@/components/modal-formulario";
 import { SeletorData } from "@/components/seletor-data";
 import { ehDespesaDeCombustivel } from "@/lib/carro";
 import { hojeISO } from "@/lib/datas";
 import { entradaConfirmacaoValida, montarConfirmacao } from "@/lib/confirmacao";
 import { valorDigitado } from "@/lib/validacao";
-import { useCores } from "@/tema";
 import type { Transacao } from "@/types";
 
 type Props = {
@@ -29,7 +29,6 @@ export function FolhaConfirmar({ transacao, onFechar, onConfirmar }: Props) {
   const [km, setKm] = useState(texto(transacao.kmRodados));
   const [precoLitro, setPrecoLitro] = useState(texto(transacao.precoPorLitro));
   const [foraDaReserva, setForaDaReserva] = useState(transacao.foraDaReserva ?? false);
-  const cores = useCores();
   const [erro, setErro] = useState<string | null>(null);
 
   function confirmar() {
@@ -77,15 +76,7 @@ export function FolhaConfirmar({ transacao, onFechar, onConfirmar }: Props) {
             </View>
           </View>
           <Campo rotulo="Km rodados" valor={km} onChangeText={setKm} teclado="decimal-pad" placeholder="Opcional" />
-          <View className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3">
-            <Text className="text-base text-texto">Não foi perto da reserva</Text>
-            <Switch
-              value={foraDaReserva}
-              onValueChange={setForaDaReserva}
-              trackColor={{ false: cores.elevada, true: cores.marca }}
-              thumbColor={cores.superficie}
-            />
-          </View>
+          <Interruptor rotulo="Não foi perto da reserva" valor={foraDaReserva} onChange={setForaDaReserva} />
         </View>
       ) : null}
       {erro ? <Text className="text-sm text-despesa">{erro}</Text> : null}

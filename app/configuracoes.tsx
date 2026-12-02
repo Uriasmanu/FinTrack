@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Alert, Switch, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as Sharing from "expo-sharing";
 import { File, Paths } from "expo-file-system";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { confirmar } from "@/components/confirmacao";
+import { Interruptor } from "@/components/interruptor";
 import { RolagemSegura } from "@/components/pagina";
 import { storage } from "@/lib/storage";
 import { parseBackup } from "@/lib/backup";
@@ -13,7 +14,6 @@ import { configCarro } from "@/lib/carro";
 import { hojeISO } from "@/lib/datas";
 import { notificacoesPermitidas } from "@/lib/notificacoes";
 import { useFinanceStore } from "@/stores/useFinanceStore";
-import { useCores } from "@/tema";
 import type { Config } from "@/types";
 
 type Escolha = "cancelar" | "exportar" | "substituir";
@@ -95,7 +95,6 @@ async function importar() {
 }
 
 function SecaoLembretes() {
-  const cores = useCores();
   const config = useFinanceStore((s) => s.dados?.config);
   const atualizarConfig = useFinanceStore((s) => s.atualizarConfig);
   const atual = config ? configCarro(config) : null;
@@ -135,15 +134,11 @@ function SecaoLembretes() {
   return (
     <View className="gap-3 pt-4">
       <Text className="text-sm font-semibold text-suave">Lembretes</Text>
-      <View className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3">
-        <Text className="text-base text-texto">Avisar de pagamentos e calibragem</Text>
-        <Switch
-          value={atual.lembretesAtivos}
-          onValueChange={(lembretesAtivos) => void gravar({ lembretesAtivos })}
-          trackColor={{ false: cores.elevada, true: cores.marca }}
-          thumbColor={cores.superficie}
-        />
-      </View>
+      <Interruptor
+        rotulo="Avisar de pagamentos e calibragem"
+        valor={atual.lembretesAtivos}
+        onChange={(lembretesAtivos) => void gravar({ lembretesAtivos })}
+      />
       {atual.lembretesAtivos && !permitido ? (
         <Text className="text-sm text-alerta">As notificações estão bloqueadas. Permita-as nas configurações do Android.</Text>
       ) : null}

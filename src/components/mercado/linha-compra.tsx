@@ -1,7 +1,8 @@
-import { Pressable, Switch, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Campo } from "@/components/campo";
 import { Cartao } from "@/components/cartao";
 import { Chips } from "@/components/chips";
+import { Interruptor } from "@/components/interruptor";
 import { SeloVariacao } from "@/components/mercado/selo-variacao";
 import { Seletor } from "@/components/seletor";
 import { formatarMoeda, parseValorMoeda } from "@/lib/calculos";
@@ -12,7 +13,6 @@ import { dimensaoDaUnidade, unidadeBaseDaDimensao, calcularPrecoPorUnidadeBase }
 import { podeVenderPorPeso } from "@/lib/mercado-peso";
 import { buscarProdutos, chaveProduto, ultimaEmbalagem } from "@/lib/mercado-produtos";
 import { resolverLinhaPorPeso, type LinhaRascunho } from "@/lib/mercado-rascunho";
-import { useCores } from "@/tema";
 import type { CompraMercado, OrigemCompra, ProdutoMercado, UnidadeMedida } from "@/types";
 
 const UNIDADES: { valor: UnidadeMedida; texto: string }[] = [
@@ -48,7 +48,6 @@ function textoValor(n: number): string {
 }
 
 export function LinhaCompra({ linha, onChange, onRemover, produtos, compras, origem, sugerindo, onSugerir }: Props) {
-  const cores = useCores();
   const sugestoes = sugerindo ? buscarProdutos(produtos, linha.nome, 5) : [];
 
   function escolher(produto: ProdutoMercado) {
@@ -122,15 +121,11 @@ export function LinhaCompra({ linha, onChange, onRemover, produtos, compras, ori
       />
       <Chips<UnidadeMedida> opcoes={UNIDADES} valor={linha.unidade} onChange={(unidade) => onChange({ ...linha, unidade })} />
       {podePorPeso ? (
-        <View className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3">
-          <Text className="text-base text-texto">Vendido por peso</Text>
-          <Switch
-            value={porPeso}
-            onValueChange={(ligado) => onChange({ ...linha, porPeso: ligado, ...(ligado ? { quantidade: "1" } : {}) })}
-            trackColor={{ false: cores.elevada, true: cores.marca }}
-            thumbColor={cores.superficie}
-          />
-        </View>
+        <Interruptor
+          rotulo="Vendido por peso"
+          valor={porPeso}
+          onChange={(ligado) => onChange({ ...linha, porPeso: ligado, ...(ligado ? { quantidade: "1" } : {}) })}
+        />
       ) : null}
       {porPeso ? (
         <>

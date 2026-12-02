@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Alert, Pressable, Switch, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
 import { confirmar } from "@/components/confirmacao";
+import { Interruptor } from "@/components/interruptor";
 import { ModalFormulario } from "@/components/modal-formulario";
 import {
   CONFIANCA_MAXIMA,
@@ -13,7 +14,6 @@ import {
   TIPOS_TECNICA,
   trocaApagaContadores,
 } from "@/lib/jiujitsu";
-import { useCores } from "@/tema";
 import type { ContextoTecnica, EntradaTecnica, Tecnica, TipoTecnica } from "@/types";
 
 type Props = {
@@ -82,7 +82,6 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
   const [contextos, setContextos] = useState<Partial<Record<ContextoTecnica, number>>>(tecnica?.contextos ?? {});
   const [defesa, setDefesa] = useState<number | undefined>(tecnica?.defesa);
   const [soDefesa, setSoDefesa] = useState(tecnica?.soDefesa === true);
-  const cores = useCores();
   const [finalizei, setFinalizei] = useState(tecnica?.finalizei ?? 0);
   const [finalizaram, setFinalizaram] = useState(tecnica?.finalizaram ?? 0);
   const [erro, setErro] = useState<string | undefined>();
@@ -131,15 +130,7 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
         valor={tipo}
         onChange={setTipo}
       />
-      <View className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3">
-        <Text className="text-base text-texto">Só defesa (não executo)</Text>
-        <Switch
-          value={soDefesa}
-          onValueChange={setSoDefesa}
-          trackColor={{ false: cores.elevada, true: cores.marca }}
-          thumbColor={cores.superficie}
-        />
-      </View>
+      <Interruptor rotulo="Só defesa (não executo)" valor={soDefesa} onChange={setSoDefesa} />
       {!soDefesa ? (
         <>
       <View className="gap-2">

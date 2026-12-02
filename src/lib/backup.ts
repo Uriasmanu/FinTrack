@@ -158,7 +158,8 @@ function leituraKmValida(v: unknown): v is { data: string; km: number } {
 }
 
 function normalizarConfigCarro(config: Partial<DadosApp["config"]>): Partial<DadosApp["config"]> {
-  const { intervaloCalibragemDias, horaLembrete, lembretesAtivos, leituraKm, intervaloCombustivelRecusado, ...resto } = config;
+  const { intervaloCalibragemDias, horaLembrete, lembretesAtivos, leituraKm, intervaloCombustivelRecusado, placaCarro, ...resto } =
+    config;
   return {
     ...resto,
     ...(leituraKmValida(leituraKm) ? { leituraKm: { data: leituraKm.data, km: leituraKm.km } } : {}),
@@ -166,6 +167,7 @@ function normalizarConfigCarro(config: Partial<DadosApp["config"]>): Partial<Dad
     ...(typeof horaLembrete === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(horaLembrete) ? { horaLembrete } : {}),
     ...(typeof lembretesAtivos === "boolean" ? { lembretesAtivos } : {}),
     ...(Number.isInteger(intervaloCombustivelRecusado) && (intervaloCombustivelRecusado as number) > 0 ? { intervaloCombustivelRecusado } : {}),
+    ...(typeof placaCarro === "string" && placaCarro.trim() ? { placaCarro: placaCarro.trim() } : {}),
   };
 }
 

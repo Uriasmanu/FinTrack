@@ -150,6 +150,10 @@ _Avoid_: Validade
 
 O app acompanha um único carro, que usa só gasolina. O **Abastecimento** é uma **Despesa** comum e por isso afeta o **Saldo**; a **Calibragem** não.
 
+**Placa**:
+Identificação do carro, mostrada junto do modelo na aba Carro; editável a qualquer momento, sem formato fixo.
+_Avoid_: Modelo
+
 **Abastecimento**:
 **Despesa** da categoria Combustível que tem **Litros** e **Km Rodados** anotados.
 _Avoid_: Reabastecimento, gasto com gasolina

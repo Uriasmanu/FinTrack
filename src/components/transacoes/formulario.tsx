@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Pressable, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, Text, TextInput, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import { Botao } from "@/components/botao";
@@ -7,6 +7,7 @@ import { CalculadoraValor } from "@/components/transacoes/calculadora-valor";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
 import { BolinhaCategoria } from "@/components/icone-categoria";
+import { Interruptor } from "@/components/interruptor";
 import { Segmento } from "@/components/segmento";
 import { Seletor } from "@/components/seletor";
 import { SeletorData } from "@/components/seletor-data";
@@ -237,15 +238,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
           </View>
           {dicaAbastecimento ? <Text className="text-xs text-suave">{dicaAbastecimento}</Text> : null}
           <Campo rotulo="Km rodados" valor={km} onChangeText={setKm} teclado="decimal-pad" erro={erros.km} placeholder="Opcional" />
-          <View className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3">
-            <Text className="text-base text-texto">Não foi perto da reserva</Text>
-            <Switch
-              value={foraDaReserva}
-              onValueChange={setForaDaReserva}
-              trackColor={{ false: cores.elevada, true: cores.marca }}
-              thumbColor={cores.superficie}
-            />
-          </View>
+          <Interruptor rotulo="Não foi perto da reserva" valor={foraDaReserva} onChange={setForaDaReserva} />
         </View>
       ) : null}
       {categoriaId === CATEGORIA_ALIMENTACAO ? (
@@ -292,15 +285,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         />
       ) : null}
       {tipoRecorrencia === "unica" ? (
-        <View className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3">
-          <Text className="text-base text-texto">Transação efetivada</Text>
-          <Switch
-            value={confirmada}
-            onValueChange={setConfirmada}
-            trackColor={{ false: cores.elevada, true: cores.marca }}
-            thumbColor={cores.superficie}
-          />
-        </View>
+        <Interruptor rotulo="Transação efetivada" valor={confirmada} onChange={setConfirmada} />
       ) : null}
       <Botao titulo={salvando ? "Salvando..." : rotuloBotao} desabilitado={salvando} onPress={() => void salvar()} />
     </View>

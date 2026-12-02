@@ -3,6 +3,7 @@ import { Alert, Pressable, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { FolhaCalibragem } from "@/components/carro/folha-calibragem";
 import { FolhaKm } from "@/components/carro/folha-km";
+import { FolhaPlaca } from "@/components/carro/folha-placa";
 import { TanqueAnimado } from "@/components/carro/tanque-animado";
 import { GraficoConsumo } from "@/components/carro/grafico-consumo";
 import { Cartao } from "@/components/cartao";
@@ -43,6 +44,7 @@ export default function Carro() {
   const aplicarIntervaloCombustivel = useFinanceStore((s) => s.aplicarIntervaloCombustivel);
   const [registrando, setRegistrando] = useState(false);
   const [atualizandoKm, setAtualizandoKm] = useState(false);
+  const [editandoPlaca, setEditandoPlaca] = useState(false);
 
   const resumo = useMemo(() => (dados ? resumirCarro(dados.transacoes) : null), [dados]);
   const referenciaTanque = useMemo(() => (dados ? referenciaDoTanque(ciclosDoTanque(dados.transacoes)) : null), [dados]);
@@ -72,7 +74,11 @@ export default function Carro() {
   return (
     <RolagemSegura className="flex-1 bg-fundo" contentContainerClassName="gap-3 p-4">
       <Cartao>
-        <Text className="text-lg font-bold tracking-tight text-texto">Peugeot 208 1.0</Text>
+        <Pressable onPress={() => setEditandoPlaca(true)} className="active:opacity-70">
+          <Text className="text-lg font-bold tracking-tight text-texto">
+            Peugeot 208 1.0{dados.config.placaCarro ? ` · ${dados.config.placaCarro}` : ""}
+          </Text>
+        </Pressable>
         <View className="flex-row justify-between">
           <Text className="text-sm text-suave">Tanque</Text>
           <Text className="text-sm font-semibold text-texto">{CAPACIDADE_TANQUE_LITROS} litros</Text>
@@ -174,6 +180,13 @@ export default function Carro() {
         />
       ) : null}
       {registrando ? <FolhaCalibragem onFechar={() => setRegistrando(false)} onSalvar={adicionarCalibragem} /> : null}
+      {editandoPlaca ? (
+        <FolhaPlaca
+          placaAtual={dados.config.placaCarro}
+          onFechar={() => setEditandoPlaca(false)}
+          onSalvar={(placa) => atualizarConfig({ placaCarro: placa || undefined })}
+        />
+      ) : null}
     </RolagemSegura>
   );
 }
