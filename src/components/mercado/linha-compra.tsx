@@ -78,7 +78,16 @@ export function LinhaCompra({ linha, onChange, onRemover, produtos, compras, ori
     precoBase && precoBase > 0 && existente
       ? calcularVariacao([
           ...pontosDoProduto(existente.id, compras),
-          { compraId: "atual", data: "9999-12-31", origem, dimensao, precoPorUnidadeBase: precoBase },
+          {
+            compraId: "atual",
+            data: "9999-12-31",
+            origem,
+            dimensao,
+            precoPorUnidadeBase: precoBase,
+            quantidadeBase: 0,
+            valorPago: 0,
+            itensOrigem: [],
+          },
         ])
       : null;
 

@@ -81,6 +81,16 @@ describe("mercado-consulta", () => {
     const pontos = pontosDoProduto("p1", compras);
     expect(pontos).toHaveLength(1);
     expect(pontos[0].precoPorUnidadeBase).toBeCloseTo(56 / 1.5, 6);
+    expect(pontos[0].quantidadeBase).toBeCloseTo(1.5, 6);
+    expect(pontos[0].valorPago).toBeCloseTo(56, 6);
+    expect(pontos[0].itensOrigem).toHaveLength(2);
+  });
+  it("ponto de preço traz a quantidade e o valor pago da compra", () => {
+    const compras = [compra("a", "2026-10-01", "presencial", [{ embalagem: { valor: 2.114, unidade: "kg" }, preco: 57.04 }])];
+    const pontos = pontosDoProduto("p1", compras);
+    expect(pontos[0].quantidadeBase).toBeCloseTo(2.114, 6);
+    expect(pontos[0].valorPago).toBeCloseTo(57.04, 6);
+    expect(pontos[0].itensOrigem).toEqual([{ embalagem: { valor: 2.114, unidade: "kg" }, quantidade: 1 }]);
   });
   it("item com preço 0 não entra no histórico", () => {
     expect(pontosDoProduto("p1", [compra("a", "2026-10-01", "presencial", [{ preco: 0 }])])).toEqual([]);

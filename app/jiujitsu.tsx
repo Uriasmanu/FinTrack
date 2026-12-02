@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
-import { Chips } from "@/components/chips";
 import { FolhaTecnica } from "@/components/jiujitsu/folha-tecnica";
 import { Radar } from "@/components/jiujitsu/radar";
 import { RolagemSegura } from "@/components/pagina";
+import { Segmento } from "@/components/segmento";
+import { Seletor } from "@/components/seletor";
 import {
   CONTEXTOS_TECNICA,
   dominioPorTipo,
@@ -27,7 +29,7 @@ import { useFinanceStore } from "@/stores/useFinanceStore";
 import { useCores } from "@/tema";
 import type { Tecnica, TipoTecnica } from "@/types";
 
-type Aba = "geral" | "placar" | TipoTecnica;
+type AbaPrincipal = "geral" | "placar";
 
 function numero(n: number): string {
   return String(Math.round(n * 10) / 10).replace(".", ",");
@@ -38,11 +40,18 @@ export default function Jiujitsu() {
   const adicionarTecnica = useFinanceStore((s) => s.adicionarTecnica);
   const editarTecnica = useFinanceStore((s) => s.editarTecnica);
   const excluirTecnica = useFinanceStore((s) => s.excluirTecnica);
-  const [aba, setAba] = useState<Aba>("geral");
+  const [abaPrincipal, setAbaPrincipal] = useState<AbaPrincipal>("geral");
+  const [tipoAberto, setTipoAberto] = useState<TipoTecnica | null>(null);
   const [contextoEscolhido, setContextoEscolhido] = useState<ContextoRadar>("base");
   const [defesaAtiva, setDefesaAtiva] = useState(false);
   const contexto: NotaRadar = defesaAtiva ? "defesa" : contextoEscolhido;
   const [folha, setFolha] = useState<{ tecnica?: Tecnica } | null>(null);
+  const cores = useCores();
+
+  function mudarAbaPrincipal(v: AbaPrincipal) {
+    setAbaPrincipal(v);
+    setTipoAberto(null);
+  }
 
   const tecnicas = dados?.tecnicas;
   const geral = useMemo(() => (tecnicas && tecnicas.length > 0 ? serieGeralNoContexto(tecnicas, contexto) : null), [tecnicas, contexto]);
@@ -50,25 +59,27 @@ export default function Jiujitsu() {
   const dominio = useMemo(() => (tecnicas ? dominioPorTipo(tecnicas) : null), [tecnicas]);
   const medias = useMemo(() => (tecnicas ? mediaPorTipo(tecnicas) : null), [tecnicas]);
   const doTipo = useMemo(
-    () => (tecnicas && aba !== "geral" && aba !== "placar" ? eixosDoTipo(tecnicas, aba, contexto) : null),
-    [tecnicas, aba, contexto]
+    () => (tecnicas && tipoAberto ? eixosDoTipo(tecnicas, tipoAberto, contexto) : null),
+    [tecnicas, tipoAberto, contexto]
   );
   const placar = useMemo(() => (tecnicas ? eixosFinalizacoes(tecnicas) : null), [tecnicas]);
-  const cores = useCores();
   if (!dados || !tecnicas || !medias || !base || !dominio) return null;
 
-  const opcoes: { valor: Aba; texto: string }[] = [
-    { valor: "geral", texto: "Geral" },
-    { valor: "placar", texto: "Placar" },
-    ...TIPOS_TECNICA.map((t) => ({ valor: t as Aba, texto: ROTULOS_TIPO_TECNICA[t] })),
-  ];
   const comContagem = tecnicasDoTipo(tecnicas, "finalizacao").filter((t) => t.finalizei || t.finalizaram);
+  const mostrarControlesContexto = abaPrincipal === "geral";
 
   return (
     <RolagemSegura className="flex-1 bg-fundo" contentContainerClassName="gap-3 p-4">
-      <Chips<Aba> opcoes={opcoes} valor={aba} onChange={setAba} />
-      {aba !== "placar" ? (
-        <Chips<"execucao" | "defesa">
+      <Segmento<AbaPrincipal>
+        opcoes={[
+          { valor: "geral", texto: "Geral" },
+          { valor: "placar", texto: "Placar" },
+        ]}
+        valor={abaPrincipal}
+        onChange={mudarAbaPrincipal}
+      />
+      {mostrarControlesContexto ? (
+        <Segmento<"execucao" | "defesa">
           opcoes={[
             { valor: "execucao", texto: "Execução" },
             { valor: "defesa", texto: "Defesa" },
@@ -77,15 +88,16 @@ export default function Jiujitsu() {
           onChange={(v) => setDefesaAtiva(v === "defesa")}
         />
       ) : null}
-      {aba !== "placar" && !defesaAtiva ? (
-        <Chips<ContextoRadar>
+      {mostrarControlesContexto && !defesaAtiva ? (
+        <Seletor<ContextoRadar>
+          rotulo="Contexto"
           opcoes={[{ valor: "base", texto: ROTULOS_CONTEXTO.base }, ...CONTEXTOS_TECNICA.map((c) => ({ valor: c as ContextoRadar, texto: ROTULOS_CONTEXTO[c] }))]}
           valor={contextoEscolhido}
           onChange={setContextoEscolhido}
         />
       ) : null}
 
-      {aba === "geral" ? (
+      {abaPrincipal === "geral" && tipoAberto === null ? (
         <>
           <Cartao>
             {geral ? (
@@ -117,16 +129,23 @@ export default function Jiujitsu() {
           </Cartao>
           <Cartao>
             {TIPOS_TECNICA.map((t) => (
-              <View key={t} className="flex-row items-center justify-between py-1">
+              <Pressable
+                key={t}
+                onPress={() => setTipoAberto(t)}
+                className="flex-row items-center justify-between py-2 active:opacity-70"
+              >
                 <Text className="text-base text-texto">{ROTULOS_TIPO_TECNICA[t]}</Text>
-                <Text className="text-sm text-suave">
-                  média {numero(medias[t].media)} · {medias[t].quantidade} {medias[t].quantidade === 1 ? "técnica" : "técnicas"}
-                </Text>
-              </View>
+                <View className="flex-row items-center gap-1">
+                  <Text className="text-sm text-suave">
+                    média {numero(medias[t].media)} · {medias[t].quantidade} {medias[t].quantidade === 1 ? "técnica" : "técnicas"}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={16} color={cores.suave} />
+                </View>
+              </Pressable>
             ))}
           </Cartao>
         </>
-      ) : aba === "placar" ? (
+      ) : abaPrincipal === "placar" ? (
         <>
           <Cartao>
             {placar ? (
@@ -159,8 +178,12 @@ export default function Jiujitsu() {
             {comContagem.length === 0 ? <Text className="text-sm text-suave">Nenhum registro ainda.</Text> : null}
           </Cartao>
         </>
-      ) : (
+      ) : tipoAberto !== null ? (
         <>
+          <Pressable onPress={() => setTipoAberto(null)} className="flex-row items-center gap-1 self-start py-1 active:opacity-70">
+            <Ionicons name="chevron-back" size={18} color={cores.marca} />
+            <Text className="text-sm font-semibold text-marca">Voltar · {ROTULOS_TIPO_TECNICA[tipoAberto]}</Text>
+          </Pressable>
           <Cartao>
             {doTipo ? (
               <Radar eixos={doTipo.eixos} />
@@ -180,7 +203,7 @@ export default function Jiujitsu() {
           </Cartao>
           <Botao titulo="Nova técnica" onPress={() => setFolha({})} />
           <Cartao>
-            {tecnicasDoTipo(tecnicas, aba).map((t) => (
+            {tecnicasDoTipo(tecnicas, tipoAberto).map((t) => (
               <Pressable key={t.id} onPress={() => setFolha({ tecnica: t })} className="flex-row items-center justify-between py-2 active:opacity-70">
                 <Text className="flex-1 text-base text-texto">{t.nome}</Text>
                 <Text className="text-base font-semibold text-texto">
@@ -189,15 +212,15 @@ export default function Jiujitsu() {
                 </Text>
               </Pressable>
             ))}
-            {tecnicasDoTipo(tecnicas, aba).length === 0 ? <Text className="text-sm text-suave">Nenhuma técnica cadastrada.</Text> : null}
+            {tecnicasDoTipo(tecnicas, tipoAberto).length === 0 ? <Text className="text-sm text-suave">Nenhuma técnica cadastrada.</Text> : null}
           </Cartao>
         </>
-      )}
+      ) : null}
 
       {folha ? (
         <FolhaTecnica
           tecnica={folha.tecnica}
-          tipoInicial={aba === "geral" || aba === "placar" ? "guarda" : aba}
+          tipoInicial={tipoAberto ?? "guarda"}
           onFechar={() => setFolha(null)}
           onSalvar={(entrada) => (folha.tecnica ? editarTecnica(folha.tecnica.id, entrada) : adicionarTecnica(entrada))}
           onExcluir={folha.tecnica ? () => excluirTecnica(folha.tecnica!.id) : undefined}

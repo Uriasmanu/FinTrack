@@ -1,4 +1,4 @@
-import type { CompraMercado, OrigemCompra, ProdutoMercado, UnidadeMedida } from "@/types";
+import type { CompraMercado, Embalagem, OrigemCompra, ProdutoMercado, UnidadeMedida } from "@/types";
 import { chaveNome, normalizarTexto } from "@/lib/mercado-produtos";
 import {
   dimensaoDaUnidade,
@@ -18,6 +18,12 @@ export interface PontoPreco {
   origem: OrigemCompra;
   dimensao: Dimensao;
   precoPorUnidadeBase: number;
+  /** Soma da quantidade comprada nessa compra, na unidade base da dimensão. */
+  quantidadeBase: number;
+  /** Total pago pelos itens que formam o ponto. */
+  valorPago: number;
+  /** Linhas que formaram o ponto; mais de uma quando o Produto aparece 2x na mesma Compra. */
+  itensOrigem: { embalagem: Embalagem; quantidade: number }[];
 }
 
 export type VariacaoPreco =
@@ -55,16 +61,20 @@ export function pontosDoProduto(produtoId: string, compras: CompraMercado[]): Po
   const pontos: PontoPreco[] = [];
 
   for (const compra of ordenadas) {
-    const porDimensao = new Map<Dimensao, { valor: number; base: number }>();
+    const porDimensao = new Map<
+      Dimensao,
+      { valor: number; base: number; itens: { embalagem: Embalagem; quantidade: number }[] }
+    >();
     for (const item of compra.itens) {
       if (item.produtoId !== produtoId || !(item.precoPorEmbalagem > 0)) continue;
       const dimensao = dimensaoDaUnidade(item.embalagem.unidade);
-      const acumulado = porDimensao.get(dimensao) ?? { valor: 0, base: 0 };
+      const acumulado = porDimensao.get(dimensao) ?? { valor: 0, base: 0, itens: [] };
       acumulado.valor += calcularSubtotalItem(item);
       acumulado.base += quantidadeNaBase(item);
+      acumulado.itens.push({ embalagem: item.embalagem, quantidade: item.quantidade });
       porDimensao.set(dimensao, acumulado);
     }
-    for (const [dimensao, { valor, base }] of porDimensao) {
+    for (const [dimensao, { valor, base, itens }] of porDimensao) {
       if (!(base > 0) || !(valor > 0)) continue;
       pontos.push({
         compraId: compra.id,
@@ -72,6 +82,9 @@ export function pontosDoProduto(produtoId: string, compras: CompraMercado[]): Po
         origem: compra.origem,
         dimensao,
         precoPorUnidadeBase: valor / base,
+        quantidadeBase: base,
+        valorPago: valor,
+        itensOrigem: itens,
       });
     }
   }

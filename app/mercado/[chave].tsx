@@ -8,7 +8,7 @@ import { SeloVariacao } from "@/components/mercado/selo-variacao";
 import { RolagemSegura } from "@/components/pagina";
 import { formatarData } from "@/lib/calculos";
 import { consultarPrecos, ultimoPorOrigem, type FiltroOrigem } from "@/lib/mercado-consulta";
-import { ROTULO_ORIGEM_COMPRA, textoPrecoBase } from "@/lib/mercado-formato";
+import { ROTULO_ORIGEM_COMPRA, textoPrecoBase, textoQuantidadeComprada } from "@/lib/mercado-formato";
 import { unidadeBaseDaDimensao } from "@/lib/mercado-precos";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import type { OrigemCompra } from "@/types";
@@ -67,8 +67,8 @@ export default function DetalheProduto() {
                 <Text className="pt-2 text-xs font-semibold uppercase tracking-wide text-suave">Histórico</Text>
                 {[...m.historico].reverse().map((p) => (
                   <View key={`${p.compraId}-${p.dimensao}`} className="flex-row justify-between">
-                    <Text className="text-sm text-suave">
-                      {formatarData(p.data)} · {ROTULO_ORIGEM_COMPRA[p.origem]}
+                    <Text className="flex-1 text-sm text-suave">
+                      {formatarData(p.data)} · {ROTULO_ORIGEM_COMPRA[p.origem]} · {textoQuantidadeComprada(m.produto, p)}
                     </Text>
                     <Text className="text-sm text-texto">
                       {textoPrecoBase(p.precoPorUnidadeBase, unidadeBaseDaDimensao(p.dimensao))}

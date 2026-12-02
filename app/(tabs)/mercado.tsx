@@ -13,9 +13,9 @@ import { gastoPorDepartamento, gastoPorDia } from "@/lib/mercado-graficos";
 import { periodoDe, type Periodo } from "@/lib/periodo";
 import { SeloVariacao } from "@/components/mercado/selo-variacao";
 import { Cabecalho, Pagina } from "@/components/pagina";
-import { formatarData } from "@/lib/calculos";
+import { formatarData, formatarMoeda } from "@/lib/calculos";
 import { consultarPrecos, type FiltroOrigem } from "@/lib/mercado-consulta";
-import { textoPrecoBase } from "@/lib/mercado-formato";
+import { textoPrecoBase, textoQuantidadeComprada } from "@/lib/mercado-formato";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import { useCores } from "@/tema";
 
@@ -103,13 +103,18 @@ export default function Mercado() {
                     {r.marcas.some((m) => acabando.has(m.produto.id)) ? (
                       <Text className="text-xs font-bold text-alerta">Repor</Text>
                     ) : null}
-                    <SeloVariacao variacao={ultimo.variacao} />
                   </View>
                   <View className="flex-row items-center justify-between">
                     <Text className="text-lg font-bold text-texto">
-                      {textoPrecoBase(ultimo.ultimo.precoPorUnidadeBase, ultimo.unidadeBase)}
+                      {textoQuantidadeComprada(ultimo.produto, ultimo.ultimo)} · {formatarMoeda(ultimo.ultimo.valorPago)}
                     </Text>
                     <Text className="text-xs text-suave">{formatarData(r.ultimaData)}</Text>
+                  </View>
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-xs text-suave">
+                      {textoPrecoBase(ultimo.ultimo.precoPorUnidadeBase, ultimo.unidadeBase)}
+                    </Text>
+                    <SeloVariacao variacao={ultimo.variacao} />
                   </View>
                   {r.maisBarata ? (
                     <Text className="text-xs text-suave">

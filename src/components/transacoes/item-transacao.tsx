@@ -23,7 +23,7 @@ export function ItemTransacao({ transacao: t, categoria, conta, subtipo, primeir
 
   return (
     <View
-      className={`mx-4 overflow-hidden border-x border-borda bg-superficie ${primeiro ? "rounded-t-[20px] border-t" : ""} ${ultimo ? "rounded-b-[20px] border-b" : ""}`}
+      className={`mx-4 overflow-hidden border-x border-borda bg-superficie ${primeiro ? "rounded-t-[20px] border-t" : ""} ${ultimo ? "rounded-b-[20px] border-b" : ""} ${t.confirmada ? "opacity-[0.55]" : ""}`}
     >
       <Pressable
         onPress={onPress}
