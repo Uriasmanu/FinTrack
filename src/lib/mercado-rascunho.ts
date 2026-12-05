@@ -1,5 +1,6 @@
-import type { EntradaCompraMercado, OrigemCompra, UnidadeMedida } from "@/types";
+import type { EntradaCompraMercado, ItemMercado, OrigemCompra, ProdutoMercado, UnidadeMedida } from "@/types";
 import { parseValorMoeda } from "@/lib/calculos";
+import { chaveProduto } from "@/lib/mercado-produtos";
 import { deduzirPorPeso, podeVenderPorPeso } from "@/lib/mercado-peso";
 
 export interface LinhaRascunho {
@@ -39,11 +40,6 @@ export function linhaRascunhoVazia(): LinhaRascunho {
 
 export function rascunhoVazio(hoje: string): RascunhoCompra {
   return { origem: "presencial", data: hoje, linhas: [linhaRascunhoVazia()], taxas: [], descontos: [], observacoes: "" };
-}
-
-/** Rascunho de um dia anterior não deve reaparecer sozinho ao abrir uma compra nova. */
-export function rascunhoExpirado(r: RascunhoCompra, hoje: string): boolean {
-  return r.data !== hoje;
 }
 
 function ehObjeto(v: unknown): v is Record<string, unknown> {
@@ -205,6 +201,54 @@ export function totalDoRascunho(r: RascunhoCompra): { total: number; completo: b
 
 function texto(numero: number): string {
   return String(numero).replace(".", ",");
+}
+
+/** Linha nova de uma Rodada de Compra para um Produto do catálogo: usa o último item comprado, ou a quantidade costumeira se ainda não houver histórico. */
+export function linhaRascunhoDoProduto(produto: ProdutoMercado, ultimo: ItemMercado | null): LinhaRascunho {
+  const base = {
+    nome: produto.nome,
+    marca: produto.marca ?? "",
+    ...(produto.departamentoId ? { departamentoId: produto.departamentoId } : {}),
+  };
+  if (ultimo) {
+    return {
+      ...base,
+      embalagemValor: texto(ultimo.embalagem.valor),
+      unidade: ultimo.embalagem.unidade,
+      quantidade: texto(ultimo.quantidade),
+      preco: texto(ultimo.precoPorEmbalagem),
+    };
+  }
+  return {
+    ...base,
+    embalagemValor: "",
+    unidade: produto.quantidadeCostumeira?.unidade ?? "un",
+    quantidade: produto.quantidadeCostumeira?.valor ?? "1",
+    preco: "",
+  };
+}
+
+/** Já tem uma linha desse Produto na Rodada de Compra em andamento. */
+export function produtoSelecionadoNoRascunho(produto: ProdutoMercado, r: RascunhoCompra): boolean {
+  const chave = chaveProduto(produto.nome, produto.marca);
+  return r.linhas.some((l) => chaveProduto(l.nome, l.marca) === chave);
+}
+
+/** Adiciona o Produto à Rodada de Compra em andamento, descartando linhas em branco; não duplica. */
+export function adicionarProdutoAoRascunho(
+  r: RascunhoCompra,
+  produto: ProdutoMercado,
+  ultimo: ItemMercado | null
+): RascunhoCompra {
+  if (produtoSelecionadoNoRascunho(produto, r)) return r;
+  const linhas = r.linhas.filter((l) => !linhaEmBranco(l));
+  return { ...r, linhas: [...linhas, linhaRascunhoDoProduto(produto, ultimo)] };
+}
+
+/** Tira o Produto da Rodada de Compra em andamento; o catálogo (Repõe Regularmente) não muda. */
+export function removerProdutoDoRascunho(r: RascunhoCompra, produto: ProdutoMercado): RascunhoCompra {
+  const chave = chaveProduto(produto.nome, produto.marca);
+  return { ...r, linhas: r.linhas.filter((l) => chaveProduto(l.nome, l.marca) !== chave) };
 }
 
 export function rascunhoDeCompra(entrada: EntradaCompraMercado): RascunhoCompra {

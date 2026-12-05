@@ -108,7 +108,47 @@ export function mesclarProdutos(
 
 export function removerProdutosSemCompra(produtos: ProdutoMercado[], compras: CompraMercado[]): ProdutoMercado[] {
   const usados = new Set(compras.flatMap((c) => c.itens.map((i) => i.produtoId)));
-  return produtos.filter((p) => usados.has(p.id));
+  return produtos.filter((p) => usados.has(p.id) || p.repoeRegularmente === true);
+}
+
+export function adicionarProdutoCatalogo(
+  produtos: ProdutoMercado[],
+  dados: { nome: string; marca?: string; departamentoId?: string },
+  novoId: () => string
+): ProdutoMercado[] | "duplicado" {
+  const chave = chaveProduto(dados.nome, dados.marca);
+  if (produtos.some((p) => chaveProduto(p.nome, p.marca) === chave)) return "duplicado";
+  const produto: ProdutoMercado = { id: novoId(), nome: dados.nome.trim(), repoeRegularmente: true };
+  const marca = marcaLimpa(dados.marca);
+  if (marca) produto.marca = marca;
+  if (dados.departamentoId) produto.departamentoId = dados.departamentoId;
+  return [...produtos, produto];
+}
+
+export function definirRepoeRegularmente(produtos: ProdutoMercado[], id: string, ativo: boolean): ProdutoMercado[] {
+  return produtos.map((p) => {
+    if (p.id !== id) return p;
+    if (!ativo) {
+      const { repoeRegularmente: _descartado, ...resto } = p;
+      return resto;
+    }
+    return { ...p, repoeRegularmente: true as const };
+  });
+}
+
+export function definirQuantidadeCostumeira(
+  produtos: ProdutoMercado[],
+  id: string,
+  quantidade: ProdutoMercado["quantidadeCostumeira"] | undefined
+): ProdutoMercado[] {
+  return produtos.map((p) => {
+    if (p.id !== id) return p;
+    if (!quantidade) {
+      const { quantidadeCostumeira: _descartada, ...resto } = p;
+      return resto;
+    }
+    return { ...p, quantidadeCostumeira: quantidade };
+  });
 }
 
 export function buscarProdutos(produtos: ProdutoMercado[], texto: string, limite = 8): ProdutoMercado[] {
@@ -134,11 +174,15 @@ export function sugerirProdutosParecidos(produtos: ProdutoMercado[], nome: strin
   });
 }
 
-export function ultimaEmbalagem(produtoId: string, compras: CompraMercado[]): Embalagem | null {
+export function ultimoItemComprado(produtoId: string, compras: CompraMercado[]): ItemMercado | null {
   const ordenadas = [...compras].sort((a, b) => a.data.localeCompare(b.data) || a.criadoEm.localeCompare(b.criadoEm));
   for (let i = ordenadas.length - 1; i >= 0; i--) {
     const itens = ordenadas[i].itens.filter((x) => x.produtoId === produtoId);
-    if (itens.length > 0) return itens[itens.length - 1].embalagem;
+    if (itens.length > 0) return itens[itens.length - 1];
   }
   return null;
+}
+
+export function ultimaEmbalagem(produtoId: string, compras: CompraMercado[]): Embalagem | null {
+  return ultimoItemComprado(produtoId, compras)?.embalagem ?? null;
 }

@@ -8,6 +8,7 @@ import { DEPARTAMENTOS_MERCADO, ROTULO_SEM_DEPARTAMENTO } from "@/lib/departamen
 import type { ProdutoMercado } from "@/types";
 
 type Props = {
+  titulo?: string;
   inicial: ProdutoMercado;
   onFechar: () => void;
   onSalvar: (dados: { nome: string; marca?: string; departamentoId?: string }) => Promise<"ok" | "duplicado">;
@@ -18,7 +19,7 @@ const OPCOES_DEPARTAMENTO = [
   ...DEPARTAMENTOS_MERCADO.map((d) => ({ valor: d.id as string, texto: d.rotulo })),
 ];
 
-export function FormularioProduto({ inicial, onFechar, onSalvar }: Props) {
+export function FormularioProduto({ titulo = "Editar produto", inicial, onFechar, onSalvar }: Props) {
   const [nome, setNome] = useState(inicial.nome);
   const [marca, setMarca] = useState(inicial.marca ?? "");
   const [departamentoId, setDepartamentoId] = useState(inicial.departamentoId ?? "");
@@ -52,7 +53,7 @@ export function FormularioProduto({ inicial, onFechar, onSalvar }: Props) {
 
   return (
     <ModalFormulario onFechar={onFechar}>
-      <Text className="text-2xl font-bold tracking-tight text-texto">Editar produto</Text>
+      <Text className="text-2xl font-bold tracking-tight text-texto">{titulo}</Text>
       <Campo rotulo="Nome" valor={nome} onChangeText={setNome} erro={erro} />
       <Campo rotulo="Marca" valor={marca} onChangeText={setMarca} placeholder="Opcional" />
       <Seletor rotulo="Categoria" valor={departamentoId} opcoes={OPCOES_DEPARTAMENTO} onChange={setDepartamentoId} />

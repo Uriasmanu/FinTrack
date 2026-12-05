@@ -1,14 +1,18 @@
 import { describe, it, expect } from "vitest";
 import {
+  adicionarProdutoAoRascunho,
   converterRascunho,
   lerRascunho,
+  linhaRascunhoDoProduto,
+  produtoSelecionadoNoRascunho,
   rascunhoDeCompra,
-  rascunhoExpirado,
   rascunhoVazio,
+  removerProdutoDoRascunho,
   totalDoRascunho,
   type LinhaRascunho,
   type RascunhoCompra,
 } from "@/lib/mercado-rascunho";
+import type { ItemMercado, ProdutoMercado } from "@/types";
 
 const LINHA_VAZIA: LinhaRascunho = { nome: "", marca: "", embalagemValor: "", unidade: "un", quantidade: "1", preco: "" };
 
@@ -81,10 +85,6 @@ describe("mercado-rascunho", () => {
     const vazio = rascunhoVazio("2026-11-30");
     expect(lerRascunho(JSON.stringify(vazio))).toEqual(vazio);
   });
-  it("rascunhoExpirado é true quando o rascunho é de outro dia", () => {
-    expect(rascunhoExpirado(rascunhoVazio("2026-11-30"), "2026-12-01")).toBe(true);
-    expect(rascunhoExpirado(rascunhoVazio("2026-11-30"), "2026-11-30")).toBe(false);
-  });
   it("rascunhoDeCompra devolve os campos em texto", () => {
     const r = rascunhoDeCompra({
       data: "2026-11-20",
@@ -153,5 +153,62 @@ describe("sobra no rascunho", () => {
     });
     expect(r.linhas[0].sobra).toBe("2");
     expect("sobra" in r.linhas[1]).toBe(false);
+  });
+});
+
+describe("linha de uma Rodada de Compra a partir do catálogo", () => {
+  const PRODUTO: ProdutoMercado = { id: "p1", nome: "Creme de leite", marca: "Mococa", departamentoId: "frios-laticinios" };
+
+  it("com histórico, preenche marca, embalagem, quantidade e preço do último item comprado", () => {
+    const ultimo: ItemMercado = { id: "i1", produtoId: "p1", embalagem: { valor: 200, unidade: "g" }, quantidade: 2, precoPorEmbalagem: 4.5 };
+    expect(linhaRascunhoDoProduto(PRODUTO, ultimo)).toEqual({
+      nome: "Creme de leite",
+      marca: "Mococa",
+      departamentoId: "frios-laticinios",
+      embalagemValor: "200",
+      unidade: "g",
+      quantidade: "2",
+      preco: "4,5",
+    });
+  });
+  it("sem histórico, usa a quantidade costumeira e deixa marca/preço em branco", () => {
+    const produto: ProdutoMercado = { ...PRODUTO, quantidadeCostumeira: { valor: "2", unidade: "un" } };
+    expect(linhaRascunhoDoProduto(produto, null)).toEqual({
+      nome: "Creme de leite",
+      marca: "Mococa",
+      departamentoId: "frios-laticinios",
+      embalagemValor: "",
+      unidade: "un",
+      quantidade: "2",
+      preco: "",
+    });
+  });
+  it("sem histórico e sem quantidade costumeira, usa quantidade 1 e unidade un", () => {
+    expect(linhaRascunhoDoProduto(PRODUTO, null)).toMatchObject({ quantidade: "1", unidade: "un" });
+  });
+});
+
+describe("selecionar um Produto para a Rodada de Compra", () => {
+  const PRODUTO: ProdutoMercado = { id: "p1", nome: "Creme de leite", marca: "Mococa" };
+
+  it("produtoSelecionadoNoRascunho é falso quando não há linha com o mesmo nome e marca", () => {
+    expect(produtoSelecionadoNoRascunho(PRODUTO, rascunhoVazio("2026-11-30"))).toBe(false);
+  });
+  it("adicionarProdutoAoRascunho acrescenta a linha e tira linhas em branco", () => {
+    const r = adicionarProdutoAoRascunho(rascunhoVazio("2026-11-30"), PRODUTO, null);
+    expect(r.linhas).toHaveLength(1);
+    expect(r.linhas[0].nome).toBe("Creme de leite");
+    expect(produtoSelecionadoNoRascunho(PRODUTO, r)).toBe(true);
+  });
+  it("adicionarProdutoAoRascunho não duplica quem já está selecionado", () => {
+    const r = adicionarProdutoAoRascunho(rascunhoVazio("2026-11-30"), PRODUTO, null);
+    const outraVez = adicionarProdutoAoRascunho(r, PRODUTO, null);
+    expect(outraVez.linhas).toHaveLength(1);
+  });
+  it("removerProdutoDoRascunho tira a linha daquele Produto", () => {
+    const r = adicionarProdutoAoRascunho(rascunhoVazio("2026-11-30"), PRODUTO, null);
+    const removido = removerProdutoDoRascunho(r, PRODUTO);
+    expect(removido.linhas).toEqual([]);
+    expect(produtoSelecionadoNoRascunho(PRODUTO, removido)).toBe(false);
   });
 });

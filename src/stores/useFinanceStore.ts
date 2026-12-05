@@ -10,6 +10,7 @@ import type {
   AtivoFii,
   EntradaCompraMercado,
   EntradaTecnica,
+  ProdutoMercado,
 } from "@/types";
 import { incluirTecnica, removerTecnica, substituirTecnica } from "@/lib/jiujitsu";
 import { storage } from "@/lib/storage";
@@ -26,7 +27,13 @@ import {
 import { aplicarIntervalo, completarSeriesPorDias, reagendarPendentesDeCombustivel } from "@/lib/serie-por-dias";
 import { hojeISO } from "@/lib/datas";
 import { listarAbastecimentos } from "@/lib/carro";
-import { mesclarProdutos, renomearProduto } from "@/lib/mercado-produtos";
+import {
+  adicionarProdutoCatalogo,
+  definirQuantidadeCostumeira,
+  definirRepoeRegularmente,
+  mesclarProdutos,
+  renomearProduto,
+} from "@/lib/mercado-produtos";
 import { obterCategoriasDefault, obterConfigDefault, obterMetasDefault } from "@/data/defaults";
 import {
   criarTransacoesRecorrentes,
@@ -83,6 +90,16 @@ interface FinanceState {
   excluirDespesaDeCompra: (transacaoId: string, excluirCompra: boolean) => Promise<void>;
   renomearProdutoMercado: (id: string, nome: string, marca?: string, departamentoId?: string) => Promise<"ok" | "duplicado">;
   mesclarProdutosMercado: (manterId: string, absorverId: string) => Promise<void>;
+  adicionarProdutoCatalogoMercado: (dados: {
+    nome: string;
+    marca?: string;
+    departamentoId?: string;
+  }) => Promise<"ok" | "duplicado">;
+  definirRepoeRegularmenteMercado: (id: string, ativo: boolean) => Promise<void>;
+  definirQuantidadeCostumeiraMercado: (
+    id: string,
+    quantidade: ProdutoMercado["quantidadeCostumeira"] | undefined
+  ) => Promise<void>;
   adicionarCalibragem: (dados: { data: string; psi?: number }) => Promise<void>;
   excluirCalibragem: (id: string) => Promise<void>;
   adicionarTecnica: (entrada: EntradaTecnica) => Promise<"ok" | "duplicado">;
@@ -930,6 +947,29 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (produtos === "duplicado") return "duplicado";
     await gravarMercado(set, state, { produtosMercado: produtos, comprasMercado: state.comprasMercado });
     return "ok";
+  },
+
+  adicionarProdutoCatalogoMercado: async (dados) => {
+    const state = get().dados;
+    if (!state) return "ok";
+    const produtos = adicionarProdutoCatalogo(state.produtosMercado, dados, gerarId);
+    if (produtos === "duplicado") return "duplicado";
+    await gravarMercado(set, state, { produtosMercado: produtos, comprasMercado: state.comprasMercado });
+    return "ok";
+  },
+
+  definirRepoeRegularmenteMercado: async (id, ativo) => {
+    const state = get().dados;
+    if (!state) return;
+    const produtos = definirRepoeRegularmente(state.produtosMercado, id, ativo);
+    await gravarMercado(set, state, { produtosMercado: produtos, comprasMercado: state.comprasMercado });
+  },
+
+  definirQuantidadeCostumeiraMercado: async (id, quantidade) => {
+    const state = get().dados;
+    if (!state) return;
+    const produtos = definirQuantidadeCostumeira(state.produtosMercado, id, quantidade);
+    await gravarMercado(set, state, { produtosMercado: produtos, comprasMercado: state.comprasMercado });
   },
 
   mesclarProdutosMercado: async (manterId, absorverId) => {

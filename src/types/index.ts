@@ -168,6 +168,10 @@ export interface ProdutoMercado {
   departamentoId?: string;
   /** Comprado pelo peso real, como no açougue; a próxima compra já abre por peso. */
   vendidoPorPeso?: true;
+  /** Candidato automático toda vez que uma nova Rodada de Compra é montada. */
+  repoeRegularmente?: true;
+  /** Só usada para preencher uma linha nova quando o Produto ainda não tem nenhuma Compra de Mercado. */
+  quantidadeCostumeira?: { valor: string; unidade: UnidadeMedida };
 }
 
 export interface Embalagem {

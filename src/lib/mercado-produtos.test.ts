@@ -1,8 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
+  adicionarProdutoCatalogo,
   aplicarCatalogoNasLinhas,
   buscarProdutos,
   chaveProduto,
+  definirQuantidadeCostumeira,
+  definirRepoeRegularmente,
   mesclarProdutos,
   normalizarTexto,
   removerProdutosSemCompra,
@@ -10,6 +13,7 @@ import {
   resolverProdutos,
   sugerirProdutosParecidos,
   ultimaEmbalagem,
+  ultimoItemComprado,
 } from "@/lib/mercado-produtos";
 import type { CompraMercado, ItemMercado, LinhaEntradaMercado, ProdutoMercado } from "@/types";
 
@@ -81,6 +85,11 @@ describe("mercado-produtos", () => {
     const r = removerProdutosSemCompra([CAFE, outro], [compra("c1", "2026-01-01", [item("a", "p1")])]);
     expect(r.map((p) => p.id)).toEqual(["p1"]);
   });
+  it("removerProdutosSemCompra poupa quem tem repoeRegularmente mesmo sem nenhuma compra", () => {
+    const outro: ProdutoMercado = { id: "p2", nome: "Água de coco", repoeRegularmente: true };
+    const r = removerProdutosSemCompra([CAFE, outro], [compra("c1", "2026-01-01", [item("a", "p1")])]);
+    expect(r.map((p) => p.id)).toEqual(["p1", "p2"]);
+  });
   it("buscar: prefixo antes de contido; texto vazio devolve []", () => {
     const produtos: ProdutoMercado[] = [
       { id: "1", nome: "Creme de leite" },
@@ -107,6 +116,42 @@ describe("mercado-produtos", () => {
     ];
     expect(ultimaEmbalagem("p1", compras)).toEqual({ valor: 250, unidade: "kg" });
     expect(ultimaEmbalagem("p9", compras)).toBeNull();
+  });
+  it("ultimoItemComprado pega o item inteiro da compra mais recente", () => {
+    const compras = [
+      compra("c1", "2026-01-01", [item("a", "p1", 500)]),
+      compra("c2", "2026-03-01", [item("b", "p1", 250)]),
+    ];
+    expect(ultimoItemComprado("p1", compras)).toEqual(item("b", "p1", 250));
+    expect(ultimoItemComprado("p9", compras)).toBeNull();
+  });
+});
+
+describe("catálogo sem compra (Repõe Regularmente)", () => {
+  it("adicionarProdutoCatalogo cria um Produto novo marcado como repõe regularmente", () => {
+    const r = adicionarProdutoCatalogo([], { nome: "Água de coco" }, sequencia());
+    expect(r).not.toBe("duplicado");
+    const produtos = r as ProdutoMercado[];
+    expect(produtos).toEqual([{ id: "n1", nome: "Água de coco", repoeRegularmente: true }]);
+  });
+  it("adicionarProdutoCatalogo aceita marca e departamento opcionais", () => {
+    const r = adicionarProdutoCatalogo([], { nome: "Sabão", marca: "Omo", departamentoId: "limpeza" }, sequencia()) as ProdutoMercado[];
+    expect(r[0]).toEqual({ id: "n1", nome: "Sabão", marca: "Omo", departamentoId: "limpeza", repoeRegularmente: true });
+  });
+  it("adicionarProdutoCatalogo recusa nome+marca já existente no catálogo", () => {
+    expect(adicionarProdutoCatalogo([CAFE], { nome: "Café", marca: "Pilão" }, sequencia())).toBe("duplicado");
+  });
+  it("definirRepoeRegularmente liga e desliga a marcação", () => {
+    const ligado = definirRepoeRegularmente([CAFE], "p1", true);
+    expect(ligado[0].repoeRegularmente).toBe(true);
+    const desligado = definirRepoeRegularmente(ligado, "p1", false);
+    expect(desligado[0].repoeRegularmente).toBeUndefined();
+  });
+  it("definirQuantidadeCostumeira define e limpa a quantidade costumeira", () => {
+    const definida = definirQuantidadeCostumeira([CAFE], "p1", { valor: "2", unidade: "un" });
+    expect(definida[0].quantidadeCostumeira).toEqual({ valor: "2", unidade: "un" });
+    const limpa = definirQuantidadeCostumeira(definida, "p1", undefined);
+    expect(limpa[0].quantidadeCostumeira).toBeUndefined();
   });
 });
 

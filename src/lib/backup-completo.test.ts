@@ -39,6 +39,7 @@ const completo: DadosApp = {
     { id: "p1", nome: "Tapioca", marca: "Dona Maria", departamentoId: "graos-cereais" },
     { id: "p2", nome: "Sabão", departamentoId: "limpeza" },
     { id: "p3", nome: "Contra filé", departamentoId: "carnes-peixes", vendidoPorPeso: true },
+    { id: "p4", nome: "Água de coco", repoeRegularmente: true, quantidadeCostumeira: { valor: "2", unidade: "un" } },
   ],
   comprasMercado: [
     {

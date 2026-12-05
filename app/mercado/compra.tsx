@@ -19,7 +19,6 @@ import {
   lerRascunho,
   linhaRascunhoVazia,
   rascunhoDeCompra,
-  rascunhoExpirado,
   rascunhoVazio,
   totalDoRascunho,
   type RascunhoCompra,
@@ -43,9 +42,8 @@ export default function TelaCompra() {
   const edicao = id ? dados?.comprasMercado.find((c) => c.id === id) : undefined;
   const [rascunho, setRascunho] = useState<RascunhoCompra>(() => {
     if (edicao && dados) return rascunhoDeCompra(compraParaEntrada(edicao, dados.produtosMercado));
-    const hoje = hojeISO();
     const salvo = lerRascunho(storage.lerRascunhoMercado());
-    return salvo && !rascunhoExpirado(salvo, hoje) ? salvo : rascunhoVazio(hoje);
+    return salvo ?? rascunhoVazio(hojeISO());
   });
   const [salvando, setSalvando] = useState(false);
   const [linhaSugerindo, setLinhaSugerindo] = useState<number | null>(null);

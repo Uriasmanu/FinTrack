@@ -275,6 +275,31 @@ describe("parseBackup — mercado", () => {
       { id: "b", nome: "Arroz" },
     ]);
   });
+  it("preserva repoeRegularmente e quantidadeCostumeira válidos", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        produtosMercado: [
+          { id: "a", nome: "Água de coco", repoeRegularmente: true, quantidadeCostumeira: { valor: "2", unidade: "un" } },
+        ],
+      })
+    )!;
+    expect(d.produtosMercado).toEqual([
+      { id: "a", nome: "Água de coco", repoeRegularmente: true, quantidadeCostumeira: { valor: "2", unidade: "un" } },
+    ]);
+  });
+  it("descarta repoeRegularmente e quantidadeCostumeira inválidos", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        produtosMercado: [
+          { id: "a", nome: "Café", repoeRegularmente: "sim", quantidadeCostumeira: { valor: 2, unidade: "un" } },
+          { id: "b", nome: "Leite", quantidadeCostumeira: { valor: "2", unidade: "caixa" } },
+        ],
+      })
+    )!;
+    expect(d.produtosMercado).toEqual([{ id: "a", nome: "Café" }, { id: "b", nome: "Leite" }]);
+  });
 });
 
 describe("parseBackup — sobra", () => {

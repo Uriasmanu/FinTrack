@@ -1,4 +1,4 @@
-import type { DadosApp, Tecnica, TipoTecnica } from "@/types";
+import type { DadosApp, Tecnica, TipoTecnica, UnidadeMedida } from "@/types";
 import { confiancaValida, contadorValido, limparContextos, TIPOS_TECNICA } from "@/lib/jiujitsu";
 import { obterConfigDefault } from "@/data/defaults";
 import { departamentoValido } from "@/lib/departamentos-mercado";
@@ -61,6 +61,10 @@ function ajustesValidos(bruto: unknown): never[] {
   ) as never[];
 }
 
+function quantidadeCostumeiraValida(v: unknown): v is { valor: string; unidade: UnidadeMedida } {
+  return ehObjeto(v) && typeof v.valor === "string" && UNIDADES.includes(v.unidade as string);
+}
+
 function normalizarProduto(p: Objeto): DadosApp["produtosMercado"][number] | null {
   if (typeof p.id !== "string" || typeof p.nome !== "string" || !p.nome.trim()) return null;
   return {
@@ -69,6 +73,8 @@ function normalizarProduto(p: Objeto): DadosApp["produtosMercado"][number] | nul
     ...(typeof p.marca === "string" ? { marca: p.marca } : {}),
     ...(departamentoValido(p.departamentoId) ? { departamentoId: p.departamentoId } : {}),
     ...(p.vendidoPorPeso === true ? { vendidoPorPeso: true as const } : {}),
+    ...(p.repoeRegularmente === true ? { repoeRegularmente: true as const } : {}),
+    ...(quantidadeCostumeiraValida(p.quantidadeCostumeira) ? { quantidadeCostumeira: p.quantidadeCostumeira } : {}),
   };
 }
 

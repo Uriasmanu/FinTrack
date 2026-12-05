@@ -56,10 +56,10 @@ export default function Mercado() {
       <ScrollView contentContainerClassName="gap-3 p-4 pb-8" keyboardShouldPersistTaps="handled">
         <View className="flex-row gap-2">
           <View className="flex-1">
-            <Botao titulo="Nova compra" onPress={() => router.push("/mercado/compra" as never)} />
+            <Botao titulo="Lista de Compras" onPress={() => router.push("/mercado/lista" as never)} />
           </View>
           <View className="flex-1">
-            <Botao titulo="Importar" variante="secundario" onPress={() => router.push("/mercado/importar" as never)} />
+            <Botao titulo="Nova compra" variante="secundario" onPress={() => router.push("/mercado/compra" as never)} />
           </View>
         </View>
         {!semCompras ? (
@@ -133,6 +133,9 @@ export default function Mercado() {
           </View>
           <View className="flex-1">
             <Botao titulo="Produtos" variante="secundario" onPress={() => router.push("/mercado/produtos" as never)} />
+          </View>
+          <View className="flex-1">
+            <Botao titulo="Importar" variante="secundario" onPress={() => router.push("/mercado/importar" as never)} />
           </View>
         </View>
       </ScrollView>
