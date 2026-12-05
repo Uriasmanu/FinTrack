@@ -94,13 +94,25 @@ Existe para saber se o preço dos produtos subiu ou desceu, se vale trocar de ma
 Registro de uma ida ao mercado ou de um pedido de entrega, com data, **Origem da Compra**, **Itens de Mercado**, **Taxas de Compra** e **Descontos de Compra**. Registrada pela aba Mercado, gera uma **Despesa** ligada a ela, cujo valor é o total da compra.
 _Avoid_: Compra, nota
 
+**Rodada de Compra**:
+Período de planejamento de uma **Compra de Mercado**, aberto quando o usuário seleciona **Produtos** com **Repõe Regularmente** e fechado quando ele salva a compra. Pode durar vários dias; cada **Produto** selecionado vira uma linha da compra, preenchida aos poucos até o preço, marca e **Embalagem** ficarem certos.
+_Avoid_: Lista de compras, carrinho
+
 **Origem da Compra**:
 Canal em que a **Compra de Mercado** foi feita: iFood, presencial ou outra.
 _Avoid_: Loja, plataforma
 
 **Produto**:
-O que se compara ao longo do tempo: um nome genérico mais uma marca, como "Creme de leite" da Mococa. O tamanho da **Embalagem** não faz parte dele.
+O que se compara ao longo do tempo: um nome genérico mais uma marca, como "Creme de leite" da Mococa. O tamanho da **Embalagem** não faz parte dele. Pode existir sem nenhuma **Compra de Mercado** ainda, quando cadastrado só por causa do **Repõe Regularmente**.
 _Avoid_: Item, mercadoria
+
+**Repõe Regularmente**:
+Marcação de um **Produto**, ligada e desligada a qualquer momento, dizendo que ele entra como candidato toda vez que uma nova rodada de compra é montada. Não exige marca, **Embalagem** nem preço definidos.
+_Avoid_: Favorito, lista fixa
+
+**Quantidade Costumeira**:
+Quantidade e unidade que o usuário espera comprar de um **Produto**, editada manualmente por ele. Só é usada para preencher uma linha nova quando o **Produto** ainda não tem nenhuma **Compra de Mercado** no histórico; havendo histórico, a linha nova usa os dados da compra mais recente.
+_Avoid_: Quantidade padrão, estoque mínimo
 
 **Item de Mercado**:
 Linha de uma **Compra de Mercado**: um **Produto** com sua **Embalagem**, a quantidade comprada e o preço efetivamente pago.
@@ -131,7 +143,7 @@ Abatimento do total da **Compra de Mercado** que não pertence a um **Item de Me
 _Avoid_: Cupom, promoção
 
 **Catálogo de Mercado**:
-Lista dos **Produtos** já comprados, usada para autocompletar e preencher a última **Embalagem**.
+Lista de **Produtos** conhecidos pelo app, usada para autocompletar, preencher a última **Embalagem** e montar a rodada de compra a partir do **Repõe Regularmente**. Inclui tanto os já comprados quanto os cadastrados sem compra ainda.
 _Avoid_: Cadastro de produtos
 
 **Consulta de Preço**:

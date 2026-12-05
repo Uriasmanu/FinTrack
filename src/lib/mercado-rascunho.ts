@@ -41,6 +41,11 @@ export function rascunhoVazio(hoje: string): RascunhoCompra {
   return { origem: "presencial", data: hoje, linhas: [linhaRascunhoVazia()], taxas: [], descontos: [], observacoes: "" };
 }
 
+/** Rascunho de um dia anterior não deve reaparecer sozinho ao abrir uma compra nova. */
+export function rascunhoExpirado(r: RascunhoCompra, hoje: string): boolean {
+  return r.data !== hoje;
+}
+
 function ehObjeto(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === "object" && !Array.isArray(v);
 }

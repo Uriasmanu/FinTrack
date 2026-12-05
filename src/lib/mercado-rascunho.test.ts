@@ -3,6 +3,7 @@ import {
   converterRascunho,
   lerRascunho,
   rascunhoDeCompra,
+  rascunhoExpirado,
   rascunhoVazio,
   totalDoRascunho,
   type LinhaRascunho,
@@ -79,6 +80,10 @@ describe("mercado-rascunho", () => {
   it("ida e volta: o rascunho vazio sobrevive a JSON", () => {
     const vazio = rascunhoVazio("2026-11-30");
     expect(lerRascunho(JSON.stringify(vazio))).toEqual(vazio);
+  });
+  it("rascunhoExpirado é true quando o rascunho é de outro dia", () => {
+    expect(rascunhoExpirado(rascunhoVazio("2026-11-30"), "2026-12-01")).toBe(true);
+    expect(rascunhoExpirado(rascunhoVazio("2026-11-30"), "2026-11-30")).toBe(false);
   });
   it("rascunhoDeCompra devolve os campos em texto", () => {
     const r = rascunhoDeCompra({
