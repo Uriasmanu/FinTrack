@@ -72,4 +72,24 @@ Com esse contexto, procurei mais a fundo:
 
 **Encaminhamento combinado com você:** lançar um ajuste de R$ 10,08, mas de forma rastreável desta vez — descrição clara ("Ajuste de saldo — divergência não identificada") numa categoria própria de ajustes, em vez de descrição "?". Assim, se voltar a acontecer, dá pra olhar o histórico de ajustes e ver se há um padrão (mesma época do mês, valores parecidos) que aponte a causa de vez.
 
-**Não fiz nenhuma mudança de código para esse item** — não há bug confirmado para corrigir; é um processo manual que depende da sua conferência mensal das faturas.
+### Correção de rumo importante (meu erro na análise)
+
+Depois que você aplicou os 3 valores corrigidos (carro, Condomínio, INSS de novembro) no app, recalculei e o saldo **piorou** (foi de ~R$ 10,08 de diferença para ~R$ 10,96, e depois ~R$ 15,52). Eu tinha dito, errado, que essas correções reduziriam a diferença. Na verdade: um valor que o app contava "a mais de despesa" do que o real estava, sem querer, disfarçando parte da divergência — corrigir esse valor aproxima o app da realidade transação a transação, mas pode *afastar* o saldo final do número que você está comparando. Lição registrada em `docs/reconciliacao-saldo-conta.md` pra não repetir esse erro de raciocínio.
+
+### ✅ 2.1 Bug real encontrado e CORRIGIDO: "Editar série → Todas as seguintes" sobrescrevia transações já confirmadas
+
+Ao tentar corrigir o INSS de 02/11 pela tela de edição, o valor de 02/12 (que já estava certo, R$ 1.181,63) foi sobrescrito sem querer para R$ 1.177,07.
+
+**Causa:** em `src/lib/edicao-transacao.ts`, a função `ehSeguinte()` decide quais ocorrências futuras recebem a alteração olhando **só a data** (`t.data >= original.data`). Ela não verificava se a ocorrência já estava `confirmada` (ou seja, já aconteceu de verdade e já foi conferida com o banco). Resultado: editar uma transação recorrente antiga escolhendo "Todas as seguintes" podia reescrever meses que você já tinha confirmado e conferido — exatamente o que causou a perda do valor certo do INSS de dezembro.
+
+**O que mudei:** em `propagarParaSeguintes` (mesma função que o "Todas as seguintes" usa), adicionei uma condição: se a ocorrência seguinte já estiver `confirmada`, ela é pulada — só a transação que você está editando diretamente, e as pendentes/futuras, recebem a alteração. Ocorrências já confirmadas (fatos já acontecidos) ficam intocadas.
+
+**Como validar:**
+1. Rode `npx vitest run` — os 471 testes passam, incluindo um novo teste que cobre exatamente esse cenário ("seguintes não mexe em ocorrências já confirmadas").
+2. No app: crie/edite uma transação recorrente com pelo menos uma ocorrência futura já marcada como confirmada manualmente (ou use "Efetivar"), depois edite uma ocorrência anterior da mesma série escolhendo "Todas as seguintes" — a ocorrência já confirmada não deve mudar de valor.
+
+### Causa provável real, identificada por você
+
+Você encontrou que a transação **30/11 "?" + R$ 91,37** (receita) não tinha nenhum lançamento correspondente no extrato do banco — provavelmente um ajuste manual de um episódio anterior, nunca removido. Você já ajustou isso no app.
+
+Registrei o histórico completo dessa investigação (valores corrigidos, transações "?" que ainda sobraram sem explicação, e um checklist para a próxima vez) em **`docs/reconciliacao-saldo-conta.md`**.

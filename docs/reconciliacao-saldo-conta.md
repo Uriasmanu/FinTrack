@@ -46,20 +46,21 @@ sempre recalcular o saldo final, não só assumir que "corrigir = aproximar do r
 
 Essas correções foram aplicadas no app (fora deste repositório/arquivo).
 
-### Bug real de código encontrado (ainda não corrigido — pendente de aprovação)
+### ✅ Bug real de código encontrado e CORRIGIDO (2026-12-16)
 
 Ao corrigir o INSS de 02/11 pela tela "Editar → Todas as seguintes", o valor de **02/12**
 (que já estava certo, R$ 1.181,63) foi **sobrescrito** para R$ 1.177,07 por engano.
 
 Causa: `src/lib/edicao-transacao.ts`, função `ehSeguinte()` — para transações do tipo
-`recorrente`, ela decide "é uma ocorrência seguinte" olhando **só a data**
-(`t.data >= original.data`), sem checar se a ocorrência já está `confirmada`. Ou seja, editar
-uma transação recorrente antiga com "Todas as seguintes" pode sobrescrever meses **já
+`recorrente`, ela decidia "é uma ocorrência seguinte" olhando **só a data**
+(`t.data >= original.data`), sem checar se a ocorrência já estava `confirmada`. Ou seja, editar
+uma transação recorrente antiga com "Todas as seguintes" podia sobrescrever meses **já
 confirmados/conferidos com o banco**, não só os pendentes/futuros.
 
-**Correção proposta (não aplicada ainda):** `ehSeguinte` não deveria incluir ocorrências com
-`confirmada === true` na propagação de "seguintes" — só a própria `original` e as pendentes
-futuras.
+**Correção aplicada:** em `propagarParaSeguintes` (a função que o "Todas as seguintes" usa),
+ocorrências seguintes que já estão `confirmada: true` agora são puladas — só a transação
+editada diretamente e as pendentes/futuras recebem a alteração. Teste de regressão adicionado
+em `src/lib/edicao-transacao.test.ts` ("seguintes não mexe em ocorrências já confirmadas").
 
 ### Causa provável identificada (2026-12-16, resolvida pela usuária)
 

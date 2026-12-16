@@ -123,6 +123,14 @@ describe("aplicarEdicao", () => {
       [100, "catA"], [150, "catB"], [150, "catB"], [150, "catB"],
     ]);
   });
+  it("seguintes não mexe em ocorrências já confirmadas", () => {
+    const s = serie();
+    s[2] = { ...s[2], confirmada: true };
+    const r = aplicarEdicao(s, s[1], formDe(s[1], { valor: 150, categoriaId: "catB" }), "seguintes");
+    expect(r.map((t) => [t.valor, t.categoriaId])).toEqual([
+      [100, "catA"], [150, "catB"], [100, "catA"], [150, "catB"],
+    ]);
+  });
   it("seguintes desloca as datas pela diferença em dias", () => {
     const s = serie();
     const r = aplicarEdicao(s, s[1], formDe(s[1], { data: "2026-02-20" }), "seguintes");

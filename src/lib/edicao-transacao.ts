@@ -85,6 +85,7 @@ function regenerarParcelas(
   return [...mantidas, ...novas];
 }
 
+/** Ocorrências já confirmadas são fatos já conferidos com o banco; "seguintes" não pode reescrevê-las. */
 function propagarParaSeguintes(
   transacoes: Transacao[],
   original: Transacao,
@@ -93,7 +94,7 @@ function propagarParaSeguintes(
   const deslocamento = novo.data !== original.data ? diasEntre(original.data, novo.data) : 0;
   return transacoes.map((t) => {
     if (t.id === original.id) return comoEditada(original, novo);
-    if (!ehSeguinte(t, original)) return t;
+    if (!ehSeguinte(t, original) || t.confirmada) return t;
     return semCamposDoCarro({
       ...t,
       valor: novo.valor,
