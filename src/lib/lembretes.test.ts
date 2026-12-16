@@ -174,7 +174,7 @@ describe("lembrete de dividendo do FII", () => {
     const r = planejarLembretes({ ...dados([]), ativosFii: [ativoFii()] }, AGORA);
     expect(r).toHaveLength(1);
     expect(r[0].id).toBe("dividendo-f1-2026-12-15");
-    expect(r[0].destino).toBe("/(tabs)/investimentos");
+    expect(r[0].destino).toBe("/investimentos");
     expect(r[0].corpo).toContain("XPTO11");
   });
 

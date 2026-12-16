@@ -16,7 +16,7 @@ export interface LembreteAgendado {
   quando: Date;
   titulo: string;
   corpo: string;
-  destino: "/(tabs)/transacoes" | "/carro" | "/(tabs)/mercado" | "/(tabs)/investimentos";
+  destino: "/(tabs)/transacoes" | "/carro" | "/(tabs)/mercado" | "/investimentos";
 }
 
 /** Próxima ocorrência do dia do dividendo a partir de hoje; dia maior que o mês tem é limitado ao último dia dele. */
@@ -108,7 +108,7 @@ export function planejarLembretes(
       quando: quandoDe(data, hora),
       titulo: "Dividendo pode cair hoje",
       corpo: `${ativoFii.ticker} paga dividendo hoje.`,
-      destino: "/(tabs)/investimentos",
+      destino: "/investimentos",
     });
   }
 

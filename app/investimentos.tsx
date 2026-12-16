@@ -9,7 +9,7 @@ import { FormularioCompraFii } from "@/components/investimentos/formulario-compr
 import { FormularioDividendoFii } from "@/components/investimentos/formulario-dividendo-fii";
 import { CartaoAtivoFii } from "@/components/investimentos/cartao-ativo-fii";
 import { FolhaAcoes } from "@/components/folha-acoes";
-import { Cabecalho, Pagina, RolagemSegura } from "@/components/pagina";
+import { RolagemSegura } from "@/components/pagina";
 import { formatarMoeda } from "@/lib/calculos";
 import { calcularDyMedioCarteira, calcularTotalDividendosMensal, calcularValorCarteiraFii } from "@/lib/calculos-fii";
 import { opcoesPadraoFii } from "@/lib/fii-transacoes";
@@ -62,78 +62,75 @@ export default function TelaInvestimentos() {
     : [];
 
   return (
-    <Pagina>
-      <Cabecalho titulo="Investimentos" />
-      <RolagemSegura contentContainerClassName="gap-3 p-4">
-        <Botao titulo="Novo ativo" onPress={() => setFormularioAtivo({})} />
+    <RolagemSegura contentContainerClassName="gap-3 p-4">
+      <Botao titulo="Novo ativo" onPress={() => setFormularioAtivo({})} />
 
-        {ativos.length > 0 ? (
-          <Cartao>
-            <View className="flex-row justify-between">
-              <View>
-                <Text className="text-xs text-suave">Posição conhecida</Text>
-                <Text className="text-lg font-bold text-texto">{formatarMoeda(calcularValorCarteiraFii(ativos))}</Text>
-              </View>
-              <View>
-                <Text className="text-xs text-suave">Dividendo/mês</Text>
-                <Text className="text-lg font-bold text-texto">{formatarMoeda(calcularTotalDividendosMensal(ativos))}</Text>
-              </View>
-              <View>
-                <Text className="text-xs text-suave">DY médio</Text>
-                <Text className="text-lg font-bold text-texto">{calcularDyMedioCarteira(ativos).toFixed(1)}%</Text>
-              </View>
+      {ativos.length > 0 ? (
+        <Cartao>
+          <View className="flex-row justify-between">
+            <View>
+              <Text className="text-xs text-suave">Posição conhecida</Text>
+              <Text className="text-lg font-bold text-texto">{formatarMoeda(calcularValorCarteiraFii(ativos))}</Text>
             </View>
-          </Cartao>
-        ) : null}
+            <View>
+              <Text className="text-xs text-suave">Dividendo/mês</Text>
+              <Text className="text-lg font-bold text-texto">{formatarMoeda(calcularTotalDividendosMensal(ativos))}</Text>
+            </View>
+            <View>
+              <Text className="text-xs text-suave">DY médio</Text>
+              <Text className="text-lg font-bold text-texto">{calcularDyMedioCarteira(ativos).toFixed(1)}%</Text>
+            </View>
+          </View>
+        </Cartao>
+      ) : null}
 
-        {ativos.length === 0 ? (
-          <Text className="py-6 text-center text-suave">Cadastre o primeiro ativo para começar a acompanhar.</Text>
-        ) : (
-          ativos.map((ativo) => <CartaoAtivoFii key={ativo.id} ativo={ativo} onPress={() => setSelecionado(ativo)} />)
-        )}
+      {ativos.length === 0 ? (
+        <Text className="py-6 text-center text-suave">Cadastre o primeiro ativo para começar a acompanhar.</Text>
+      ) : (
+        ativos.map((ativo) => <CartaoAtivoFii key={ativo.id} ativo={ativo} onPress={() => setSelecionado(ativo)} />)
+      )}
 
-        <FolhaAcoes visivel={selecionado !== null} acoes={acoes} onFechar={() => setSelecionado(null)} />
+      <FolhaAcoes visivel={selecionado !== null} acoes={acoes} onFechar={() => setSelecionado(null)} />
 
-        {formularioAtivo ? (
-          <FormularioAtivoFii
-            key={formularioAtivo.ativo?.id ?? "novo"}
-            inicial={formularioAtivo.ativo}
-            onFechar={() => setFormularioAtivo(null)}
-            onSalvar={(campos) =>
-              formularioAtivo.ativo ? editarAtivoFii(formularioAtivo.ativo.id, campos) : adicionarAtivoFii(campos)
-            }
-          />
-        ) : null}
+      {formularioAtivo ? (
+        <FormularioAtivoFii
+          key={formularioAtivo.ativo?.id ?? "novo"}
+          inicial={formularioAtivo.ativo}
+          onFechar={() => setFormularioAtivo(null)}
+          onSalvar={(campos) =>
+            formularioAtivo.ativo ? editarAtivoFii(formularioAtivo.ativo.id, campos) : adicionarAtivoFii(campos)
+          }
+        />
+      ) : null}
 
-        {comprando ? (
-          <FormularioCompraFii
-            ativo={comprando}
-            contas={dados.contas}
-            opcoesIniciais={opcoes}
-            onFechar={() => setComprando(null)}
-            onSalvar={(entrada, opts) => registrarCompraFii(comprando.id, entrada, opts)}
-          />
-        ) : null}
+      {comprando ? (
+        <FormularioCompraFii
+          ativo={comprando}
+          contas={dados.contas}
+          opcoesIniciais={opcoes}
+          onFechar={() => setComprando(null)}
+          onSalvar={(entrada, opts) => registrarCompraFii(comprando.id, entrada, opts)}
+        />
+      ) : null}
 
-        {registrandoDividendo ? (
-          <FormularioDividendoFii
-            ativo={registrandoDividendo}
-            contas={dados.contas}
-            opcoesIniciais={opcoes}
-            onFechar={() => setRegistrandoDividendo(null)}
-            onSalvar={(entrada, opts) => registrarDividendoFii(registrandoDividendo.id, entrada, opts)}
-          />
-        ) : null}
+      {registrandoDividendo ? (
+        <FormularioDividendoFii
+          ativo={registrandoDividendo}
+          contas={dados.contas}
+          opcoesIniciais={opcoes}
+          onFechar={() => setRegistrandoDividendo(null)}
+          onSalvar={(entrada, opts) => registrarDividendoFii(registrandoDividendo.id, entrada, opts)}
+        />
+      ) : null}
 
-        {vendoDetalhe ? (
-          <DetalheAtivoFii
-            ativo={dados.ativosFii.find((a) => a.id === vendoDetalhe.id) ?? vendoDetalhe}
-            onFechar={() => setVendoDetalhe(null)}
-            onExcluirCompra={(compraId) => excluirCompraFii(vendoDetalhe.id, compraId)}
-            onExcluirDividendo={(dividendoId) => excluirDividendoFii(vendoDetalhe.id, dividendoId)}
-          />
-        ) : null}
-      </RolagemSegura>
-    </Pagina>
+      {vendoDetalhe ? (
+        <DetalheAtivoFii
+          ativo={dados.ativosFii.find((a) => a.id === vendoDetalhe.id) ?? vendoDetalhe}
+          onFechar={() => setVendoDetalhe(null)}
+          onExcluirCompra={(compraId) => excluirCompraFii(vendoDetalhe.id, compraId)}
+          onExcluirDividendo={(dividendoId) => excluirDividendoFii(vendoDetalhe.id, dividendoId)}
+        />
+      ) : null}
+    </RolagemSegura>
   );
 }

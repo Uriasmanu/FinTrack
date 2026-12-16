@@ -139,3 +139,15 @@ Rodei os dois agora: **540 testes passando, typecheck sem erro.**
 3. No resumo do mês (tela Início), confira que esse valor **não** entra nas somas de receita nem de despesa do mês (é só uma movimentação entre contas suas).
 4. Exclua uma das duas pernas no Extrato e confira que a outra some junto.
 5. Abra o cadastro de uma conta nova e escolha o tipo "Investimento" — confira a frase de apoio indicando a aba Investimentos.
+
+---
+
+## Ajuste rápido: barra de baixo apertada
+
+Depois da rodada 1, a barra de abas ficou com 5 abas + o botão central de nova transação (6 elementos numa linha só), e você achou que ficou apertada/feia. Você pediu pra tirar "Investimentos" da barra e voltar ao formato original.
+
+**O que mudei:** a barra de abas voltou a ter só 4 abas (Início, Extrato, Mercado, Mais) + o botão central, igual era antes da rodada 1. A tela Investimentos não sumiu — ela virou mais um item dentro da aba **Mais**, junto com Contas, Cartões, Carro etc. (mesmo padrão de navegação que essas telas já usavam). O arquivo `app/(tabs)/investimentos.tsx` virou `app/investimentos.tsx` (segue o mesmo padrão de Contas/Carro/Cartões, que também não ficam na barra).
+
+**Arquivos:** `app/(tabs)/_layout.tsx` (barra voltou ao original), `app/_layout.tsx` (rota `investimentos` registrada com título, como as outras telas fora da barra), `app/(tabs)/mais.tsx` (novo item "Investimentos"), `app/investimentos.tsx` (tela movida pra fora da barra), `src/lib/lembretes.ts`/`lembretes.test.ts` (o aviso de dividendo agora leva pra `/investimentos` em vez da rota antiga da aba).
+
+**Validar:** `npm test` (540 passando) e `npx tsc --noEmit` (sem erro) continuam ok. Manual: abra a aba Mais → toque em "Investimentos" → deve abrir a mesma tela de sempre, com botão de voltar no topo.
