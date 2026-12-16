@@ -17,3 +17,59 @@ C:\git\FinTrack\shareFile-6.pdf
 
 Até dia 10 estava igual
 C:\git\FinTrack\fintrack-2026-12-16.json
+
+---
+
+## Análise e correções (2026-12-16)
+
+### ✅ 1. Título duplicado em despesas parceladas (CORRIGIDO)
+
+**O que achei:** quando você cadastra uma despesa **parcelada** (ex: "carro" em 48x), o código que gera as parcelas (`src/lib/transacoes.ts`, função `criarTransacoesRecorrentes`) já grava o número da parcela dentro do próprio título, tipo `"carro 24/48"`. Isso é proposital, é assim que o app sabe qual parcela é qual.
+
+O bug era que, na **hora de mostrar** a transação na lista (tela de Transações) e na tela inicial (Próximas transações), o código pegava esse título que já tinha "24/48" escrito nele e **colava o "24/48" de novo no final**. Resultado: a lista mostrava `"carro 24/48  24/48"`.
+
+Confirmei isso abrindo o seu backup (`fintrack-2026-12-16.json`): tem dezenas de transações parceladas (ex: "MEI 1/2", "carro 23/48" até "carro 70/48"...) que sofriam exatamente desse problema na tela.
+
+**Por que acontecia (raciocínio):** existe uma regra de negócio ("qual é o sufixo da parcela") guardada em dois lugares ao mesmo tempo sem elas saberem uma da outra:
+1. Dentro do texto salvo no banco (`descricao: "carro 24/48"`)
+2. De novo, calculada na hora de desenhar a tela (`parcelaAtual/totalParcelas`)
+
+Quando duas partes do código calculam a "mesma coisa" separadamente, mais cedo ou mais tarde elas vão se desencontrar — foi exatamente o que aconteceu aqui.
+
+**O que mudei:** removi o trecho que recalculava e colava o sufixo de novo, em dois arquivos:
+- `src/components/transacoes/item-transacao.tsx` (lista de transações)
+- `src/components/dashboard/proximas.tsx` (card "Próximas transações" da tela inicial)
+
+Agora os dois só exibem `t.descricao`, confiando no texto que já vem pronto do banco de dados — sem recalcular nada.
+
+**Como validar:**
+1. Rode `npx vitest run` — os 470 testes continuam passando (não mexi em nenhuma lógica de dados, só em exibição).
+2. No app, abra a tela de Transações e procure por uma despesa parcelada (ex: "carro"). O título deve aparecer só uma vez, tipo `carro 24/48`, sem repetir.
+3. Confira também o card "Próximas transações" na tela inicial.
+
+**O que eu NÃO mexi (fica para você decidir):** ao abrir uma parcela para editar, o campo "Descrição" mostra o texto completo salvo (ex: "carro 23/48"). Se você só quiser renomear "carro" para outra coisa sem trocar a parcela atual, corre o risco de apagar o "23/48" sem perceber — porque é um texto só, não dois campos separados. Resolver isso de verdade significaria separar "título" de "número da parcela" como dois dados diferentes, o que é uma mudança maior (mexe em vários testes existentes que dependem do formato atual). Não fiz essa mudança porque a diretriz #9 pede para perguntar antes de implementar lógica nova — me avise se quiser que eu faça essa separação.
+
+### ⏳ 2. Divergência de saldo em conta (EM INVESTIGAÇÃO — preciso de mais uma informação sua)
+
+Comparei o `fintrack-2026-12-16.json` com o extrato `shareFile-6.pdf` (conta corrente Itaú).
+
+**O que descobri:** sua conta do Itaú tem um mecanismo de "investimento automático" (os lançamentos "RESGATE COFRINHOS" / "SAÍDA APLICAÇÃO COFRINHOS" no extrato): todo dinheiro que sobra na conta no fim do dia é varrido automaticamente para uma aplicação, e quando falta dinheiro para pagar algo, o banco resgata de volta. Por isso o extrato mostra o "Saldo em conta" oficial sempre em R$ 0,00 — o banco nunca deixa sobrar nada parado.
+
+Isso é relevante porque o FinTrack **não modela esse vai-e-vem automático**. Ele só sabe da sua despesa "Cartão de crédito itau" de R$ 278,78 lançada em 16/12 — mas no extrato real, essa despesa foi coberta por um resgate automático de R$ 278,77 (um centavo de diferença por arredondamento), e não por dinheiro que "já estava" na conta.
+
+Você confirmou que o "2097" veio da tela principal do app do banco (saldo disponível). Fazendo as contas com os lançamentos do extrato entre 10/12 e 16/12, não fechei ainda o motivo exato dos ~R$ 11 de diferença — pode ser esse mecanismo de investimento automático distorcendo a comparação, ou pode ter uma transação faltando/duplicada no app nesse intervalo.
+
+**Você confirmou:** o cofrinho é só um "estacionamento" do dinheiro para render — ele sempre volta quando precisa pagar algo, então não deveria causar divergência real. Isso descarta a hipótese do investimento automático como causa.
+
+**Segunda rodada de investigação:** você também contou que isso já é a **segunda vez** que acontece (a transação "?" de R$ 66,92 do dia 10/12 era, na verdade, um ajuste manual que você já tinha feito para corrigir a *primeira* divergência — não é a causa desta).
+
+Com esse contexto, procurei mais a fundo:
+- Conferi se existe alguma transação duplicada por bug (mesma data + mesmo valor, criada automaticamente) na conta inteira. Achei só 2 coincidências, mas são compras diferentes e legítimas (ex: "esparadrapo" e "adaptador T", ambas R$ 6,00 no mesmo dia) — não é duplicação de sistema.
+- Conferi a lógica de cálculo de saldo (`src/lib/saldos.ts`) e o fluxo de "Efetivar" transação (`use-efetivar.tsx` + `editarTransacao` na store) — não encontrei nenhum caminho de código que gere valor errado ou duplique transação.
+- Comparei especificamente os dois maiores lançamentos de dezembro ("Cartão de crédito itau" R$ 278,78 e "carro 24/48" R$ 2.401,71) com o extrato real — **batem exatamente**, centavo a centavo.
+
+**Conclusão (hipótese mais provável, não um bug de código):** "Cartão de crédito itau" e a parcela do "carro" são lançamentos que você precisa **atualizar manualmente todo mês** para bater com o valor real da fatura/boleto (o financiamento do carro tem parcelas decrescentes no banco, mas o FinTrack gera todas com o mesmo valor até você corrigir "só esta" uma por uma). É o tipo de lançamento onde 1 dígito errado ou um mês esquecido de atualizar passa fácil — e por isso aposto que é a origem mais provável dessas divergências recorrentes, mesmo não tendo certeza de qual mês/valor especificamente causou os R$ 10,08 atuais.
+
+**Encaminhamento combinado com você:** lançar um ajuste de R$ 10,08, mas de forma rastreável desta vez — descrição clara ("Ajuste de saldo — divergência não identificada") numa categoria própria de ajustes, em vez de descrição "?". Assim, se voltar a acontecer, dá pra olhar o histórico de ajustes e ver se há um padrão (mesma época do mês, valores parecidos) que aponte a causa de vez.
+
+**Não fiz nenhuma mudança de código para esse item** — não há bug confirmado para corrigir; é um processo manual que depende da sua conferência mensal das faturas.
