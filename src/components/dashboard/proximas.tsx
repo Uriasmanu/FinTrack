@@ -34,7 +34,6 @@ export function Proximas({ transacoes, categorias, periodo, hoje }: Props) {
               <View className="flex-1">
                 <Text className="font-semibold text-texto" numberOfLines={1}>
                   {t.descricao}
-                  {t.tipoRecorrencia === "parcelado" && t.totalParcelas > 1 ? `  ${t.parcelaAtual}/${t.totalParcelas}` : ""}
                 </Text>
                 <Text className="text-xs text-suave">{formatarData(t.data)}</Text>
               </View>

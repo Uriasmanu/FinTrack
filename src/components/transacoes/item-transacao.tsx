@@ -33,7 +33,6 @@ export function ItemTransacao({ transacao: t, categoria, conta, subtipo, primeir
         <View className="flex-1 gap-0.5">
           <Text className="font-semibold text-texto" numberOfLines={1}>
             {t.descricao}
-            {t.tipoRecorrencia === "parcelado" && t.totalParcelas > 1 ? `  ${t.parcelaAtual}/${t.totalParcelas}` : ""}
           </Text>
           <View className="flex-row items-center gap-1">
             {recorrente ? <Ionicons name="repeat-outline" size={12} color={cores.suave} /> : null}

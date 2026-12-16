@@ -62,6 +62,17 @@ export default function Mercado() {
             <Botao titulo="Nova compra" variante="secundario" onPress={() => router.push("/mercado/compra" as never)} />
           </View>
         </View>
+        <View className="flex-row gap-2">
+          <View className="flex-1">
+            <Botao titulo="Compras" variante="secundario" onPress={() => router.push("/mercado/historico" as never)} />
+          </View>
+          <View className="flex-1">
+            <Botao titulo="Produtos" variante="secundario" onPress={() => router.push("/mercado/produtos" as never)} />
+          </View>
+          <View className="flex-1">
+            <Botao titulo="Importar" variante="secundario" onPress={() => router.push("/mercado/importar" as never)} />
+          </View>
+        </View>
         {!semCompras ? (
           <Cartao>
             <SeletorMes periodo={periodo} onChange={setPeriodo} />
@@ -126,18 +137,6 @@ export default function Mercado() {
             );
           })
         )}
-
-        <View className="flex-row gap-2">
-          <View className="flex-1">
-            <Botao titulo="Compras" variante="secundario" onPress={() => router.push("/mercado/historico" as never)} />
-          </View>
-          <View className="flex-1">
-            <Botao titulo="Produtos" variante="secundario" onPress={() => router.push("/mercado/produtos" as never)} />
-          </View>
-          <View className="flex-1">
-            <Botao titulo="Importar" variante="secundario" onPress={() => router.push("/mercado/importar" as never)} />
-          </View>
-        </View>
       </ScrollView>
     </Pagina>
   );

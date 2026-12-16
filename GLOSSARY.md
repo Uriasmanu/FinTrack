@@ -115,7 +115,7 @@ Quantidade e unidade que o usuário espera comprar de um **Produto**, editada ma
 _Avoid_: Quantidade padrão, estoque mínimo
 
 **Item de Mercado**:
-Linha de uma **Compra de Mercado**: um **Produto** com sua **Embalagem**, a quantidade comprada e o preço efetivamente pago.
+Linha de uma **Compra de Mercado**: um **Produto** com a quantidade comprada e o preço efetivamente pago. A **Embalagem** é opcional; quando ausente, o **Item de Mercado** fica de fora da comparação de **Preço por Unidade Base**.
 _Avoid_: Linha, produto
 
 **Vendido por Peso**:

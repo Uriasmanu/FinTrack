@@ -18,6 +18,7 @@ export default function GerenciarProdutos() {
   const dados = useFinanceStore((s) => s.dados);
   const renomear = useFinanceStore((s) => s.renomearProdutoMercado);
   const mesclar = useFinanceStore((s) => s.mesclarProdutosMercado);
+  const remover = useFinanceStore((s) => s.removerProdutoMercado);
   const [selecionado, setSelecionado] = useState<ProdutoMercado | null>(null);
   const [renomeando, setRenomeando] = useState<ProdutoMercado | null>(null);
   const [mesclando, setMesclando] = useState<ProdutoMercado | null>(null);
@@ -43,10 +44,19 @@ export default function GerenciarProdutos() {
     }
   }
 
+  async function aplicarRemover(produto: ProdutoMercado) {
+    const ok = await confirmar("Excluir produto", `Remover "${rotulo(produto)}" do catálogo?`, "Excluir");
+    if (!ok) return;
+    await remover(produto.id);
+  }
+
   const acoes = selecionado
     ? [
         { texto: "Editar", onPress: () => setRenomeando(selecionado) },
         { texto: "Mesclar com outro", onPress: () => setMesclando(selecionado) },
+        ...(compras(selecionado.id) === 0
+          ? [{ texto: "Excluir", perigo: true, onPress: () => void aplicarRemover(selecionado) }]
+          : []),
       ]
     : [];
 

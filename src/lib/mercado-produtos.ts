@@ -111,6 +111,13 @@ export function removerProdutosSemCompra(produtos: ProdutoMercado[], compras: Co
   return produtos.filter((p) => usados.has(p.id) || p.repoeRegularmente === true);
 }
 
+/** Remove apenas se o Produto não aparece em nenhuma Compra de Mercado; senão, não faz nada. */
+export function removerProdutoCatalogo(produtos: ProdutoMercado[], compras: CompraMercado[], id: string): ProdutoMercado[] {
+  const usado = compras.some((c) => c.itens.some((i) => i.produtoId === id));
+  if (usado) return produtos;
+  return produtos.filter((p) => p.id !== id);
+}
+
 export function adicionarProdutoCatalogo(
   produtos: ProdutoMercado[],
   dados: { nome: string; marca?: string; departamentoId?: string },
