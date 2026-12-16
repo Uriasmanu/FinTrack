@@ -35,6 +35,8 @@ export interface Transacao {
   compraMercadoId?: string;
   /** Marca a transação gerada no vencimento da fatura; ausente nas compras normais do cartão. */
   pagamentoFaturaCartaoId?: string | null;
+  compraFiiId?: string | null;
+  dividendoFiiId?: string | null;
 }
 
 export interface Calibragem {
@@ -141,21 +143,30 @@ export interface Config {
   placaCarro?: string;
 }
 
-export interface RegistroDividendoFii {
+export interface CompraFii {
+  id: string;
+  data: string;
+  quantidadeCotas: number;
+  /** null quando é uma cota antiga e o preço pago não é lembrado. */
+  precoCota: number | null;
+  criadoEm: string;
+}
+
+export interface DividendoFii {
+  id: string;
   competencia: string;
+  dataRecebimento: string;
   valorPorCota: number;
+  criadoEm: string;
 }
 
 export interface AtivoFii {
   id: string;
   ticker: string;
   nome: string;
-  dataCompra: string;
-  precoCota: number;
-  quantidadeCotas: number;
   diaDividendo: number;
-  valorDividendoMensal: number;
-  historicoDividendos: RegistroDividendoFii[];
+  compras: CompraFii[];
+  dividendos: DividendoFii[];
   observacoes?: string;
   ativo: boolean;
   criadoEm: string;

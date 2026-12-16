@@ -1,45 +1,112 @@
-import type { AtivoFii } from "@/types";
+import type { AtivoFii, DividendoFii } from "@/types";
 
-export function calcularValorTotalPosicao(quantidadeCotas: number, precoCota: number): number {
-  return quantidadeCotas * precoCota;
+export function quantidadeCotasAtual(ativo: AtivoFii): number {
+  return ativo.compras.reduce((soma, c) => soma + c.quantidadeCotas, 0);
 }
 
-export function calcularDividendoMensal(valorDividendoMensal: number, quantidadeCotas: number): number {
-  return valorDividendoMensal * quantidadeCotas;
+/** Média ponderada só das compras com preço conhecido; null quando nenhuma cota tem preço lembrado. */
+export function precoMedioCota(ativo: AtivoFii): number | null {
+  const comPreco = ativo.compras.filter((c) => c.precoCota !== null);
+  const quantidade = comPreco.reduce((soma, c) => soma + c.quantidadeCotas, 0);
+  if (quantidade <= 0) return null;
+  const total = comPreco.reduce((soma, c) => soma + c.quantidadeCotas * (c.precoCota as number), 0);
+  return total / quantidade;
 }
 
-export function calcularDividendoAnual(valorDividendoMensal: number, quantidadeCotas: number): number {
-  return valorDividendoMensal * quantidadeCotas * 12;
+export function valorPosicao(ativo: AtivoFii): number | null {
+  const preco = precoMedioCota(ativo);
+  return preco === null ? null : quantidadeCotasAtual(ativo) * preco;
 }
 
-export function calcularDyMensal(valorDividendoMensal: number, precoCota: number): number {
-  if (precoCota <= 0) return 0;
-  return (valorDividendoMensal / precoCota) * 100;
+function compararDividendos(a: DividendoFii, b: DividendoFii): number {
+  return a.competencia.localeCompare(b.competencia) || a.dataRecebimento.localeCompare(b.dataRecebimento);
 }
 
-export function calcularDyAnual(valorDividendoMensal: number, precoCota: number): number {
-  return calcularDyMensal(valorDividendoMensal, precoCota) * 12;
+export function dividendosOrdenados(ativo: AtivoFii): DividendoFii[] {
+  return [...ativo.dividendos].sort(compararDividendos);
+}
+
+export function ultimoDividendoPorCota(ativo: AtivoFii): DividendoFii | null {
+  const ordenados = dividendosOrdenados(ativo);
+  return ordenados[ordenados.length - 1] ?? null;
+}
+
+export function dividendoMensalAtual(ativo: AtivoFii): number {
+  const ultimo = ultimoDividendoPorCota(ativo);
+  return ultimo ? ultimo.valorPorCota * quantidadeCotasAtual(ativo) : 0;
+}
+
+export function dividendoAnualAtual(ativo: AtivoFii): number {
+  return dividendoMensalAtual(ativo) * 12;
+}
+
+export function dyMensalAtual(ativo: AtivoFii): number | null {
+  const preco = precoMedioCota(ativo);
+  const ultimo = ultimoDividendoPorCota(ativo);
+  if (preco === null || preco <= 0 || !ultimo) return null;
+  return (ultimo.valorPorCota / preco) * 100;
+}
+
+export function dyAnualAtual(ativo: AtivoFii): number | null {
+  const mensal = dyMensalAtual(ativo);
+  return mensal === null ? null : mensal * 12;
+}
+
+export type VariacaoFii =
+  | { tipo: "indisponivel" }
+  | { tipo: "primeira" }
+  | { tipo: "subiu" | "desceu" | "estavel"; atual: number; anterior: number; percentual: number };
+
+export const LIMITE_ESTAVEL_PERCENTUAL_FII = 1;
+
+function variacaoEntre(atual: number, anterior: number): VariacaoFii {
+  if (anterior <= 0) return { tipo: "indisponivel" };
+  const percentual = ((atual - anterior) / anterior) * 100;
+  if (Math.abs(percentual) < LIMITE_ESTAVEL_PERCENTUAL_FII) return { tipo: "estavel", atual, anterior, percentual };
+  return { tipo: percentual > 0 ? "subiu" : "desceu", atual, anterior, percentual };
+}
+
+/** Compara os dois últimos dividendos por competência; "subiu" é bom (mais dinheiro recebido). */
+export function variacaoDividendo(ativo: AtivoFii): VariacaoFii {
+  const ordenados = dividendosOrdenados(ativo);
+  if (ordenados.length === 0) return { tipo: "indisponivel" };
+  if (ordenados.length === 1) return { tipo: "primeira" };
+  const [anterior, atual] = ordenados.slice(-2);
+  return variacaoEntre(atual.valorPorCota, anterior.valorPorCota);
+}
+
+/** Compara as duas compras mais recentes com preço conhecido; "subiu" é bom (cota valorizou). */
+export function variacaoPrecoCota(ativo: AtivoFii): VariacaoFii {
+  const comPreco = ativo.compras
+    .filter((c) => c.precoCota !== null)
+    .sort((a, b) => a.data.localeCompare(b.data) || a.criadoEm.localeCompare(b.criadoEm));
+  if (comPreco.length === 0) return { tipo: "indisponivel" };
+  if (comPreco.length === 1) return { tipo: "primeira" };
+  const [anterior, atual] = comPreco.slice(-2);
+  return variacaoEntre(atual.precoCota as number, anterior.precoCota as number);
 }
 
 export function calcularValorCarteiraFii(ativos: AtivoFii[]): number {
-  return ativos.reduce((soma, a) => soma + a.quantidadeCotas * a.precoCota, 0);
+  return ativos.reduce((soma, a) => soma + (valorPosicao(a) ?? 0), 0);
 }
 
 export function calcularTotalDividendosMensal(ativos: AtivoFii[]): number {
-  return ativos.reduce((soma, a) => soma + a.valorDividendoMensal * a.quantidadeCotas, 0);
+  return ativos.reduce((soma, a) => soma + dividendoMensalAtual(a), 0);
 }
 
 export function calcularTotalDividendosAnual(ativos: AtivoFii[]): number {
   return calcularTotalDividendosMensal(ativos) * 12;
 }
 
+/** Ignora, no cálculo, ativos sem preço médio conhecido (não dá pra ponderar algo sem valor). */
 export function calcularDyMedioCarteira(ativos: AtivoFii[]): number {
   const valorTotal = calcularValorCarteiraFii(ativos);
   if (valorTotal === 0) return 0;
   const somaPonderada = ativos.reduce((soma, a) => {
-    const valorAtivo = a.quantidadeCotas * a.precoCota;
-    const dy = calcularDyAnual(a.valorDividendoMensal, a.precoCota);
-    return soma + dy * valorAtivo;
+    const valor = valorPosicao(a);
+    const dy = dyAnualAtual(a);
+    if (valor === null || dy === null) return soma;
+    return soma + dy * valor;
   }, 0);
   return somaPonderada / valorTotal;
 }

@@ -1,5 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { validarTransacao, validarConta, validarCartao, validarCategoria, valorDigitado, idOuVazio } from "@/lib/validacao";
+import {
+  validarTransacao,
+  validarConta,
+  validarCartao,
+  validarCategoria,
+  validarAtivoFii,
+  validarCompraFii,
+  validarDividendoFii,
+  valorDigitado,
+  idOuVazio,
+} from "@/lib/validacao";
 
 const valida = {
   descricao: "Aluguel", valor: "1.234,56", data: "2026-11-05", categoriaId: "cat", contaId: "c1",
@@ -110,6 +120,47 @@ describe("validarCategoria", () => {
     expect(e.nome).toBe("Nome é obrigatório");
     expect(e.cor).toBe("Cor é obrigatória");
     expect(validarCategoria({ nome: "Lazer", cor: "#3B82F6" })).toEqual({});
+  });
+});
+
+describe("validarAtivoFii", () => {
+  it("exige ticker, nome e dia entre 1 e 31", () => {
+    const e = validarAtivoFii({ ticker: " ", nome: " ", diaDividendo: 32 });
+    expect(e.ticker).toBe("Ticker é obrigatório");
+    expect(e.nome).toBe("Nome é obrigatório");
+    expect(e.diaDividendo).toBe("Informe um dia entre 1 e 31");
+    expect(validarAtivoFii({ ticker: "XPTO11", nome: "Fundo", diaDividendo: 15 })).toEqual({});
+  });
+});
+
+describe("validarCompraFii", () => {
+  const valida = { data: "2026-12-01", quantidadeCotas: "10", precoCota: "100", semPreco: false, contaId: "c1" };
+  it("formulário válido não tem erros", () => {
+    expect(validarCompraFii(valida)).toEqual({});
+  });
+  it("exige preço só quando não é cota antiga sem preço", () => {
+    expect(validarCompraFii({ ...valida, semPreco: true, precoCota: "" })).toEqual({});
+    expect(validarCompraFii({ ...valida, precoCota: "" }).precoCota).toBe("Informe um preço válido");
+  });
+  it("exige data, quantidade válida e conta", () => {
+    const e = validarCompraFii({ ...valida, data: "", quantidadeCotas: "0", contaId: "" });
+    expect(e.data).toBe("Data é obrigatória");
+    expect(e.quantidadeCotas).toBe("Informe uma quantidade válida");
+    expect(e.contaId).toBe("Conta é obrigatória");
+  });
+});
+
+describe("validarDividendoFii", () => {
+  const valida = { competencia: "2026-12", dataRecebimento: "2026-12-10", valorPorCota: "1,05", contaId: "c1" };
+  it("formulário válido não tem erros", () => {
+    expect(validarDividendoFii(valida)).toEqual({});
+  });
+  it("exige competência no formato AAAA-MM, data, valor e conta", () => {
+    const e = validarDividendoFii({ competencia: "12/2026", dataRecebimento: "", valorPorCota: "0", contaId: "" });
+    expect(e.competencia).toBe("Informe a competência no formato AAAA-MM");
+    expect(e.dataRecebimento).toBe("Data é obrigatória");
+    expect(e.valorPorCota).toBe("Informe um valor válido");
+    expect(e.contaId).toBe("Conta é obrigatória");
   });
 });
 

@@ -92,6 +92,55 @@ function normalizarCompra(c: Objeto): DadosApp["comprasMercado"][number] | null 
   };
 }
 
+function normalizarCompraFii(c: Objeto): DadosApp["ativosFii"][number]["compras"][number] | null {
+  if (typeof c.id !== "string" || typeof c.data !== "string" || !dataExiste(c.data)) return null;
+  if (!ehNumeroFinito(c.quantidadeCotas) || c.quantidadeCotas <= 0) return null;
+  if (c.precoCota !== null && !(ehNumeroFinito(c.precoCota) && c.precoCota >= 0)) return null;
+  return {
+    id: c.id,
+    data: c.data,
+    quantidadeCotas: c.quantidadeCotas,
+    precoCota: c.precoCota === null ? null : (c.precoCota as number),
+    criadoEm: typeof c.criadoEm === "string" ? c.criadoEm : `${c.data}T00:00:00.000Z`,
+  };
+}
+
+function normalizarDividendoFii(d: Objeto): DadosApp["ativosFii"][number]["dividendos"][number] | null {
+  if (typeof d.id !== "string" || typeof d.competencia !== "string" || !d.competencia.trim()) return null;
+  if (typeof d.dataRecebimento !== "string" || !dataExiste(d.dataRecebimento)) return null;
+  if (!ehNumeroFinito(d.valorPorCota) || d.valorPorCota < 0) return null;
+  return {
+    id: d.id,
+    competencia: d.competencia,
+    dataRecebimento: d.dataRecebimento,
+    valorPorCota: d.valorPorCota,
+    criadoEm: typeof d.criadoEm === "string" ? d.criadoEm : `${d.dataRecebimento}T00:00:00.000Z`,
+  };
+}
+
+function normalizarAtivoFii(a: Objeto): DadosApp["ativosFii"][number] | null {
+  if (typeof a.id !== "string" || typeof a.ticker !== "string" || !a.ticker.trim()) return null;
+  if (typeof a.nome !== "string" || !a.nome.trim()) return null;
+  if (!Number.isInteger(a.diaDividendo) || (a.diaDividendo as number) < 1 || (a.diaDividendo as number) > 31) return null;
+  return {
+    id: a.id,
+    ticker: a.ticker,
+    nome: a.nome,
+    diaDividendo: a.diaDividendo as number,
+    compras: lista<Objeto>(a.compras).flatMap((c) => {
+      const compra = normalizarCompraFii(c);
+      return compra ? [compra] : [];
+    }),
+    dividendos: lista<Objeto>(a.dividendos).flatMap((d) => {
+      const dividendo = normalizarDividendoFii(d);
+      return dividendo ? [dividendo] : [];
+    }),
+    ...(typeof a.observacoes === "string" && a.observacoes.trim() ? { observacoes: a.observacoes } : {}),
+    ativo: a.ativo !== false,
+    criadoEm: typeof a.criadoEm === "string" ? a.criadoEm : new Date().toISOString(),
+  };
+}
+
 function normalizarCalibragem(c: Objeto): DadosApp["calibragens"][number] | null {
   if (typeof c.id !== "string" || typeof c.data !== "string" || !dataExiste(c.data)) return null;
   return ehNumeroFinito(c.psi) && c.psi > 0 ? { id: c.id, data: c.data, psi: c.psi } : { id: c.id, data: c.data };
@@ -206,7 +255,10 @@ export function parseBackup(json: string): DadosApp | null {
       ...m,
       receitasBase: Array.isArray(m.receitasBase) ? m.receitasBase : [],
     })),
-    ativosFii: lista(bruto.ativosFii),
+    ativosFii: lista<Objeto>(bruto.ativosFii).flatMap((a) => {
+      const ativo = normalizarAtivoFii(a);
+      return ativo ? [ativo] : [];
+    }),
     produtosMercado: lista<Objeto>(bruto.produtosMercado).flatMap((p) => {
       const produto = normalizarProduto(p);
       return produto ? [produto] : [];

@@ -100,6 +100,50 @@ export function validarCartao(f: {
   return erros;
 }
 
+export function validarAtivoFii(f: { ticker: string; nome: string; diaDividendo: number }): Erros<"ticker" | "nome" | "diaDividendo"> {
+  const erros: ReturnType<typeof validarAtivoFii> = {};
+  if (!f.ticker.trim()) erros.ticker = "Ticker é obrigatório";
+  if (!f.nome.trim()) erros.nome = "Nome é obrigatório";
+  if (!Number.isInteger(f.diaDividendo) || f.diaDividendo < 1 || f.diaDividendo > 31) {
+    erros.diaDividendo = "Informe um dia entre 1 e 31";
+  }
+  return erros;
+}
+
+export function validarCompraFii(f: {
+  data: string;
+  quantidadeCotas: string;
+  precoCota: string;
+  semPreco: boolean;
+  contaId: string;
+}): Erros<"data" | "quantidadeCotas" | "precoCota" | "contaId"> {
+  const erros: ReturnType<typeof validarCompraFii> = {};
+  if (!f.data) erros.data = "Data é obrigatória";
+  const quantidade = valorDigitado(f.quantidadeCotas);
+  if (Number.isNaN(quantidade) || quantidade <= 0) erros.quantidadeCotas = "Informe uma quantidade válida";
+  if (!f.semPreco) {
+    const preco = valorDigitado(f.precoCota);
+    if (Number.isNaN(preco) || preco <= 0) erros.precoCota = "Informe um preço válido";
+  }
+  if (!f.contaId) erros.contaId = "Conta é obrigatória";
+  return erros;
+}
+
+export function validarDividendoFii(f: {
+  competencia: string;
+  dataRecebimento: string;
+  valorPorCota: string;
+  contaId: string;
+}): Erros<"competencia" | "dataRecebimento" | "valorPorCota" | "contaId"> {
+  const erros: ReturnType<typeof validarDividendoFii> = {};
+  if (!/^\d{4}-\d{2}$/.test(f.competencia)) erros.competencia = "Informe a competência no formato AAAA-MM";
+  if (!f.dataRecebimento) erros.dataRecebimento = "Data é obrigatória";
+  const valor = valorDigitado(f.valorPorCota);
+  if (Number.isNaN(valor) || valor <= 0) erros.valorPorCota = "Informe um valor válido";
+  if (!f.contaId) erros.contaId = "Conta é obrigatória";
+  return erros;
+}
+
 export function validarCategoria(f: { nome: string; cor: string }): Erros<"nome" | "cor"> {
   const erros: Erros<"nome" | "cor"> = {};
   if (!f.nome.trim()) erros.nome = "Nome é obrigatório";

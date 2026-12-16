@@ -24,6 +24,18 @@ import {
   substituirCompraComDespesa,
   type OpcoesDespesaCompra,
 } from "@/lib/mercado-despesa";
+import type { EntradaAtivoFii, EntradaCompraFii, EntradaDividendoFii } from "@/lib/fii";
+import {
+  adicionarAtivoFii as adicionarAtivoFiiLib,
+  editarAtivoFii as editarAtivoFiiLib,
+  registrarCompraComDespesa as registrarCompraFiiComDespesa,
+  registrarDividendoComReceita as registrarDividendoFiiComReceita,
+  removerAtivoFiiComTransacoes,
+  removerCompraComDespesa as removerCompraFiiComDespesa,
+  removerDividendoComReceita as removerDividendoFiiComReceita,
+  type EstadoFiiTransacoes,
+  type OpcoesTransacaoFii,
+} from "@/lib/fii-transacoes";
 import { aplicarIntervalo, completarSeriesPorDias, reagendarPendentesDeCombustivel } from "@/lib/serie-por-dias";
 import { faturaAberta, gerarPagamentosFaturas } from "@/lib/fatura-cartao";
 import { hojeISO } from "@/lib/datas";
@@ -77,12 +89,13 @@ interface FinanceState {
   obterSaldoInicialContas: (contaId?: string) => number;
 
   // Ativos FII
-  ativosFii: AtivoFii[];
-  adicionarAtivoFii: (dados: Omit<AtivoFii, "id" | "criadoEm" | "ativo">) => Promise<void>;
-  editarAtivoFii: (id: string, dados: Partial<AtivoFii>) => Promise<void>;
+  adicionarAtivoFii: (dados: EntradaAtivoFii) => Promise<void>;
+  editarAtivoFii: (id: string, dados: Partial<EntradaAtivoFii>) => Promise<void>;
   excluirAtivoFii: (id: string) => Promise<void>;
-  comprarCotasFii: (id: string, quantidade: number, precoPago: number) => Promise<void>;
-  registrarDividendoFii: (id: string, competencia: string, valorPorCota: number) => Promise<void>;
+  registrarCompraFii: (ativoId: string, entrada: EntradaCompraFii, opcoes: OpcoesTransacaoFii) => Promise<void>;
+  excluirCompraFii: (ativoId: string, compraId: string) => Promise<void>;
+  registrarDividendoFii: (ativoId: string, entrada: EntradaDividendoFii, opcoes: OpcoesTransacaoFii) => Promise<void>;
+  excluirDividendoFii: (ativoId: string, dividendoId: string) => Promise<void>;
   obterAtivosFiiAtivos: () => AtivoFii[];
 
   // Mercado
@@ -143,6 +156,21 @@ async function gravarMercado(
   set: (parcial: { dados: DadosApp }) => void,
   anterior: DadosApp,
   novo: EstadoMercado & Partial<Pick<DadosApp, "transacoes">>
+) {
+  const dados: DadosApp = { ...anterior, ...novo };
+  set({ dados });
+  try {
+    await salvar(dados);
+  } catch (erro) {
+    set({ dados: anterior });
+    throw erro;
+  }
+}
+
+async function gravarFii(
+  set: (parcial: { dados: DadosApp }) => void,
+  anterior: DadosApp,
+  novo: EstadoFiiTransacoes
 ) {
   const dados: DadosApp = { ...anterior, ...novo };
   set({ dados });
@@ -778,142 +806,49 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
   // ==================== FII ====================
 
-  ativosFii: [],
-
   adicionarAtivoFii: async (dados) => {
     const state = get().dados;
     if (!state) return;
-
-    const novoAtivo: AtivoFii = {
-      ...dados,
-      id: gerarId(),
-      ativo: true,
-      criadoEm: new Date().toISOString(),
-    };
-
-    const novoState: DadosApp = {
-      ...state,
-      ativosFii: adicionarItensArray(state.ativosFii, novoAtivo),
-    };
-
-    set({ dados: novoState });
-    try {
-      await salvar(novoState);
-    } catch (erro) {
-      set({ dados: state });
-      throw erro;
-    }
+    const ids = { novoId: gerarId, agora: new Date().toISOString() };
+    await gravarFii(set, state, adicionarAtivoFiiLib(state, dados, ids));
   },
 
   editarAtivoFii: async (id, dados) => {
     const state = get().dados;
     if (!state) return;
-
-    const novoState: DadosApp = {
-      ...state,
-      ativosFii: editarItemArray(state.ativosFii, id, dados),
-    };
-
-    set({ dados: novoState });
-    try {
-      await salvar(novoState);
-    } catch (erro) {
-      set({ dados: state });
-      throw erro;
-    }
+    await gravarFii(set, state, editarAtivoFiiLib(state, id, dados));
   },
 
   excluirAtivoFii: async (id) => {
     const state = get().dados;
     if (!state) return;
-
-    const novoState: DadosApp = {
-      ...state,
-      ativosFii: excluirItemArray(state.ativosFii, id),
-    };
-
-    set({ dados: novoState });
-    try {
-      await salvar(novoState);
-    } catch (erro) {
-      set({ dados: state });
-      throw erro;
-    }
+    await gravarFii(set, state, removerAtivoFiiComTransacoes(state, id));
   },
 
-  comprarCotasFii: async (id, quantidade, precoPago) => {
+  registrarCompraFii: async (ativoId, entrada, opcoes) => {
     const state = get().dados;
     if (!state) return;
-
-    const ativo = state.ativosFii.find((a) => a.id === id);
-    if (!ativo) return;
-
-    const novasCotas = ativo.quantidadeCotas + quantidade;
-    const novoPrecoCota = ativo.quantidadeCotas > 0
-      ? ((ativo.precoCota * ativo.quantidadeCotas) + (precoPago * quantidade)) / novasCotas
-      : precoPago;
-
-    const novosAtivos = state.ativosFii.map((a) => {
-      if (a.id !== id) return a;
-      return {
-        ...a,
-        quantidadeCotas: novasCotas,
-        precoCota: novoPrecoCota,
-      };
-    });
-
-    const novoState: DadosApp = {
-      ...state,
-      ativosFii: novosAtivos,
-    };
-
-    set({ dados: novoState });
-    try {
-      await salvar(novoState);
-    } catch (erro) {
-      set({ dados: state });
-      throw erro;
-    }
+    const ids = { novoId: gerarId, agora: new Date().toISOString() };
+    await gravarFii(set, state, registrarCompraFiiComDespesa(state, ativoId, entrada, opcoes, ids));
   },
 
-  registrarDividendoFii: async (id, competencia, valorPorCota) => {
+  excluirCompraFii: async (ativoId, compraId) => {
     const state = get().dados;
     if (!state) return;
+    await gravarFii(set, state, removerCompraFiiComDespesa(state, ativoId, compraId));
+  },
 
-    const novosAtivos = state.ativosFii.map((a) => {
-      if (a.id !== id) return a;
+  registrarDividendoFii: async (ativoId, entrada, opcoes) => {
+    const state = get().dados;
+    if (!state) return;
+    const ids = { novoId: gerarId, agora: new Date().toISOString() };
+    await gravarFii(set, state, registrarDividendoFiiComReceita(state, ativoId, entrada, opcoes, ids));
+  },
 
-      const historicoExistente = a.historicoDividendos ?? [];
-      const competenciaExiste = historicoExistente.findIndex((h) => h.competencia === competencia);
-
-      let novoHistorico;
-      if (competenciaExiste >= 0) {
-        novoHistorico = historicoExistente.map((h, i) =>
-          i === competenciaExiste ? { competencia, valorPorCota } : h
-        );
-      } else {
-        novoHistorico = [...historicoExistente, { competencia, valorPorCota }];
-      }
-
-      return {
-        ...a,
-        valorDividendoMensal: valorPorCota,
-        historicoDividendos: novoHistorico,
-      };
-    });
-
-    const novoState: DadosApp = {
-      ...state,
-      ativosFii: novosAtivos,
-    };
-
-    set({ dados: novoState });
-    try {
-      await salvar(novoState);
-    } catch (erro) {
-      set({ dados: state });
-      throw erro;
-    }
+  excluirDividendoFii: async (ativoId, dividendoId) => {
+    const state = get().dados;
+    if (!state) return;
+    await gravarFii(set, state, removerDividendoFiiComReceita(state, ativoId, dividendoId));
   },
 
   obterAtivosFiiAtivos: () => {

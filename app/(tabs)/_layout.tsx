@@ -13,6 +13,7 @@ const ABAS: Record<string, { titulo: string; ativo: NomeIcone; inativo: NomeIcon
   index: { titulo: "Início", ativo: "home", inativo: "home-outline" },
   transacoes: { titulo: "Extrato", ativo: "list", inativo: "list-outline" },
   mercado: { titulo: "Mercado", ativo: "cart", inativo: "cart-outline" },
+  investimentos: { titulo: "Investimentos", ativo: "trending-up", inativo: "trending-up-outline" },
   mais: { titulo: "Mais", ativo: "ellipsis-horizontal-circle", inativo: "ellipsis-horizontal-circle-outline" },
 };
 
@@ -72,6 +73,7 @@ function BarraAbas({ state, navigation }: BarraProps) {
         </Pressable>
       </View>
       {aba("mercado")}
+      {aba("investimentos")}
       {aba("mais")}
     </View>
   );
@@ -87,6 +89,7 @@ export default function AbasLayout() {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="transacoes" />
       <Tabs.Screen name="mercado" />
+      <Tabs.Screen name="investimentos" />
       <Tabs.Screen name="mais" />
     </Tabs>
   );

@@ -4,6 +4,7 @@ import { configCarro, HORA_LEMBRETE_PADRAO, statusCalibragem } from "@/lib/carro
 import { hojeISO } from "@/lib/datas";
 import { adicionarDias } from "@/lib/datas-serie";
 import { dataDoAvisoReposicao } from "@/lib/mercado-estoque";
+import { diasNoMes, navegarMes, periodoDe, primeiroDia } from "@/lib/periodo";
 
 export const JANELA_DIAS_PAGAMENTO = 60;
 export const DIAS_CALIBRAGEM_ATRASADA = 14;
@@ -15,7 +16,16 @@ export interface LembreteAgendado {
   quando: Date;
   titulo: string;
   corpo: string;
-  destino: "/(tabs)/transacoes" | "/carro" | "/(tabs)/mercado";
+  destino: "/(tabs)/transacoes" | "/carro" | "/(tabs)/mercado" | "/(tabs)/investimentos";
+}
+
+/** Próxima ocorrência do dia do dividendo a partir de hoje; dia maior que o mês tem é limitado ao último dia dele. */
+function dataDoDividendo(dia: number, hoje: string): string {
+  const atual = periodoDe(hoje);
+  const candidatoAtual = `${primeiroDia(atual).slice(0, 8)}${String(Math.min(dia, diasNoMes(atual))).padStart(2, "0")}`;
+  if (candidatoAtual >= hoje) return candidatoAtual;
+  const proximo = navegarMes(atual, 1);
+  return `${primeiroDia(proximo).slice(0, 8)}${String(Math.min(dia, diasNoMes(proximo))).padStart(2, "0")}`;
 }
 
 function quandoDe(data: string, hora: string): Date {
@@ -26,7 +36,8 @@ function quandoDe(data: string, hora: string): Date {
 
 /** Decide o que agendar a partir dos dados; só entra o que ainda vai acontecer depois de `agora`. */
 export function planejarLembretes(
-  dados: Pick<DadosApp, "transacoes" | "calibragens" | "config"> & Partial<Pick<DadosApp, "produtosMercado" | "comprasMercado">>,
+  dados: Pick<DadosApp, "transacoes" | "calibragens" | "config"> &
+    Partial<Pick<DadosApp, "produtosMercado" | "comprasMercado" | "ativosFii">>,
   agora: Date
 ): LembreteAgendado[] {
   const { lembretesAtivos, horaLembrete, intervaloCalibragemDias } = configCarro(dados.config);
@@ -85,6 +96,19 @@ export function planejarLembretes(
           ? `${nomes[0]} deve estar acabando.`
           : `${nomes.length} produtos devem estar acabando: ${nomes.slice(0, 3).join(", ")}.`,
       destino: "/(tabs)/mercado",
+    });
+  }
+
+  for (const ativoFii of dados.ativosFii ?? []) {
+    if (!ativoFii.ativo) continue;
+    const data = dataDoDividendo(ativoFii.diaDividendo, hoje);
+    if (data > limite) continue;
+    lembretes.push({
+      id: `dividendo-${ativoFii.id}-${data}`,
+      quando: quandoDe(data, hora),
+      titulo: "Dividendo pode cair hoje",
+      corpo: `${ativoFii.ticker} paga dividendo hoje.`,
+      destino: "/(tabs)/investimentos",
     });
   }
 
