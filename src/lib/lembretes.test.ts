@@ -164,3 +164,31 @@ describe("lembrete de reposição do mercado", () => {
     expect(planejarLembretes(base([compraDe("a", "2026-11-01", [{ produtoId: "tap", quantidade: 8 }])]), AGORA)).toEqual([]);
   });
 });
+
+describe("lembrete de dividendo do FII", () => {
+  const ativoFii = (p: Partial<{ id: string; ticker: string; diaDividendo: number; ativo: boolean }> = {}) => ({
+    id: "f1", ticker: "XPTO11", nome: "Fundo", diaDividendo: 15, compras: [], dividendos: [], ativo: true, criadoEm: "", ...p,
+  });
+
+  it("agenda no próximo dia do dividendo, hoje é 2026-11-30 e o dia é 15", () => {
+    const r = planejarLembretes({ ...dados([]), ativosFii: [ativoFii()] }, AGORA);
+    expect(r).toHaveLength(1);
+    expect(r[0].id).toBe("dividendo-f1-2026-12-15");
+    expect(r[0].destino).toBe("/(tabs)/investimentos");
+    expect(r[0].corpo).toContain("XPTO11");
+  });
+
+  it("dia do dividendo já maior que hoje no mesmo mês cai neste mês", () => {
+    const r = planejarLembretes({ ...dados([]), ativosFii: [ativoFii({ diaDividendo: 5 })] }, new Date(2026, 10, 1, 8, 0));
+    expect(r[0].id).toBe("dividendo-f1-2026-11-05");
+  });
+
+  it("dia maior que o mês tem é limitado ao último dia dele", () => {
+    const r = planejarLembretes({ ...dados([]), ativosFii: [ativoFii({ diaDividendo: 31 })] }, new Date(2026, 1, 20, 8, 0));
+    expect(r[0].id).toBe("dividendo-f1-2026-02-28");
+  });
+
+  it("ativo inativo não gera lembrete", () => {
+    expect(planejarLembretes({ ...dados([]), ativosFii: [ativoFii({ ativo: false })] }, AGORA)).toEqual([]);
+  });
+});

@@ -302,6 +302,77 @@ describe("parseBackup — mercado", () => {
   });
 });
 
+describe("parseBackup — FII", () => {
+  const ativo = (extra: object, compras: object[] = [], dividendos: object[] = []) => ({
+    id: "f1", ticker: "XPTO11", nome: "Fundo", diaDividendo: 15, compras, dividendos, ...extra,
+  });
+  it("preserva compra com preço conhecido e compra sem preço (cota antiga)", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        ativosFii: [
+          ativo({}, [
+            { id: "c1", data: "2026-01-10", quantidadeCotas: 10, precoCota: 100, criadoEm: "2026-01-10T00:00:00Z" },
+            { id: "c2", data: "2025-01-10", quantidadeCotas: 5, precoCota: null, criadoEm: "2025-01-10T00:00:00Z" },
+          ]),
+        ],
+      })
+    )!;
+    expect(d.ativosFii[0].compras).toHaveLength(2);
+    expect(d.ativosFii[0].compras[1].precoCota).toBeNull();
+  });
+  it("descarta compra com quantidade inválida ou preço negativo", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        ativosFii: [
+          ativo({}, [
+            { id: "c1", data: "2026-01-10", quantidadeCotas: 0, precoCota: 100, criadoEm: "x" },
+            { id: "c2", data: "2026-01-10", quantidadeCotas: 5, precoCota: -1, criadoEm: "x" },
+            { id: "c3", data: "data-invalida", quantidadeCotas: 5, precoCota: 1, criadoEm: "x" },
+          ]),
+        ],
+      })
+    )!;
+    expect(d.ativosFii[0].compras).toEqual([]);
+  });
+  it("descarta dividendo sem competência, data inválida ou valor negativo", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        ativosFii: [
+          ativo({}, [], [
+            { id: "d1", competencia: "", dataRecebimento: "2026-10-15", valorPorCota: 1 },
+            { id: "d2", competencia: "2026-10", dataRecebimento: "x", valorPorCota: 1 },
+            { id: "d3", competencia: "2026-10", dataRecebimento: "2026-10-15", valorPorCota: -1 },
+          ]),
+        ],
+      })
+    )!;
+    expect(d.ativosFii[0].dividendos).toEqual([]);
+  });
+  it("descarta ativo sem ticker, nome ou com dia do dividendo fora de 1-31", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        ativosFii: [
+          ativo({ ticker: "" }),
+          ativo({ id: "f2", nome: "" }),
+          ativo({ id: "f3", diaDividendo: 32 }),
+        ],
+      })
+    )!;
+    expect(d.ativosFii).toEqual([]);
+  });
+  it("ativo sem campo ativo vira ativo=true e observações vazias somem", () => {
+    const d = parseBackup(
+      JSON.stringify({ transacoes: [], ativosFii: [ativo({ observacoes: "  " })] })
+    )!;
+    expect(d.ativosFii[0].ativo).toBe(true);
+    expect("observacoes" in d.ativosFii[0]).toBe(false);
+  });
+});
+
 describe("parseBackup — sobra", () => {
   const compraComSobra = (sobra: unknown) => ({
     id: "c1", data: "2026-11-27", origem: "presencial", taxas: [], descontos: [], criadoEm: "2026-11-27T00:00:00Z",

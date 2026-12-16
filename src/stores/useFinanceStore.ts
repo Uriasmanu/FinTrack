@@ -36,6 +36,11 @@ import {
   type EstadoFiiTransacoes,
   type OpcoesTransacaoFii,
 } from "@/lib/fii-transacoes";
+import {
+  registrarTransferencia as registrarTransferenciaLib,
+  sincronizarPernaTransferencia,
+  type EntradaTransferencia,
+} from "@/lib/transferencia";
 import { aplicarIntervalo, completarSeriesPorDias, reagendarPendentesDeCombustivel } from "@/lib/serie-por-dias";
 import { faturaAberta, gerarPagamentosFaturas } from "@/lib/fatura-cartao";
 import { hojeISO } from "@/lib/datas";
@@ -60,6 +65,7 @@ interface FinanceState {
   inicializar: () => Promise<void>;
   adicionarTransacao: (dados: Omit<Transacao, "id" | "criadoEm">) => Promise<void>;
   adicionarTransacoesRecorrentes: (dados: Omit<Transacao, "id" | "criadoEm">) => Promise<void>;
+  registrarTransferencia: (entrada: EntradaTransferencia) => Promise<void>;
   editarTransacao: (id: string, dados: Partial<Transacao>) => Promise<void>;
   editarTransacoesEmLote: (ids: string[], dados: Partial<Transacao>) => Promise<void>;
   excluirTransacao: (id: string) => Promise<void>;
@@ -305,6 +311,24 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     }
   },
 
+  registrarTransferencia: async (entrada) => {
+    const state = get().dados;
+    if (!state) return;
+
+    const novoState: DadosApp = {
+      ...state,
+      ...registrarTransferenciaLib(state, entrada, { novoId: gerarId, agora: new Date().toISOString() }),
+    };
+
+    set({ dados: novoState });
+    try {
+      await salvar(novoState);
+    } catch (erro) {
+      set({ dados: state });
+      throw erro;
+    }
+  },
+
   editarTransacao: async (id, dados) => {
     const state = get().dados;
     if (!state) return;
@@ -315,6 +339,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       transacoes = reagendarPendentesDeCombustivel(transacoes, id, dados.data ?? original.data);
       transacoes = completarSeriesPorDias(transacoes, hojeISO(), [original.grupoParcelaId]);
     }
+    if (original) transacoes = sincronizarPernaTransferencia(transacoes, original, dados);
     const novoState: DadosApp = {
       ...state,
       transacoes,
@@ -395,9 +420,13 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     const state = get().dados;
     if (!state) return;
 
+    const alvo = state.transacoes.find((t) => t.id === id);
+    const transacoes = alvo?.transferenciaId
+      ? state.transacoes.filter((t) => t.transferenciaId !== alvo.transferenciaId)
+      : excluirItemArray(state.transacoes, id);
     const novoState: DadosApp = {
       ...state,
-      transacoes: excluirItemArray(state.transacoes, id),
+      transacoes,
     };
 
     set({ dados: novoState });

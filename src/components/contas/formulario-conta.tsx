@@ -62,6 +62,9 @@ export function FormularioConta({ inicial, onFechar, onSalvar }: Props) {
       <View className="gap-1.5">
         <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Tipo</Text>
         <Chips<TipoConta> opcoes={TIPOS} valor={tipo} onChange={setTipo} />
+        {tipo === "investimento" ? (
+          <Text className="text-xs text-suave">O controle de cotas e dividendos fica na aba Investimentos.</Text>
+        ) : null}
       </View>
       <Botao titulo={salvando ? "Salvando..." : inicial ? "Salvar" : "Cadastrar"} desabilitado={salvando} onPress={() => void salvar()} />
       <Botao titulo="Cancelar" variante="secundario" onPress={onFechar} />

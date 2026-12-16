@@ -7,6 +7,7 @@ import {
   validarAtivoFii,
   validarCompraFii,
   validarDividendoFii,
+  validarTransferencia,
   valorDigitado,
   idOuVazio,
 } from "@/lib/validacao";
@@ -161,6 +162,23 @@ describe("validarDividendoFii", () => {
     expect(e.dataRecebimento).toBe("Data é obrigatória");
     expect(e.valorPorCota).toBe("Informe um valor válido");
     expect(e.contaId).toBe("Conta é obrigatória");
+  });
+});
+
+describe("validarTransferencia", () => {
+  const valida = { valor: "50,00", data: "2026-12-01", contaOrigemId: "c1", contaDestinoId: "c2" };
+  it("formulário válido não tem erros", () => {
+    expect(validarTransferencia(valida)).toEqual({});
+  });
+  it("exige valor, data e contas, e barra origem igual ao destino", () => {
+    const e = validarTransferencia({ valor: "0", data: "", contaOrigemId: "", contaDestinoId: "" });
+    expect(e.valor).toBe("Valor deve ser maior que zero");
+    expect(e.data).toBe("Data é obrigatória");
+    expect(e.contaOrigemId).toBe("Conta de origem é obrigatória");
+    expect(e.contaDestinoId).toBe("Conta de destino é obrigatória");
+
+    const mesma = validarTransferencia({ ...valida, contaDestinoId: "c1" });
+    expect(mesma.contaDestinoId).toBe("Conta de destino deve ser diferente da origem");
   });
 });
 

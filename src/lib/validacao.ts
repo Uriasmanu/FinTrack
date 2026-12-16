@@ -124,8 +124,8 @@ export function validarCompraFii(f: {
   if (!f.semPreco) {
     const preco = valorDigitado(f.precoCota);
     if (Number.isNaN(preco) || preco <= 0) erros.precoCota = "Informe um preço válido";
+    if (!f.contaId) erros.contaId = "Conta é obrigatória";
   }
-  if (!f.contaId) erros.contaId = "Conta é obrigatória";
   return erros;
 }
 
@@ -141,6 +141,24 @@ export function validarDividendoFii(f: {
   const valor = valorDigitado(f.valorPorCota);
   if (Number.isNaN(valor) || valor <= 0) erros.valorPorCota = "Informe um valor válido";
   if (!f.contaId) erros.contaId = "Conta é obrigatória";
+  return erros;
+}
+
+export function validarTransferencia(f: {
+  valor: string;
+  data: string;
+  contaOrigemId: string;
+  contaDestinoId: string;
+}): Erros<"valor" | "data" | "contaOrigemId" | "contaDestinoId"> {
+  const erros: ReturnType<typeof validarTransferencia> = {};
+  const valor = valorDigitado(f.valor);
+  if (Number.isNaN(valor) || valor < 0.01) erros.valor = "Valor deve ser maior que zero";
+  if (!f.data) erros.data = "Data é obrigatória";
+  if (!f.contaOrigemId) erros.contaOrigemId = "Conta de origem é obrigatória";
+  if (!f.contaDestinoId) erros.contaDestinoId = "Conta de destino é obrigatória";
+  if (f.contaOrigemId && f.contaOrigemId === f.contaDestinoId) {
+    erros.contaDestinoId = "Conta de destino deve ser diferente da origem";
+  }
   return erros;
 }
 

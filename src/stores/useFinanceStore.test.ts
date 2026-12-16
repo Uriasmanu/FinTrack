@@ -96,3 +96,80 @@ describe("ações do MVP", () => {
     expect(useFinanceStore.getState().dados!.transacoes).toHaveLength(3);
   });
 });
+
+describe("FII", () => {
+  beforeEach(() => {
+    useFinanceStore.setState({ dados: dadosBase() });
+    vi.mocked(storage.salvarDados).mockReset();
+    vi.mocked(storage.salvarDados).mockResolvedValue(true);
+  });
+
+  it("registrarCompraFii com preço gera a despesa ligada; sem preço não gera", async () => {
+    await useFinanceStore.getState().adicionarAtivoFii({ ticker: "XPTO11", nome: "Fundo", diaDividendo: 15 });
+    const ativoId = useFinanceStore.getState().dados!.ativosFii[0].id;
+
+    await useFinanceStore.getState().registrarCompraFii(ativoId, { data: "2026-12-01", quantidadeCotas: 10, precoCota: 100 }, { contaId: "c1", confirmada: true });
+    expect(useFinanceStore.getState().dados!.transacoes.filter((t) => t.compraFiiId)).toHaveLength(1);
+
+    await useFinanceStore.getState().registrarCompraFii(ativoId, { data: "2025-01-10", quantidadeCotas: 5, precoCota: null }, { contaId: "c1", confirmada: true });
+    expect(useFinanceStore.getState().dados!.transacoes.filter((t) => t.compraFiiId)).toHaveLength(1);
+    expect(useFinanceStore.getState().dados!.ativosFii[0].compras).toHaveLength(2);
+  });
+
+  it("excluirAtivoFii remove o ativo e as transações das compras e dividendos ligados", async () => {
+    await useFinanceStore.getState().adicionarAtivoFii({ ticker: "XPTO11", nome: "Fundo", diaDividendo: 15 });
+    const ativoId = useFinanceStore.getState().dados!.ativosFii[0].id;
+    await useFinanceStore.getState().registrarCompraFii(ativoId, { data: "2026-12-01", quantidadeCotas: 10, precoCota: 100 }, { contaId: "c1", confirmada: true });
+    await useFinanceStore.getState().registrarDividendoFii(ativoId, { competencia: "2026-12", dataRecebimento: "2026-12-10", valorPorCota: 1 }, { contaId: "c1", confirmada: true });
+
+    await useFinanceStore.getState().excluirAtivoFii(ativoId);
+    const d = useFinanceStore.getState().dados!;
+    expect(d.ativosFii).toEqual([]);
+    expect(d.transacoes.filter((t) => t.compraFiiId || t.dividendoFiiId)).toEqual([]);
+  });
+
+  it("adicionarAtivoFii rejeita e reverte quando a gravação falha", async () => {
+    vi.mocked(storage.salvarDados).mockResolvedValue(false);
+    await expect(
+      useFinanceStore.getState().adicionarAtivoFii({ ticker: "XPTO11", nome: "Fundo", diaDividendo: 15 })
+    ).rejects.toThrow();
+    expect(useFinanceStore.getState().dados!.ativosFii).toHaveLength(0);
+  });
+});
+
+describe("Transferência", () => {
+  beforeEach(() => {
+    useFinanceStore.setState({ dados: dadosBase() });
+    vi.mocked(storage.salvarDados).mockReset();
+    vi.mocked(storage.salvarDados).mockResolvedValue(true);
+  });
+
+  it("registrarTransferencia cria as duas pernas ligadas", async () => {
+    await useFinanceStore.getState().registrarTransferencia({
+      data: "2026-12-01", valor: 50, contaOrigemId: "c1", contaDestinoId: "c2", confirmada: true,
+    });
+    const transferidas = useFinanceStore.getState().dados!.transacoes.filter((t) => t.transferenciaId);
+    expect(transferidas).toHaveLength(2);
+    expect(transferidas.map((t) => t.tipo).sort()).toEqual(["despesa", "receita"]);
+  });
+
+  it("excluirTransacao numa perna remove a outra também", async () => {
+    await useFinanceStore.getState().registrarTransferencia({
+      data: "2026-12-01", valor: 50, contaOrigemId: "c1", contaDestinoId: "c2", confirmada: true,
+    });
+    const [perna] = useFinanceStore.getState().dados!.transacoes.filter((t) => t.transferenciaId);
+    await useFinanceStore.getState().excluirTransacao(perna.id);
+    expect(useFinanceStore.getState().dados!.transacoes.filter((t) => t.transferenciaId)).toEqual([]);
+  });
+
+  it("editarTransacao sincroniza valor e confirmada na outra perna", async () => {
+    await useFinanceStore.getState().registrarTransferencia({
+      data: "2026-12-01", valor: 50, contaOrigemId: "c1", contaDestinoId: "c2", confirmada: false,
+    });
+    const [despesa, receita] = useFinanceStore.getState().dados!.transacoes.filter((t) => t.transferenciaId);
+    await useFinanceStore.getState().editarTransacao(despesa.id, { valor: 80, confirmada: true });
+    const atualizada = useFinanceStore.getState().dados!.transacoes.find((t) => t.id === receita.id)!;
+    expect(atualizada.valor).toBe(80);
+    expect(atualizada.confirmada).toBe(true);
+  });
+});

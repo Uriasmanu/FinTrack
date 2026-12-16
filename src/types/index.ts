@@ -37,6 +37,8 @@ export interface Transacao {
   pagamentoFaturaCartaoId?: string | null;
   compraFiiId?: string | null;
   dividendoFiiId?: string | null;
+  /** Mesmo id nas duas pernas (despesa na origem, receita no destino) de uma Transferência. */
+  transferenciaId?: string | null;
 }
 
 export interface Calibragem {

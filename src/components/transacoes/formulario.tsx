@@ -17,10 +17,12 @@ import { hojeISO } from "@/lib/datas";
 import type { DadosFormTransacao } from "@/lib/edicao-transacao";
 import { CATEGORIA_ALIMENTACAO, SUBTIPO_IDS } from "@/lib/categorias-ids";
 import { rotuloConta } from "@/lib/rotulos";
-import { idOuVazio, valorDigitado, validarTransacao } from "@/lib/validacao";
+import { idOuVazio, valorDigitado, validarTransacao, validarTransferencia } from "@/lib/validacao";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import { useCores } from "@/tema";
 import type { Categoria, TipoRecorrencia, TipoTransacao, Transacao } from "@/types";
+
+type ModoFormulario = TipoTransacao | "transferencia";
 
 type Props = {
   inicial?: Transacao;
@@ -42,10 +44,13 @@ function categoriasDoTipo(categorias: Categoria[], tipo: TipoTransacao): Categor
 
 export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Props) {
   const dados = useFinanceStore((s) => s.dados);
+  const registrarTransferencia = useFinanceStore((s) => s.registrarTransferencia);
   const router = useRouter();
   const cores = useCores();
   const compraMercadoId = inicial?.compraMercadoId;
-  const [tipo, setTipo] = useState<TipoTransacao>(inicial?.tipo ?? "despesa");
+  const [modo, setModo] = useState<ModoFormulario>(inicial?.tipo ?? "despesa");
+  const transferencia = modo === "transferencia";
+  const tipo: TipoTransacao = transferencia ? "despesa" : modo;
   const [descricao, setDescricao] = useState(inicial?.descricao ?? "");
   const [valor, setValor] = useState(inicial ? String(inicial.valor).replace(".", ",") : "");
   const [data, setData] = useState(inicial?.data ?? hojeISO());
@@ -59,6 +64,9 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
   const [contaId, setContaId] = useState(() =>
     idOuVazio(inicial?.contaId ?? dados?.contas[0]?.id ?? "", (dados?.contas ?? []).map((c) => c.id))
   );
+  const [contaOrigemId, setContaOrigemId] = useState(() => dados?.contas[0]?.id ?? "");
+  const [contaDestinoId, setContaDestinoId] = useState("");
+  const [errosTransferencia, setErrosTransferencia] = useState<ReturnType<typeof validarTransferencia>>({});
   const [cartaoId, setCartaoId] = useState(() =>
     idOuVazio(inicial?.cartaoId ?? "", (dados?.cartoes ?? []).map((c) => c.id))
   );
@@ -76,7 +84,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
   const [calculadoraAberta, setCalculadoraAberta] = useState(false);
 
   if (!dados) return null;
-  const combustivel = ehDespesaDeCombustivel({ tipo, categoriaId });
+  const combustivel = !transferencia && ehDespesaDeCombustivel({ tipo, categoriaId });
 
   function categoriasDo(t: TipoTransacao) {
     return categoriasDoTipo(dados!.categorias, t);
@@ -96,8 +104,12 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         ? `Preço por litro: R$ ${String(deduzido.precoPorLitro).replace(".", ",")}`
         : null;
 
-  function mudarTipo(novo: TipoTransacao) {
-    setTipo(novo);
+  function mudarModo(novo: ModoFormulario) {
+    setModo(novo);
+    if (novo === "transferencia") {
+      setCartaoId("");
+      return;
+    }
     const lista = categoriasDo(novo);
     if (!lista.some((c) => c.id === categoriaId)) setCategoriaId(lista[0]?.id ?? "");
     if (novo !== "despesa") setCartaoId("");
@@ -110,7 +122,34 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
     if (cartao) setContaId(cartao.contaId);
   }
 
+  async function salvarTransferencia() {
+    const encontrados = validarTransferencia({ valor, data, contaOrigemId, contaDestinoId });
+    setErrosTransferencia(encontrados);
+    if (Object.keys(encontrados).length > 0) return;
+
+    setSalvando(true);
+    try {
+      await registrarTransferencia({
+        data,
+        valor: valorDigitado(valor),
+        contaOrigemId,
+        contaDestinoId,
+        descricao: descricao.trim() || undefined,
+        confirmada,
+      });
+      router.back();
+    } catch {
+      Alert.alert("Não foi possível salvar", mensagemErro);
+    } finally {
+      setSalvando(false);
+    }
+  }
+
   async function salvar() {
+    if (transferencia) {
+      await salvarTransferencia();
+      return;
+    }
     const numeroOuZero = (texto: string) => (texto.trim() === "" ? 0 : Number(texto));
     const encontrados = validarTransacao({
       descricao,
@@ -161,18 +200,19 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
 
   return (
     <View className="gap-4 p-4">
-      <Segmento<TipoTransacao>
+      <Segmento<ModoFormulario>
         opcoes={[
           { valor: "despesa", texto: "Despesa", classeAtiva: "text-despesa" },
           { valor: "receita", texto: "Receita", classeAtiva: "text-receita" },
+          ...(inicial ? [] : [{ valor: "transferencia" as const, texto: "Transferência" }]),
         ]}
-        valor={tipo}
-        onChange={mudarTipo}
+        valor={modo}
+        onChange={mudarModo}
       />
       <View className="items-center gap-1 py-2">
         <Text className="text-sm text-suave">{tipoRecorrencia === "parcelado" ? "Valor da parcela" : "Valor"}</Text>
         <View className="flex-row items-center justify-center gap-2">
-          <Text className={`text-2xl font-bold ${tipo === "receita" ? "text-receita" : "text-despesa"}`}>R$</Text>
+          <Text className={`text-2xl font-bold ${transferencia ? "text-texto" : tipo === "receita" ? "text-receita" : "text-despesa"}`}>R$</Text>
           <TextInput
             value={valor}
             onChangeText={setValor}
@@ -180,7 +220,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
             keyboardType="decimal-pad"
             placeholder="0,00"
             placeholderTextColor={cores.suave}
-            className={`min-w-[120px] text-center text-5xl font-bold ${tipo === "receita" ? "text-receita" : "text-despesa"}`}
+            className={`min-w-[120px] text-center text-5xl font-bold ${transferencia ? "text-texto" : tipo === "receita" ? "text-receita" : "text-despesa"}`}
           />
           {compraMercadoId ? null : (
             <Pressable onPress={() => setCalculadoraAberta(true)} accessibilityLabel="Abrir calculadora" className="p-2 active:opacity-70">
@@ -206,30 +246,34 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
             }}
           />
         ) : null}
-        {erros.valor ? <Text className="text-xs text-despesa">{erros.valor}</Text> : null}
+        {(transferencia ? errosTransferencia.valor : erros.valor) ? (
+          <Text className="text-xs text-despesa">{transferencia ? errosTransferencia.valor : erros.valor}</Text>
+        ) : null}
       </View>
       <Campo rotulo="Descrição" valor={descricao} onChangeText={setDescricao} erro={erros.descricao} placeholder="Ex: Salário, Aluguel..." />
-      <View className="gap-1.5">
-        <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Categoria</Text>
-        <View className="flex-row flex-wrap gap-2">
-          {categoriasDo(tipo).map((c) => {
-            const ativa = c.id === categoriaId;
-            return (
-              <Pressable
-                key={c.id}
-                onPress={() => setCategoriaId(c.id)}
-                className={`w-[22.5%] items-center gap-1.5 rounded-2xl border-2 px-1 py-2.5 ${ativa ? "border-marca bg-marca-clara" : "border-transparent bg-superficie"}`}
-              >
-                <BolinhaCategoria cor={c.cor} icone={c.icone} tamanho={36} />
-                <Text className={`text-xs ${ativa ? "font-bold text-texto" : "text-suave"}`} numberOfLines={1}>
-                  {c.nome}
-                </Text>
-              </Pressable>
-            );
-          })}
+      {!transferencia ? (
+        <View className="gap-1.5">
+          <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Categoria</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {categoriasDo(tipo).map((c) => {
+              const ativa = c.id === categoriaId;
+              return (
+                <Pressable
+                  key={c.id}
+                  onPress={() => setCategoriaId(c.id)}
+                  className={`w-[22.5%] items-center gap-1.5 rounded-2xl border-2 px-1 py-2.5 ${ativa ? "border-marca bg-marca-clara" : "border-transparent bg-superficie"}`}
+                >
+                  <BolinhaCategoria cor={c.cor} icone={c.icone} tamanho={36} />
+                  <Text className={`text-xs ${ativa ? "font-bold text-texto" : "text-suave"}`} numberOfLines={1}>
+                    {c.nome}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {erros.categoriaId ? <Text className="text-xs text-despesa">{erros.categoriaId}</Text> : null}
         </View>
-        {erros.categoriaId ? <Text className="text-xs text-despesa">{erros.categoriaId}</Text> : null}
-      </View>
+      ) : null}
       {combustivel ? (
         <View className="gap-3">
           <View className="flex-row gap-3">
@@ -252,7 +296,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
           <Interruptor rotulo="Não foi perto da reserva" valor={foraDaReserva} onChange={setForaDaReserva} />
         </View>
       ) : null}
-      {categoriaId === CATEGORIA_ALIMENTACAO ? (
+      {!transferencia && categoriaId === CATEGORIA_ALIMENTACAO ? (
         <Seletor
           rotulo="Subtipo"
           valor={subtipoId}
@@ -263,16 +307,35 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
           onChange={setSubtipoId}
         />
       ) : null}
-      <SeletorData rotulo="Data" valor={data} onChange={setData} erro={erros.data} />
-      <Seletor
-        rotulo="Conta"
-        valor={contaId}
-        opcoes={dados.contas.map((c) => ({ valor: c.id, texto: rotuloConta(c) }))}
-        onChange={setContaId}
-        erro={erros.contaId}
-        desabilitado={!!cartaoId}
-      />
-      {tipo === "despesa" && dados.cartoes.length > 0 ? (
+      <SeletorData rotulo="Data" valor={data} onChange={setData} erro={transferencia ? errosTransferencia.data : erros.data} />
+      {transferencia ? (
+        <>
+          <Seletor
+            rotulo="Conta de origem"
+            valor={contaOrigemId}
+            opcoes={dados.contas.map((c) => ({ valor: c.id, texto: rotuloConta(c) }))}
+            onChange={setContaOrigemId}
+            erro={errosTransferencia.contaOrigemId}
+          />
+          <Seletor
+            rotulo="Conta de destino"
+            valor={contaDestinoId}
+            opcoes={dados.contas.map((c) => ({ valor: c.id, texto: rotuloConta(c) }))}
+            onChange={setContaDestinoId}
+            erro={errosTransferencia.contaDestinoId}
+          />
+        </>
+      ) : (
+        <Seletor
+          rotulo="Conta"
+          valor={contaId}
+          opcoes={dados.contas.map((c) => ({ valor: c.id, texto: rotuloConta(c) }))}
+          onChange={setContaId}
+          erro={erros.contaId}
+          desabilitado={!!cartaoId}
+        />
+      )}
+      {!transferencia && tipo === "despesa" && dados.cartoes.length > 0 ? (
         <Seletor
           rotulo="Cartão (opcional)"
           valor={cartaoId}
@@ -280,31 +343,35 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
           onChange={mudarCartao}
         />
       ) : null}
-      <View className="gap-1.5">
-        <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Recorrência</Text>
-        <Chips<TipoRecorrencia> opcoes={RECORRENCIAS} valor={tipoRecorrencia} onChange={setTipoRecorrencia} />
-      </View>
-      {tipoRecorrencia === "parcelado" ? (
-        <View className="flex-row gap-3">
-          <View className="flex-1">
-            <Campo rotulo="Parcela atual" valor={parcelaAtual} onChangeText={setParcelaAtual} teclado="number-pad" erro={erros.parcelaAtual} />
+      {!transferencia ? (
+        <>
+          <View className="gap-1.5">
+            <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Recorrência</Text>
+            <Chips<TipoRecorrencia> opcoes={RECORRENCIAS} valor={tipoRecorrencia} onChange={setTipoRecorrencia} />
           </View>
-          <View className="flex-1">
-            <Campo rotulo="Total de parcelas" valor={totalParcelas} onChangeText={setTotalParcelas} teclado="number-pad" erro={erros.totalParcelas} />
-          </View>
-        </View>
+          {tipoRecorrencia === "parcelado" ? (
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <Campo rotulo="Parcela atual" valor={parcelaAtual} onChangeText={setParcelaAtual} teclado="number-pad" erro={erros.parcelaAtual} />
+              </View>
+              <View className="flex-1">
+                <Campo rotulo="Total de parcelas" valor={totalParcelas} onChangeText={setTotalParcelas} teclado="number-pad" erro={erros.totalParcelas} />
+              </View>
+            </View>
+          ) : null}
+          {tipoRecorrencia === "recorrente_personalizado" ? (
+            <Campo
+              rotulo="Repetir a cada (dias)"
+              valor={intervaloDias}
+              onChangeText={setIntervaloDias}
+              teclado="number-pad"
+              erro={erros.intervaloDias}
+              placeholder="Ex: 25"
+            />
+          ) : null}
+        </>
       ) : null}
-      {tipoRecorrencia === "recorrente_personalizado" ? (
-        <Campo
-          rotulo="Repetir a cada (dias)"
-          valor={intervaloDias}
-          onChangeText={setIntervaloDias}
-          teclado="number-pad"
-          erro={erros.intervaloDias}
-          placeholder="Ex: 25"
-        />
-      ) : null}
-      {tipoRecorrencia === "unica" && !cartaoId ? (
+      {(transferencia || tipoRecorrencia === "unica") && !cartaoId ? (
         <Interruptor rotulo="Transação efetivada" valor={confirmada} onChange={setConfirmada} />
       ) : null}
       <Botao titulo={salvando ? "Salvando..." : rotuloBotao} desabilitado={salvando} onPress={() => void salvar()} />
