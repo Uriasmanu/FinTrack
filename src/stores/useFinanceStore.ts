@@ -25,6 +25,7 @@ import {
   type OpcoesDespesaCompra,
 } from "@/lib/mercado-despesa";
 import { aplicarIntervalo, completarSeriesPorDias, reagendarPendentesDeCombustivel } from "@/lib/serie-por-dias";
+import { faturaAberta, gerarPagamentosFaturas } from "@/lib/fatura-cartao";
 import { hojeISO } from "@/lib/datas";
 import { listarAbastecimentos } from "@/lib/carro";
 import {
@@ -234,6 +235,12 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       const comSeries = completarSeriesPorDias(dados.transacoes, hojeISO());
       if (comSeries !== dados.transacoes) {
         dados.transacoes = comSeries;
+        houveMudanca = true;
+      }
+
+      const pagamentosFatura = gerarPagamentosFaturas(dados, hojeISO(), { novoId: gerarId, agora: new Date().toISOString() });
+      if (pagamentosFatura.length > 0) {
+        dados.transacoes = [...dados.transacoes, ...pagamentosFatura];
         houveMudanca = true;
       }
 
@@ -703,7 +710,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (!state) return 0;
 
     return state.transacoes
-      .filter((t) => t.confirmada)
+      .filter((t) => t.confirmada && !t.cartaoId)
       .reduce((saldo, t) => {
         return t.tipo === "receita" ? saldo + t.valor : saldo - t.valor;
       }, 0);
@@ -726,7 +733,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (!conta) return 0;
 
     const saldoTransacoes = state.transacoes
-      .filter((t) => t.contaId === contaId && t.confirmada)
+      .filter((t) => t.contaId === contaId && t.confirmada && !t.cartaoId)
       .reduce((acc, t) => (t.tipo === "receita" ? acc + t.valor : acc - t.valor), 0);
 
     return conta.saldoInicial + saldoTransacoes;
@@ -736,9 +743,10 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     const state = get().dados;
     if (!state) return 0;
 
-    return state.transacoes
-      .filter((t) => t.cartaoId === cartaoId && t.tipo === "despesa" && t.confirmada)
-      .reduce((acc, t) => acc + t.valor, 0);
+    const cartao = state.cartoes.find((c) => c.id === cartaoId);
+    if (!cartao) return 0;
+
+    return faturaAberta(cartao, state.transacoes, hojeISO());
   },
 
   obterSaldoAtualSemTicket: () => {
@@ -750,7 +758,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       .map((c) => c.id);
 
     return state.transacoes
-      .filter((t) => !contaIdsTicket.includes(t.contaId) && t.confirmada)
+      .filter((t) => !contaIdsTicket.includes(t.contaId) && t.confirmada && !t.cartaoId)
       .reduce((saldo, t) => {
         return t.tipo === "receita" ? saldo + t.valor : saldo - t.valor;
       }, 0);

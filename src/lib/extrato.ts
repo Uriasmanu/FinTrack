@@ -37,7 +37,7 @@ function passaNoFiltro(t: Transacao, f: FiltrosTransacao): boolean {
   return t.data >= f.dataInicio && t.data <= f.dataFim;
 }
 
-/** Só contas correntes movem o saldo; busca, tipo e categoria filtram a lista, não o saldo inicial. */
+/** Só contas correntes movem o saldo, e compra no cartão não move; busca, tipo e categoria filtram a lista, não o saldo inicial. */
 export function montarExtrato(
   dados: Pick<DadosApp, "contas" | "transacoes">,
   filtros: FiltrosTransacao
@@ -52,7 +52,7 @@ export function montarExtrato(
     .reduce((acc, c) => acc + (c.saldoInicial ?? 0), 0);
 
   const anteriores = dados.transacoes.filter(
-    (t) => idsCorrentes.has(t.contaId) && t.data < filtros.dataInicio
+    (t) => idsCorrentes.has(t.contaId) && !t.cartaoId && t.data < filtros.dataInicio
   );
   let acumulado = saldoInicialContas + anteriores.reduce((acc, t) => acc + efeito(t), 0);
   let confirmado =
@@ -77,7 +77,7 @@ export function montarExtrato(
       };
       dias.push(dia);
     }
-    if (idsCorrentes.has(transacao.contaId)) {
+    if (idsCorrentes.has(transacao.contaId) && !transacao.cartaoId) {
       acumulado += efeito(transacao);
       if (transacao.confirmada) confirmado += efeito(transacao);
     }

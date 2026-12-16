@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validarTransacao, validarConta, validarCategoria, valorDigitado, idOuVazio } from "@/lib/validacao";
+import { validarTransacao, validarConta, validarCartao, validarCategoria, valorDigitado, idOuVazio } from "@/lib/validacao";
 
 const valida = {
   descricao: "Aluguel", valor: "1.234,56", data: "2026-11-05", categoriaId: "cat", contaId: "c1",
@@ -81,6 +81,26 @@ describe("validarConta", () => {
   it("saldo em branco vale zero; texto é inválido", () => {
     expect(validarConta({ banco: "Itaú", saldoInicial: "" })).toEqual({});
     expect(validarConta({ banco: "Itaú", saldoInicial: "x" }).saldoInicial).toBe("Informe um valor válido");
+  });
+});
+
+describe("validarCartao", () => {
+  const valido = { nome: "Nubank", limite: "2000", diaFechamento: 1, diaVencimento: 10, contaId: "c1" };
+  it("formulário válido não tem erros", () => {
+    expect(validarCartao(valido)).toEqual({});
+  });
+  it("exige nome e conta vinculada", () => {
+    const e = validarCartao({ ...valido, nome: " ", contaId: "" });
+    expect(e.nome).toBe("Nome é obrigatório");
+    expect(e.contaId).toBe("Conta é obrigatória");
+  });
+  it("limite em branco vale zero; negativo é inválido", () => {
+    expect(validarCartao({ ...valido, limite: "" })).toEqual({});
+    expect(validarCartao({ ...valido, limite: "-10" }).limite).toBe("Informe um valor válido");
+  });
+  it("dia de fechamento e vencimento precisam estar entre 1 e 31", () => {
+    expect(validarCartao({ ...valido, diaFechamento: 0 }).diaFechamento).toBe("Informe um dia entre 1 e 31");
+    expect(validarCartao({ ...valido, diaVencimento: 32 }).diaVencimento).toBe("Informe um dia entre 1 e 31");
   });
 });
 

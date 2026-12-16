@@ -1,0 +1,52 @@
+import { Pressable, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { formatarMoeda } from "@/lib/calculos";
+import { faturaAberta } from "@/lib/fatura-cartao";
+import { useCores } from "@/tema";
+import type { Cartao, Transacao } from "@/types";
+
+type Props = {
+  cartao: Cartao;
+  transacoes: Transacao[];
+  hoje: string;
+  onPress: () => void;
+};
+
+export function CartaoCredito({ cartao, transacoes, hoje, onPress }: Props) {
+  const cores = useCores();
+  const fatura = faturaAberta(cartao, transacoes, hoje);
+  const percentual = cartao.limite > 0 ? Math.min((fatura / cartao.limite) * 100, 100) : 0;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      className="gap-3 rounded-[20px] border border-borda bg-superficie p-4 active:opacity-80"
+    >
+      <View className="flex-row items-center gap-3">
+        <View className="h-10 w-10 items-center justify-center rounded-[14px] bg-marca-clara">
+          <Ionicons name="card-outline" size={20} color={cores.marca} />
+        </View>
+        <View className="flex-1">
+          <Text className="text-base font-bold text-texto" numberOfLines={1}>
+            {cartao.nome}
+          </Text>
+          <Text className="text-xs text-suave">{cartao.bandeira}</Text>
+        </View>
+      </View>
+      <View className="flex-row items-end justify-between">
+        <View>
+          <Text className="text-xs text-suave">Fatura aberta</Text>
+          <Text className="text-2xl font-bold tracking-tight text-texto">{formatarMoeda(fatura)}</Text>
+        </View>
+        <Text className="text-xs text-suave">Limite {formatarMoeda(cartao.limite)}</Text>
+      </View>
+      <View className="h-2 overflow-hidden rounded-full bg-elevada">
+        <View className="h-2 rounded-full bg-marca" style={{ width: `${percentual}%` }} />
+      </View>
+      <View className="flex-row justify-between">
+        <Text className="text-xs text-suave">Fechamento dia {cartao.diaFechamento}</Text>
+        <Text className="text-xs text-suave">Vencimento dia {cartao.diaVencimento}</Text>
+      </View>
+    </Pressable>
+  );
+}

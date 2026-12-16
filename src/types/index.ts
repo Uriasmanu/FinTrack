@@ -33,6 +33,8 @@ export interface Transacao {
   /** Abastecimento feito longe da reserva; o ciclo que ele fecha não entra na média do tanque. */
   foraDaReserva?: boolean;
   compraMercadoId?: string;
+  /** Marca a transação gerada no vencimento da fatura; ausente nas compras normais do cartão. */
+  pagamentoFaturaCartaoId?: string | null;
 }
 
 export interface Calibragem {
@@ -95,6 +97,8 @@ export interface Cartao {
   limite: number;
   diaFechamento: number;
   diaVencimento: number;
+  /** Conta debitada no vencimento, pelo total da fatura fechada. */
+  contaId: string;
 }
 
 export interface Meta {

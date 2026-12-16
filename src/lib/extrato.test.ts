@@ -52,6 +52,16 @@ describe("montarExtrato", () => {
     expect(d4.saldoInicio).toBe(1550);
     expect(d4.saldoFim).toBe(1550);
   });
+  it("compra no cartão aparece no extrato mas não altera o saldo", () => {
+    const comCartao = {
+      contas: [c1],
+      transacoes: [...transacoes, tx({ id: "n5", valor: 80, data: "2026-11-10", cartaoId: "cartao-1" })],
+    };
+    const e = montarExtrato(comCartao, todos);
+    const dia = e.dias.find((d) => d.data === "2026-11-10")!;
+    expect(dia.itens.map((i) => i.transacao.id)).toContain("n5");
+    expect(e.saldoFinal).toBe(1510);
+  });
   it("busca ignora maiúsculas e não muda o saldo inicial do período", () => {
     const e = montarExtrato(dados, { ...todos, busca: "ALUG" });
     expect(e.total).toBe(1);

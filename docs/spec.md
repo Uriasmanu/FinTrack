@@ -20,6 +20,12 @@ NÃO alterar os comentario e NÃO apagar algo, apenas adicione suas observaçoes
 ---
 ## Histórico de Correções
 
+### [resolvido] Nova feature: Cartão de crédito vinculado a conta
+**Data:** 16/12/2026
+**Ação:** `Cartao` ganhou `contaId`; compra no cartão não move mais o saldo da conta (só a fatura paga no vencimento, gerada automaticamente). Nova lib `fatura-cartao.ts` (ciclo, vencimento, geração do pagamento), tela `app/cartoes.tsx`, seletor de cartão no formulário de transação.
+**Arquivos afetados:** types/index.ts, fatura-cartao.ts (novo), saldos.ts, extrato.ts, validacao.ts, useFinanceStore.ts, cartoes.tsx (novo), formulario-cartao.tsx (novo), cartao-credito.tsx (novo), formulario.tsx (transações), contas.tsx, mais.tsx, seletor.tsx
+**Spec:** implementado/cartao-credito.md
+
 ### [resolvido] Nova feature: Mercado — registro de compras e comparativo de preços
 **Data:** 19/09/2026
 **Ação:** Criado módulo Mercado (compras com itens, dashboard mensal, comparativo de preço por item ponderado por quantidade). Não afeta saldo/extrato.

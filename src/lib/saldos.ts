@@ -7,9 +7,10 @@ function efeito(t: Transacao): number {
   return t.tipo === "receita" ? t.valor : -t.valor;
 }
 
+/** Compra no cartão (`cartaoId` setado) não move a conta; só a fatura paga no vencimento move. */
 export function saldoConta(conta: Conta, transacoes: Transacao[]): number {
   const movimento = transacoes
-    .filter((t) => t.contaId === conta.id && t.confirmada)
+    .filter((t) => t.contaId === conta.id && t.confirmada && !t.cartaoId)
     .reduce((acc, t) => acc + efeito(t), 0);
   return conta.saldoInicial + movimento;
 }
@@ -26,7 +27,7 @@ function saldoCorrenteSe(dados: DadosSaldo, incluir: (t: Transacao) => boolean):
     .filter((c) => c.tipo === "corrente")
     .reduce((acc, c) => acc + (c.saldoInicial ?? 0), 0);
   const movimento = dados.transacoes
-    .filter((t) => t.confirmada && ids.has(t.contaId) && incluir(t))
+    .filter((t) => t.confirmada && !t.cartaoId && ids.has(t.contaId) && incluir(t))
     .reduce((acc, t) => acc + efeito(t), 0);
   return inicial + movimento;
 }
@@ -57,16 +58,21 @@ export function variacaoSaldo(
 
 export function saldoContaAte(conta: Conta, transacoes: Transacao[], hoje: string): number {
   const movimento = transacoes
-    .filter((t) => t.contaId === conta.id && t.confirmada && t.data <= hoje)
+    .filter((t) => t.contaId === conta.id && t.confirmada && !t.cartaoId && t.data <= hoje)
     .reduce((acc, t) => acc + efeito(t), 0);
   return conta.saldoInicial + movimento;
 }
 
-/** Saldo inicial + confirmadas antes do mês + todas as do mês, confirmadas ou não. */
+/** Saldo inicial + confirmadas antes do mês + todas as do mês, confirmadas ou não; compra no cartão não entra. */
 export function saldoPrevistoFimDoMes(conta: Conta, transacoes: Transacao[], p: Periodo): number {
   const inicioMes = `${p.ano}-${String(p.mes + 1).padStart(2, "0")}`;
   const movimento = transacoes
-    .filter((t) => t.contaId === conta.id && (doMes(t.data, p) || (t.confirmada && t.data.slice(0, 7) < inicioMes)))
+    .filter(
+      (t) =>
+        t.contaId === conta.id &&
+        !t.cartaoId &&
+        (doMes(t.data, p) || (t.confirmada && t.data.slice(0, 7) < inicioMes))
+    )
     .reduce((acc, t) => acc + efeito(t), 0);
   return conta.saldoInicial + movimento;
 }

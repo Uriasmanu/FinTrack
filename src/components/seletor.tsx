@@ -9,9 +9,10 @@ type Props<T extends string> = {
   opcoes: { valor: T; texto: string }[];
   onChange: (valor: T) => void;
   erro?: string;
+  desabilitado?: boolean;
 };
 
-export function Seletor<T extends string>({ rotulo, valor, opcoes, onChange, erro }: Props<T>) {
+export function Seletor<T extends string>({ rotulo, valor, opcoes, onChange, erro, desabilitado }: Props<T>) {
   const cores = useCores();
   const [aberto, setAberto] = useState(false);
   const atual = opcoes.find((o) => o.valor === valor);
@@ -20,8 +21,8 @@ export function Seletor<T extends string>({ rotulo, valor, opcoes, onChange, err
     <View className="gap-1.5">
       <Text className="text-xs font-semibold uppercase tracking-wide text-suave">{rotulo}</Text>
       <Pressable
-        onPress={() => setAberto(true)}
-        className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3.5"
+        onPress={() => !desabilitado && setAberto(true)}
+        className={`flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3.5 ${desabilitado ? "opacity-50" : ""}`}
       >
         <Text className="flex-1 text-base text-texto" numberOfLines={1}>
           {atual?.texto ?? "Selecione"}

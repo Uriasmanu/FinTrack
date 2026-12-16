@@ -37,6 +37,9 @@ describe("saldoConta", () => {
   it("sem transações é o saldo inicial", () => {
     expect(saldoConta(corrente, [])).toBe(1000);
   });
+  it("compra no cartão não move o saldo da conta vinculada", () => {
+    expect(saldoConta(corrente, [tx({ tipo: "despesa", valor: 300, cartaoId: "cartao-1" })])).toBe(1000);
+  });
 });
 
 describe("saldoPorTipo", () => {
@@ -93,6 +96,10 @@ describe("saldoContaAte", () => {
     ];
     expect(saldoContaAte(corrente, ts, "2026-11-29")).toBe(1100);
   });
+  it("ignora compra no cartão", () => {
+    const ts = [tx({ tipo: "despesa", valor: 500, data: "2026-11-20", cartaoId: "cartao-1" })];
+    expect(saldoContaAte(corrente, ts, "2026-11-29")).toBe(1000);
+  });
 });
 
 describe("saldoPrevistoFimDoMes", () => {
@@ -111,6 +118,10 @@ describe("saldoPrevistoFimDoMes", () => {
       tx({ valor: 999, data: "2026-12-01" }),
       tx({ valor: 777, data: "2026-11-05", contaId: "p1" }),
     ];
+    expect(saldoPrevistoFimDoMes(corrente, ts, novembro)).toBe(1000);
+  });
+  it("ignora compra no cartão mesmo dentro do mês", () => {
+    const ts = [tx({ tipo: "despesa", valor: 300, data: "2026-11-10", cartaoId: "cartao-1" })];
     expect(saldoPrevistoFimDoMes(corrente, ts, novembro)).toBe(1000);
   });
 });

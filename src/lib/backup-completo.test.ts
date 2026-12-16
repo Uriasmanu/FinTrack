@@ -21,7 +21,7 @@ const completo: DadosApp = {
   ],
   categorias: [{ id: "alimentacao", nome: "Alimentação", cor: "#111111", icone: "restaurant", tipo: "despesa" }],
   contas: [{ id: "c1", banco: "Banco", saldoInicial: 1000, tipo: "corrente" }],
-  cartoes: [{ id: "k1", nome: "Cartão", bandeira: "visa", limite: 3000, diaFechamento: 5, diaVencimento: 12 }],
+  cartoes: [{ id: "k1", nome: "Cartão", bandeira: "visa", limite: 3000, diaFechamento: 5, diaVencimento: 12, contaId: "c1" }],
   metas: [
     {
       id: "m1", nome: "Reserva", tipo: "personalizado", ativo: true, valorAlvo: 10000, valorAtual: 500, meses: 12,

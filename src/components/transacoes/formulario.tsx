@@ -59,6 +59,9 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
   const [contaId, setContaId] = useState(() =>
     idOuVazio(inicial?.contaId ?? dados?.contas[0]?.id ?? "", (dados?.contas ?? []).map((c) => c.id))
   );
+  const [cartaoId, setCartaoId] = useState(() =>
+    idOuVazio(inicial?.cartaoId ?? "", (dados?.cartoes ?? []).map((c) => c.id))
+  );
   const [tipoRecorrencia, setTipoRecorrencia] = useState<TipoRecorrencia>(inicial?.tipoRecorrencia ?? "unica");
   const [parcelaAtual, setParcelaAtual] = useState(String(inicial?.parcelaAtual ?? 1));
   const [totalParcelas, setTotalParcelas] = useState(String(inicial?.totalParcelas ?? 1));
@@ -97,6 +100,14 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
     setTipo(novo);
     const lista = categoriasDo(novo);
     if (!lista.some((c) => c.id === categoriaId)) setCategoriaId(lista[0]?.id ?? "");
+    if (novo !== "despesa") setCartaoId("");
+  }
+
+  /** Compra no cartão sempre fica ligada à conta que a fatura debita. */
+  function mudarCartao(novoCartaoId: string) {
+    setCartaoId(novoCartaoId);
+    const cartao = dados!.cartoes.find((c) => c.id === novoCartaoId);
+    if (cartao) setContaId(cartao.contaId);
   }
 
   async function salvar() {
@@ -131,11 +142,11 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         categoriaId,
         subtipoId: categoriaId === CATEGORIA_ALIMENTACAO && subtipoId ? subtipoId : null,
         contaId,
-        cartaoId: inicial?.cartaoId ?? null,
+        cartaoId: cartaoId || null,
         parcelaAtual: parcelado ? Number(parcelaAtual) : 1,
         totalParcelas: parcelado ? Number(totalParcelas) : 1,
         intervaloDias: tipoRecorrencia === "recorrente_personalizado" ? Number(intervaloDias) : null,
-        confirmada: tipoRecorrencia === "unica" ? confirmada : (inicial?.confirmada ?? false),
+        confirmada: cartaoId ? true : tipoRecorrencia === "unica" ? confirmada : (inicial?.confirmada ?? false),
         litros: abastecimento?.litros,
         precoPorLitro: abastecimento?.precoPorLitro,
         foraDaReserva: combustivel && foraDaReserva ? true : undefined,
@@ -259,7 +270,16 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         opcoes={dados.contas.map((c) => ({ valor: c.id, texto: rotuloConta(c) }))}
         onChange={setContaId}
         erro={erros.contaId}
+        desabilitado={!!cartaoId}
       />
+      {tipo === "despesa" && dados.cartoes.length > 0 ? (
+        <Seletor
+          rotulo="Cartão (opcional)"
+          valor={cartaoId}
+          opcoes={[{ valor: "", texto: "Nenhum" }, ...dados.cartoes.map((c) => ({ valor: c.id, texto: c.nome }))]}
+          onChange={mudarCartao}
+        />
+      ) : null}
       <View className="gap-1.5">
         <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Recorrência</Text>
         <Chips<TipoRecorrencia> opcoes={RECORRENCIAS} valor={tipoRecorrencia} onChange={setTipoRecorrencia} />
@@ -284,7 +304,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
           placeholder="Ex: 25"
         />
       ) : null}
-      {tipoRecorrencia === "unica" ? (
+      {tipoRecorrencia === "unica" && !cartaoId ? (
         <Interruptor rotulo="Transação efetivada" valor={confirmada} onChange={setConfirmada} />
       ) : null}
       <Botao titulo={salvando ? "Salvando..." : rotuloBotao} desabilitado={salvando} onPress={() => void salvar()} />

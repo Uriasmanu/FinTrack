@@ -25,6 +25,11 @@ export default function TelaContas() {
   const periodo = periodoDe(hoje);
 
   async function excluir(conta: Conta) {
+    const cartoesVinculados = dados!.cartoes.filter((c) => c.contaId === conta.id).length;
+    if (cartoesVinculados > 0) {
+      Alert.alert("Não é possível excluir", "Esta conta tem cartão(ões) vinculado(s). Exclua ou migre o(s) cartão(ões) antes.");
+      return;
+    }
     const quantidade = dados!.transacoes.filter((t) => t.contaId === conta.id).length;
     const mensagem =
       quantidade > 0

@@ -78,6 +78,28 @@ export function validarConta(f: { banco: string; saldoInicial: string }): Erros<
   return erros;
 }
 
+export function validarCartao(f: {
+  nome: string;
+  limite: string;
+  diaFechamento: number;
+  diaVencimento: number;
+  contaId: string;
+}): Erros<"nome" | "limite" | "diaFechamento" | "diaVencimento" | "contaId"> {
+  const erros: ReturnType<typeof validarCartao> = {};
+  if (!f.nome.trim()) erros.nome = "Nome é obrigatório";
+  if (f.limite.trim() && (Number.isNaN(valorDigitado(f.limite)) || valorDigitado(f.limite) < 0)) {
+    erros.limite = "Informe um valor válido";
+  }
+  if (!Number.isInteger(f.diaFechamento) || f.diaFechamento < 1 || f.diaFechamento > 31) {
+    erros.diaFechamento = "Informe um dia entre 1 e 31";
+  }
+  if (!Number.isInteger(f.diaVencimento) || f.diaVencimento < 1 || f.diaVencimento > 31) {
+    erros.diaVencimento = "Informe um dia entre 1 e 31";
+  }
+  if (!f.contaId) erros.contaId = "Conta é obrigatória";
+  return erros;
+}
+
 export function validarCategoria(f: { nome: string; cor: string }): Erros<"nome" | "cor"> {
   const erros: Erros<"nome" | "cor"> = {};
   if (!f.nome.trim()) erros.nome = "Nome é obrigatório";
