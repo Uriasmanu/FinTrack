@@ -304,7 +304,7 @@ describe("parseBackup — mercado", () => {
 
 describe("parseBackup — FII", () => {
   const ativo = (extra: object, compras: object[] = [], dividendos: object[] = []) => ({
-    id: "f1", ticker: "XPTO11", nome: "Fundo", diaDividendo: 15, compras, dividendos, ...extra,
+    id: "f1", ticker: "XPTO11", diaDividendo: 15, compras, dividendos, ...extra,
   });
   it("preserva compra com preço conhecido e compra sem preço (cota antiga)", () => {
     const d = parseBackup(
@@ -351,13 +351,12 @@ describe("parseBackup — FII", () => {
     )!;
     expect(d.ativosFii[0].dividendos).toEqual([]);
   });
-  it("descarta ativo sem ticker, nome ou com dia do dividendo fora de 1-31", () => {
+  it("descarta ativo sem ticker ou com dia do dividendo fora de 1-31", () => {
     const d = parseBackup(
       JSON.stringify({
         transacoes: [],
         ativosFii: [
           ativo({ ticker: "" }),
-          ativo({ id: "f2", nome: "" }),
           ativo({ id: "f3", diaDividendo: 32 }),
         ],
       })

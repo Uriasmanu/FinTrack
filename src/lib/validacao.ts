@@ -100,10 +100,9 @@ export function validarCartao(f: {
   return erros;
 }
 
-export function validarAtivoFii(f: { ticker: string; nome: string; diaDividendo: number }): Erros<"ticker" | "nome" | "diaDividendo"> {
+export function validarAtivoFii(f: { ticker: string; diaDividendo: number }): Erros<"ticker" | "diaDividendo"> {
   const erros: ReturnType<typeof validarAtivoFii> = {};
   if (!f.ticker.trim()) erros.ticker = "Ticker é obrigatório";
-  if (!f.nome.trim()) erros.nome = "Nome é obrigatório";
   if (!Number.isInteger(f.diaDividendo) || f.diaDividendo < 1 || f.diaDividendo > 31) {
     erros.diaDividendo = "Informe um dia entre 1 e 31";
   }

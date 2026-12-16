@@ -151,3 +151,13 @@ Depois da rodada 1, a barra de abas ficou com 5 abas + o botão central de nova 
 **Arquivos:** `app/(tabs)/_layout.tsx` (barra voltou ao original), `app/_layout.tsx` (rota `investimentos` registrada com título, como as outras telas fora da barra), `app/(tabs)/mais.tsx` (novo item "Investimentos"), `app/investimentos.tsx` (tela movida pra fora da barra), `src/lib/lembretes.ts`/`lembretes.test.ts` (o aviso de dividendo agora leva pra `/investimentos` em vez da rota antiga da aba).
 
 **Validar:** `npm test` (540 passando) e `npx tsc --noEmit` (sem erro) continuam ok. Manual: abra a aba Mais → toque em "Investimentos" → deve abrir a mesma tela de sempre, com botão de voltar no topo.
+
+## Ajuste rápido: cadastro de ativo não precisa de "Nome"
+
+Você pediu pra tirar o campo "Nome" do cadastro de ativo — só o Ticker já identifica o FII, não precisa pedir os dois.
+
+**O que mudei:** removi `nome` do tipo `AtivoFii` (`src/types/index.ts`) e de tudo que dependia dele: formulário de cadastro/edição (`formulario-ativo-fii.tsx`, só o campo "Ticker" ficou), validação (`validarAtivoFii` não exige mais nome), card e tela de detalhe do ativo (não mostram mais a linha de nome, só o ticker), `src/lib/fii.ts`, e a leitura/validação do backup (`backup.ts` não exige mais nome pra aceitar um ativo importado). Atualizei os testes que tinham esse campo nos dados de exemplo.
+
+**Por que foi simples de tirar:** como ninguém mais usa `nome` em lugar nenhum do app (nem em busca, nem em filtro, nem em relatório — só aparecia nessas telas de cadastro/exibição do próprio ativo), não precisou de nenhuma lógica de migração: só remover o campo e os lugares que o mostravam.
+
+**Validar:** `npm test` (540 passando) e `npx tsc --noEmit` (sem erro). Manual: Mais → Investimentos → "Novo ativo" → só aparece o campo Ticker (sem "Nome").

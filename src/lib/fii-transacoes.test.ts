@@ -19,7 +19,7 @@ function estadoVazio(): EstadoFiiTransacoes {
 const opcoes = { contaId: "c1", confirmada: true };
 
 function comAtivo(): EstadoFiiTransacoes {
-  return adicionarAtivoFii(estadoVazio(), { ticker: "XPTO11", nome: "Fundo", diaDividendo: 15 }, ids);
+  return adicionarAtivoFii(estadoVazio(), { ticker: "XPTO11", diaDividendo: 15 }, ids);
 }
 
 describe("registrarCompraComDespesa", () => {

@@ -25,7 +25,7 @@ function dividendo(p: Partial<DividendoFii>): DividendoFii {
 }
 
 function ativo(p: Partial<AtivoFii>): AtivoFii {
-  return { id: "a", ticker: "XPTO11", nome: "Fundo", diaDividendo: 15, compras: [], dividendos: [], ativo: true, criadoEm: "", ...p };
+  return { id: "a", ticker: "XPTO11", diaDividendo: 15, compras: [], dividendos: [], ativo: true, criadoEm: "", ...p };
 }
 
 describe("quantidadeCotasAtual e precoMedioCota", () => {

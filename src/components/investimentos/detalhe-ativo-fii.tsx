@@ -38,7 +38,6 @@ export function DetalheAtivoFii({ ativo, onFechar, onExcluirCompra, onExcluirDiv
   return (
     <ModalFormulario onFechar={onFechar}>
       <Text className="text-2xl font-bold tracking-tight text-texto">{ativo.ticker}</Text>
-      <Text className="text-sm text-suave">{ativo.nome}</Text>
       <View className="flex-row justify-between rounded-2xl border border-borda bg-superficie p-4">
         <View>
           <Text className="text-xs text-suave">Posição</Text>

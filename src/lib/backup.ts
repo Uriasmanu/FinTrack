@@ -120,12 +120,10 @@ function normalizarDividendoFii(d: Objeto): DadosApp["ativosFii"][number]["divid
 
 function normalizarAtivoFii(a: Objeto): DadosApp["ativosFii"][number] | null {
   if (typeof a.id !== "string" || typeof a.ticker !== "string" || !a.ticker.trim()) return null;
-  if (typeof a.nome !== "string" || !a.nome.trim()) return null;
   if (!Number.isInteger(a.diaDividendo) || (a.diaDividendo as number) < 1 || (a.diaDividendo as number) > 31) return null;
   return {
     id: a.id,
     ticker: a.ticker,
-    nome: a.nome,
     diaDividendo: a.diaDividendo as number,
     compras: lista<Objeto>(a.compras).flatMap((c) => {
       const compra = normalizarCompraFii(c);

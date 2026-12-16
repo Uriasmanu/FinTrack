@@ -125,12 +125,11 @@ describe("validarCategoria", () => {
 });
 
 describe("validarAtivoFii", () => {
-  it("exige ticker, nome e dia entre 1 e 31", () => {
-    const e = validarAtivoFii({ ticker: " ", nome: " ", diaDividendo: 32 });
+  it("exige ticker e dia entre 1 e 31", () => {
+    const e = validarAtivoFii({ ticker: " ", diaDividendo: 32 });
     expect(e.ticker).toBe("Ticker é obrigatório");
-    expect(e.nome).toBe("Nome é obrigatório");
     expect(e.diaDividendo).toBe("Informe um dia entre 1 e 31");
-    expect(validarAtivoFii({ ticker: "XPTO11", nome: "Fundo", diaDividendo: 15 })).toEqual({});
+    expect(validarAtivoFii({ ticker: "XPTO11", diaDividendo: 15 })).toEqual({});
   });
 });
 

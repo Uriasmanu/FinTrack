@@ -6,7 +6,6 @@ export type Ids = { novoId: () => string; agora: string };
 
 export interface EntradaAtivoFii {
   ticker: string;
-  nome: string;
   diaDividendo: number;
   observacoes?: string;
 }

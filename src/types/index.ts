@@ -165,7 +165,6 @@ export interface DividendoFii {
 export interface AtivoFii {
   id: string;
   ticker: string;
-  nome: string;
   diaDividendo: number;
   compras: CompraFii[];
   dividendos: DividendoFii[];

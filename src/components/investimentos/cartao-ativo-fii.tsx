@@ -23,9 +23,6 @@ export function CartaoAtivoFii({ ativo, onPress }: { ativo: AtivoFii; onPress: (
           <Text className="text-base font-semibold text-texto">{ativo.ticker}</Text>
           <Text className="text-xs text-suave">{cotas} cota(s)</Text>
         </View>
-        <Text className="text-sm text-suave" numberOfLines={1}>
-          {ativo.nome}
-        </Text>
         <View className="flex-row items-center justify-between">
           <Text className="text-lg font-bold text-texto">
             {preco === null ? "preço não informado" : formatarMoeda(preco)}
