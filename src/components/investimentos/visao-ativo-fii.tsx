@@ -81,36 +81,36 @@ export function VisaoAtivoFii({
         >
           <Ionicons name="arrow-back" size={18} color={cores.texto} />
         </Pressable>
-        <Text className="rounded-full bg-elevada px-2 py-0.5 text-[10px] font-semibold uppercase text-suave">
+        <Text className="rounded-full bg-elevada px-4 py-1.5 text-sm font-bold uppercase text-white">
           {rotuloSegmentoFii(ativo.segmento)}
         </Text>
       </View>
 
       <View>
-        <Text className="text-2xl font-bold tracking-tight text-texto">{ativo.ticker}</Text>
-        <Text className="text-xs text-suave">
-          Cota atual <Text className="font-semibold text-texto">{preco === null ? "—" : formatarMoeda(preco)}</Text> · {cotas} cota(s)
+        <Text className="text-4xl font-bold tracking-tight text-texto">{ativo.ticker}</Text>
+        <Text className="text-base text-suave">
+          Cota atual <Text className="font-bold text-texto">{preco === null ? "—" : formatarMoeda(preco)}</Text> · {cotas} cota(s)
         </Text>
       </View>
 
       <View className="flex-row gap-2">
-        <View className="flex-1 justify-between gap-3 rounded-[20px] border border-borda bg-superficie p-4">
+        <View className="gap-4 rounded-[20px] border border-borda bg-superficie p-5" style={{ flex: 6 }}>
           <View>
-            <Text className="text-xs text-suave">Posição</Text>
-            <Text className="text-2xl font-bold" style={{ color: ativo.precoAtualCotaDaApi ? cores.azul : cores.texto }}>
+            <Text className="text-sm text-suave">Posição</Text>
+            <Text className="text-3xl font-bold" style={{ color: ativo.precoAtualCotaDaApi ? cores.azul : cores.texto }}>
               {posicao === null ? "não informada" : formatarMoeda(posicao)}
             </Text>
           </View>
           <GraficoFii pontos={pontos} />
         </View>
-        <View className="gap-2">
-          <View className="flex-1 justify-center gap-1 rounded-[20px] border border-borda bg-superficie p-3">
-            <Text className="text-xs text-suave">DY anual</Text>
-            <Text className="text-lg font-bold text-texto">{dy === null ? "—" : `${dy.toFixed(1)}%`}</Text>
+        <View className="gap-2" style={{ flex: 4 }}>
+          <View className="flex-1 justify-center gap-1.5 rounded-[20px] border border-borda bg-superficie p-4">
+            <Text className="text-sm text-suave">DY anual</Text>
+            <Text className="text-2xl font-bold text-texto">{dy === null ? "—" : `${dy.toFixed(1)}%`}</Text>
           </View>
-          <View className="flex-1 justify-center gap-1 rounded-[20px] border border-borda bg-superficie p-3">
-            <Text className="text-xs text-suave">Dividendo esperado</Text>
-            <Text className="text-lg font-bold text-texto">{formatarMoeda(dividendoEsperadoTotal(ativo))}</Text>
+          <View className="flex-1 justify-center gap-1.5 rounded-[20px] border border-borda bg-superficie p-4">
+            <Text className="text-sm text-suave">Dividendo esperado</Text>
+            <Text className="text-2xl font-bold text-texto">{formatarMoeda(dividendoEsperadoTotal(ativo))}</Text>
           </View>
         </View>
       </View>
@@ -132,17 +132,17 @@ export function VisaoAtivoFii({
           <Text className="text-sm text-suave">Nenhuma compra registrada.</Text>
         ) : (
           compras.map((c) => (
-            <View key={c.id} className="flex-row items-center justify-between border-b border-dashed border-borda py-2">
+            <View key={c.id} className="flex-row items-center justify-between border-b border-dashed border-borda py-3">
               <View>
-                <Text className="text-sm text-texto">{c.quantidadeCotas} cota(s)</Text>
-                <Text className="text-xs text-suave">{formatarData(c.data)}</Text>
+                <Text className="text-base text-texto">{c.quantidadeCotas} cota(s)</Text>
+                <Text className="text-sm text-suave">{formatarData(c.data)}</Text>
               </View>
               <View className="flex-row items-center gap-3">
-                <Text className="text-sm font-bold text-texto">
+                <Text className="text-base font-bold text-texto">
                   {c.precoCota === null ? "preço não informado" : formatarMoeda(c.precoCota * c.quantidadeCotas)}
                 </Text>
                 <Pressable onPress={() => void excluirCompra(c.id)}>
-                  <Ionicons name="trash-outline" size={16} color={cores.suave} />
+                  <Ionicons name="trash-outline" size={18} color={cores.suave} />
                 </Pressable>
               </View>
             </View>
@@ -152,15 +152,15 @@ export function VisaoAtivoFii({
         <Text className="text-sm text-suave">Nenhum dividendo registrado.</Text>
       ) : (
         dividendos.map((d) => (
-          <View key={d.id} className="flex-row items-center justify-between border-b border-dashed border-borda py-2">
+          <View key={d.id} className="flex-row items-center justify-between border-b border-dashed border-borda py-3">
             <View>
-              <Text className="text-sm text-texto">{d.competencia}</Text>
-              <Text className="text-xs text-suave">{formatarMoeda(d.valorPorCota)}/cota · {formatarData(d.dataRecebimento)}</Text>
+              <Text className="text-base text-texto">{d.competencia}</Text>
+              <Text className="text-sm text-suave">{formatarMoeda(d.valorPorCota)}/cota · {formatarData(d.dataRecebimento)}</Text>
             </View>
             <View className="flex-row items-center gap-3">
-              <Text className="text-sm font-bold text-receita">{formatarMoeda(d.valorPorCota * cotas)}</Text>
+              <Text className="text-base font-bold text-receita">{formatarMoeda(d.valorPorCota * cotas)}</Text>
               <Pressable onPress={() => void excluirDividendo(d.id)}>
-                <Ionicons name="trash-outline" size={16} color={cores.suave} />
+                <Ionicons name="trash-outline" size={18} color={cores.suave} />
               </Pressable>
             </View>
           </View>
@@ -186,10 +186,10 @@ function AcaoRapida({
   return (
     <Pressable
       onPress={onPress}
-      className="flex-1 items-center gap-1 rounded-2xl border border-borda bg-superficie py-3 active:opacity-80"
+      className="flex-1 items-center gap-1.5 rounded-2xl border border-borda bg-superficie py-4 active:opacity-80"
     >
-      <Ionicons name={icone} size={18} color={corFinal} />
-      <Text className="text-[10px] font-bold" style={{ color: corFinal }}>
+      <Ionicons name={icone} size={24} color={corFinal} />
+      <Text className="text-xs font-bold" style={{ color: corFinal }}>
         {rotulo}
       </Text>
     </Pressable>
@@ -200,9 +200,15 @@ function AbaCompacta({ rotulo, ativa, onPress }: { rotulo: string; ativa: boolea
   return (
     <Pressable
       onPress={onPress}
-      className={`rounded-full border px-3 py-1.5 active:opacity-80 ${ativa ? "border-texto bg-texto" : "border-borda bg-superficie"}`}
+      className="rounded-full border px-5 py-2.5 active:opacity-80"
+      style={ativa ? { borderColor: "#ffffff", backgroundColor: "#ffffff" } : undefined}
     >
-      <Text className={`text-xs font-bold ${ativa ? "text-fundo" : "text-suave"}`}>{rotulo}</Text>
+      <Text
+        className={`text-base font-bold ${ativa ? "" : "text-suave"}`}
+        style={ativa ? { color: "#1e3a8a" } : undefined}
+      >
+        {rotulo}
+      </Text>
     </Pressable>
   );
 }

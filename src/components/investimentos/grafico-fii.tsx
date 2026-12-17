@@ -6,8 +6,8 @@ import type { PontoMensalFii } from "@/lib/calculos-fii";
 import { nomeDoMes } from "@/lib/periodo";
 import { useCores } from "@/tema";
 
-const ALTURA = 84;
-const MARGEM = 10;
+const ALTURA = 56;
+const MARGEM = 8;
 
 function rotuloMes(competencia: string): string {
   const mes = Number(competencia.slice(5, 7)) - 1;
@@ -58,20 +58,35 @@ type PropsLinha = {
   onSelecionar: (i: number) => void;
 };
 
+const ALTURA_COMPACTA = 22;
+
 function MiniLinha({ titulo, valores, largura, cor, selecionado, onSelecionar }: PropsLinha) {
   const pontos = escalar(valores, largura);
   const segmentos = segmentosDe(pontos);
   const valorSelecionado = valores[selecionado];
+  const comValor = valores.filter((v): v is number => v !== null).length;
 
   return (
     <View className="gap-1">
-      <View className="flex-row items-center justify-between">
-        <Text className="text-xs font-semibold uppercase tracking-wide text-suave">{titulo}</Text>
+      <View className="gap-0.5">
+        <Text className="text-[10px] font-semibold uppercase tracking-wide text-suave" numberOfLines={1}>
+          {titulo}
+        </Text>
         <Text className="text-xs font-semibold text-texto">
           {valorSelecionado === null ? "sem dado" : formatarMoeda(valorSelecionado)}
         </Text>
       </View>
-      {largura > 0 ? (
+      {largura === 0 ? (
+        <View style={{ height: comValor >= 2 ? ALTURA : ALTURA_COMPACTA }} />
+      ) : comValor === 0 ? (
+        <View style={{ height: ALTURA_COMPACTA }} className="justify-center">
+          <Text className="text-[10px] text-suave">sem histórico suficiente</Text>
+        </View>
+      ) : comValor === 1 ? (
+        <View style={{ height: ALTURA_COMPACTA }} className="flex-row items-center">
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: cor }} />
+        </View>
+      ) : (
         <Svg width={largura} height={ALTURA}>
           {segmentos.map((s, i) => (
             <Polyline key={i} points={s} fill="none" stroke={cor} strokeWidth={2.5} strokeLinejoin="round" />
@@ -82,8 +97,6 @@ function MiniLinha({ titulo, valores, largura, cor, selecionado, onSelecionar }:
             )
           )}
         </Svg>
-      ) : (
-        <View style={{ height: ALTURA }} />
       )}
     </View>
   );
