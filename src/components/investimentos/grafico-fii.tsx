@@ -67,7 +67,7 @@ function MiniLinha({ titulo, valores, largura, cor, selecionado, onSelecionar }:
   const comValor = valores.filter((v): v is number => v !== null).length;
 
   return (
-    <View className="gap-1">
+    <View className="gap-4">
       <View className="gap-0.5">
         <Text className="text-[10px] font-semibold uppercase tracking-wide text-suave" numberOfLines={1}>
           {titulo}
@@ -108,7 +108,7 @@ export function GraficoFii({ pontos }: { pontos: PontoMensalFii[] }) {
   const [selecionado, setSelecionado] = useState(pontos.length - 1);
 
   return (
-    <View className="gap-3" onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
+    <View className="gap-5" onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
       <MiniLinha
         titulo="Preço da cota"
         valores={pontos.map((p) => p.precoCota)}
@@ -117,14 +117,16 @@ export function GraficoFii({ pontos }: { pontos: PontoMensalFii[] }) {
         selecionado={selecionado}
         onSelecionar={setSelecionado}
       />
-      <MiniLinha
-        titulo="Dividendo por cota"
-        valores={pontos.map((p) => p.dividendoPorCota)}
-        largura={largura}
-        cor={cores.receita}
-        selecionado={selecionado}
-        onSelecionar={setSelecionado}
-      />
+      <View style={{ marginTop: 44 }}>
+        <MiniLinha
+          titulo="Dividendo por cota"
+          valores={pontos.map((p) => p.dividendoPorCota)}
+          largura={largura}
+          cor={cores.receita}
+          selecionado={selecionado}
+          onSelecionar={setSelecionado}
+        />
+      </View>
       <View className="flex-row justify-between px-1">
         {pontos.map((p, i) => (
           <Text key={p.competencia} className={`text-[10px] ${i === selecionado ? "font-bold text-texto" : "text-suave"}`}>
