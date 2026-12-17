@@ -13,8 +13,13 @@ export function precoMedioCota(ativo: AtivoFii): number | null {
   return total / quantidade;
 }
 
+/** Preço usado pra valorar a posição: o editado no card (valor atual conhecido), ou o preço médio de compra. */
+export function precoAtualCota(ativo: AtivoFii): number | null {
+  return ativo.precoAtualCota ?? precoMedioCota(ativo);
+}
+
 export function valorPosicao(ativo: AtivoFii): number | null {
-  const preco = precoMedioCota(ativo);
+  const preco = precoAtualCota(ativo);
   return preco === null ? null : quantidadeCotasAtual(ativo) * preco;
 }
 
@@ -50,7 +55,7 @@ export function dividendoAnualAtual(ativo: AtivoFii): number {
 }
 
 export function dyMensalAtual(ativo: AtivoFii): number | null {
-  const preco = precoMedioCota(ativo);
+  const preco = precoAtualCota(ativo);
   const ultimo = ultimoDividendoPorCota(ativo);
   if (preco === null || preco <= 0 || !ultimo) return null;
   return (ultimo.valorPorCota / preco) * 100;

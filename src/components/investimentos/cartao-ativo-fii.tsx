@@ -3,7 +3,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { Cartao } from "@/components/cartao";
 import {
   dividendoEsperadoPorCota as calcularDividendoEsperadoPorCota,
-  precoMedioCota,
+  precoAtualCota as calcularPrecoAtualCota,
   quantidadeCotasAtual,
   ultimoDividendoPorCota,
   variacaoDividendo,
@@ -18,12 +18,13 @@ type Props = {
   ativo: AtivoFii;
   onPress: () => void;
   onEditarDividendoEsperado: (valorPorCota: number) => Promise<void>;
+  onEditarPrecoAtual: (precoCota: number) => Promise<void>;
 };
 
-export function CartaoAtivoFii({ ativo, onPress, onEditarDividendoEsperado }: Props) {
+export function CartaoAtivoFii({ ativo, onPress, onEditarDividendoEsperado, onEditarPrecoAtual }: Props) {
   const cotas = quantidadeCotasAtual(ativo);
-  const preco = precoMedioCota(ativo);
   const ultimoDividendo = ultimoDividendoPorCota(ativo);
+
   const [valorEsperado, setValorEsperado] = useState(() => String(calcularDividendoEsperadoPorCota(ativo)).replace(".", ","));
   const valorEsperadoNumero = valorDigitado(valorEsperado);
   const totalEsperado = Number.isFinite(valorEsperadoNumero) && valorEsperadoNumero >= 0 ? valorEsperadoNumero * cotas : 0;
@@ -35,6 +36,19 @@ export function CartaoAtivoFii({ ativo, onPress, onEditarDividendoEsperado }: Pr
       return;
     }
     void onEditarDividendoEsperado(valor);
+  }
+
+  const [precoCota, setPrecoCota] = useState(() => String(calcularPrecoAtualCota(ativo) ?? "").replace(".", ","));
+  const precoCotaNumero = valorDigitado(precoCota);
+  const posicao = Number.isFinite(precoCotaNumero) && precoCotaNumero >= 0 ? precoCotaNumero * cotas : null;
+
+  function salvarPrecoCota() {
+    const valor = valorDigitado(precoCota);
+    if (!Number.isFinite(valor) || valor < 0) {
+      setPrecoCota(String(calcularPrecoAtualCota(ativo) ?? "").replace(".", ","));
+      return;
+    }
+    void onEditarPrecoAtual(valor);
   }
 
   return (
@@ -50,12 +64,26 @@ export function CartaoAtivoFii({ ativo, onPress, onEditarDividendoEsperado }: Pr
           <Text className="text-xs text-suave">{cotas} cota(s)</Text>
         </View>
         <View className="flex-row items-center justify-between">
-          <Text className="text-lg font-bold text-texto">
-            {preco === null ? "preço não informado" : formatarMoeda(preco)}
-          </Text>
+          <View className="flex-row items-center gap-2">
+            <Text className="text-xs text-suave">R$</Text>
+            <TextInput
+              value={precoCota}
+              onChangeText={setPrecoCota}
+              onBlur={salvarPrecoCota}
+              onSubmitEditing={salvarPrecoCota}
+              keyboardType="decimal-pad"
+              placeholder="preço da cota"
+              className="text-lg font-bold text-texto"
+              style={{ minWidth: 70 }}
+            />
+          </View>
           <Text className={`text-xs font-semibold ${classeVariacaoFii(variacaoPrecoCota(ativo))}`}>
             {textoVariacaoFii(variacaoPrecoCota(ativo))}
           </Text>
+        </View>
+        <View className="flex-row items-center justify-between">
+          <Text className="text-xs text-suave">Posição</Text>
+          <Text className="text-sm font-bold text-texto">{posicao === null ? "—" : formatarMoeda(posicao)}</Text>
         </View>
         <View className="flex-row items-center justify-between">
           <Text className="text-xs text-suave">

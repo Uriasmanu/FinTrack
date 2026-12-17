@@ -174,6 +174,8 @@ export interface AtivoFii {
   observacoes?: string;
   /** Editado livremente no card; usado para projetar o recebimento quando não é igual ao último dividendo registrado. */
   dividendoEsperadoPorCota?: number;
+  /** Editado livremente no card; substitui o preço médio de compra no cálculo da posição quando o usuário sabe o valor atual da cota. */
+  precoAtualCota?: number;
   ativo: boolean;
   criadoEm: string;
 }

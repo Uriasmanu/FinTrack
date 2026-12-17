@@ -10,6 +10,7 @@ export interface EntradaAtivoFii {
   diaDividendo: number;
   observacoes?: string;
   dividendoEsperadoPorCota?: number;
+  precoAtualCota?: number;
 }
 
 export interface EntradaCompraFii {

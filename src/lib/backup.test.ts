@@ -326,6 +326,16 @@ describe("parseBackup — FII", () => {
     expect(d.ativosFii[0].dividendoEsperadoPorCota).toBe(0.85);
     expect(d.ativosFii[1].dividendoEsperadoPorCota).toBeUndefined();
   });
+  it("preserva precoAtualCota quando válido e descarta quando negativo ou ausente", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        ativosFii: [ativo({ precoAtualCota: 95.5 }), ativo({ id: "f2", precoAtualCota: -5 })],
+      })
+    )!;
+    expect(d.ativosFii[0].precoAtualCota).toBe(95.5);
+    expect(d.ativosFii[1].precoAtualCota).toBeUndefined();
+  });
   it("preserva compra com preço conhecido e compra sem preço (cota antiga)", () => {
     const d = parseBackup(
       JSON.stringify({

@@ -140,6 +140,9 @@ function normalizarAtivoFii(a: Objeto): DadosApp["ativosFii"][number] | null {
     ...(ehNumeroFinito(a.dividendoEsperadoPorCota) && (a.dividendoEsperadoPorCota as number) >= 0
       ? { dividendoEsperadoPorCota: a.dividendoEsperadoPorCota as number }
       : {}),
+    ...(ehNumeroFinito(a.precoAtualCota) && (a.precoAtualCota as number) >= 0
+      ? { precoAtualCota: a.precoAtualCota as number }
+      : {}),
     ativo: a.ativo !== false,
     criadoEm: typeof a.criadoEm === "string" ? a.criadoEm : new Date().toISOString(),
   };

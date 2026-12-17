@@ -9,6 +9,7 @@ import {
   dividendoMensalAtual,
   dyAnualAtual,
   dyMensalAtual,
+  precoAtualCota,
   precoMedioCota,
   quantidadeCotasAtual,
   ultimoDividendoPorCota,
@@ -55,6 +56,28 @@ describe("quantidadeCotasAtual e precoMedioCota", () => {
   });
 });
 
+describe("precoAtualCota e valorPosicao com preço atual editado", () => {
+  it("usa o preço atual editado em vez do preço médio de compra", () => {
+    const a = ativo({
+      compras: [compra({ quantidadeCotas: 10, precoCota: 100 })],
+      precoAtualCota: 130,
+    });
+    expect(precoAtualCota(a)).toBe(130);
+    expect(valorPosicao(a)).toBe(1300);
+  });
+  it("cai pro preço médio de compra quando não há preço atual editado", () => {
+    const a = ativo({ compras: [compra({ quantidadeCotas: 10, precoCota: 100 })] });
+    expect(precoAtualCota(a)).toBe(100);
+    expect(valorPosicao(a)).toBe(1000);
+  });
+  it("conhece a posição mesmo sem preço de compra conhecido (cota antiga), se o preço atual for informado", () => {
+    const a = ativo({ compras: [compra({ quantidadeCotas: 5, precoCota: null })], precoAtualCota: 90 });
+    expect(precoMedioCota(a)).toBeNull();
+    expect(precoAtualCota(a)).toBe(90);
+    expect(valorPosicao(a)).toBe(450);
+  });
+});
+
 describe("dividendoEsperadoPorCota e dividendoEsperadoTotal", () => {
   it("usa o valor editado quando informado, mesmo que diferente do último dividendo", () => {
     const a = ativo({
@@ -95,6 +118,14 @@ describe("dividendoMensalAtual, dyMensalAtual e dyAnualAtual", () => {
     expect(dyMensalAtual(ativo({}))).toBeNull();
     const semPreco = ativo({ compras: [compra({ precoCota: null })], dividendos: [dividendo({})] });
     expect(dyMensalAtual(semPreco)).toBeNull();
+  });
+  it("usa o preço atual editado em vez do preço médio de compra", () => {
+    const a = ativo({
+      compras: [compra({ quantidadeCotas: 10, precoCota: 100 })],
+      dividendos: [dividendo({ valorPorCota: 1 })],
+      precoAtualCota: 50,
+    });
+    expect(dyMensalAtual(a)).toBeCloseTo(2, 5);
   });
 });
 

@@ -93,6 +93,7 @@ export default function TelaInvestimentos() {
             ativo={ativo}
             onPress={() => setSelecionado(ativo)}
             onEditarDividendoEsperado={(valorPorCota) => editarAtivoFii(ativo.id, { dividendoEsperadoPorCota: valorPorCota })}
+            onEditarPrecoAtual={(precoCota) => editarAtivoFii(ativo.id, { precoAtualCota: precoCota })}
           />
         ))
       )}
