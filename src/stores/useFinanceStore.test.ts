@@ -1,13 +1,22 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { parseBackup } from "@/lib/backup";
 import type { DadosApp, Transacao } from "@/types";
 
 vi.mock("@/lib/storage", () => ({
-  storage: { carregarDados: vi.fn(), salvarDados: vi.fn().mockResolvedValue(true) },
+  storage: {
+    carregarDados: vi.fn(),
+    salvarDados: vi.fn().mockResolvedValue(true),
+    lerTokenBrapi: vi.fn().mockReturnValue(undefined),
+    salvarTokenBrapi: vi.fn(),
+  },
 }));
 
 import { storage } from "@/lib/storage";
 import { useFinanceStore } from "@/stores/useFinanceStore";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 function tx(p: Partial<Transacao>): Transacao {
   return {
@@ -134,6 +143,56 @@ describe("FII", () => {
       useFinanceStore.getState().adicionarAtivoFii({ ticker: "XPTO11", segmento: "tijolo", diaDividendo: 15 })
     ).rejects.toThrow();
     expect(useFinanceStore.getState().dados!.ativosFii).toHaveLength(0);
+  });
+
+  it("atualizarCotacoesFii sobrescreve o preço e mescla o histórico de dividendos, sem gerar transação", async () => {
+    vi.mocked(storage.lerTokenBrapi).mockReturnValue("token");
+    await useFinanceStore.getState().adicionarAtivoFii({ ticker: "XPTO11", segmento: "tijolo", diaDividendo: 15 });
+    const ativoId = useFinanceStore.getState().dados!.ativosFii[0].id;
+    await useFinanceStore
+      .getState()
+      .registrarDividendoFii(ativoId, { competencia: "2026-11", dataRecebimento: "2026-11-10", valorPorCota: 1 }, { contaId: "c1", confirmada: true });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          results: [
+            {
+              symbol: "XPTO11",
+              regularMarketPrice: 102.3,
+              dividendsData: {
+                cashDividends: [
+                  { rate: 1.1, paymentDate: "2026-11-10" },
+                  { rate: 1.2, paymentDate: "2026-12-10" },
+                ],
+              },
+            },
+          ],
+        }),
+      })
+    );
+
+    const resultado = await useFinanceStore.getState().atualizarCotacoesFii();
+    expect(resultado.atualizados).toBe(1);
+
+    const ativo = useFinanceStore.getState().dados!.ativosFii[0];
+    expect(ativo.precoAtualCota).toBe(102.3);
+    expect(ativo.dividendos.find((d) => d.competencia === "2026-11")?.valorPorCota).toBe(1.1);
+    expect(ativo.dividendos.find((d) => d.competencia === "2026-12")?.valorPorCota).toBe(1.2);
+    expect(useFinanceStore.getState().dados!.transacoes.filter((t) => t.dividendoFiiId)).toHaveLength(1);
+  });
+
+  it("atualizarCotacoesFii sem token não altera nada", async () => {
+    vi.mocked(storage.lerTokenBrapi).mockReturnValue(undefined);
+    await useFinanceStore.getState().adicionarAtivoFii({ ticker: "XPTO11", segmento: "tijolo", diaDividendo: 15 });
+    const antes = useFinanceStore.getState().dados!.ativosFii[0];
+
+    const resultado = await useFinanceStore.getState().atualizarCotacoesFii();
+    expect(resultado.atualizados).toBe(0);
+    expect(resultado.erro).toContain("token");
+    expect(useFinanceStore.getState().dados!.ativosFii[0]).toEqual(antes);
   });
 });
 

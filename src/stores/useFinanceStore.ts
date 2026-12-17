@@ -24,6 +24,7 @@ import {
   substituirCompraComDespesa,
   type OpcoesDespesaCompra,
 } from "@/lib/mercado-despesa";
+import { registrarDividendo as registrarDividendoFiiSemReceita, type EstadoFii } from "@/lib/fii";
 import type { EntradaAtivoFii, EntradaCompraFii, EntradaDividendoFii } from "@/lib/fii";
 import { buscarCotacoesFii } from "@/lib/cotacoes-fii";
 import {
@@ -895,16 +896,27 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (ativos.length === 0) return { atualizados: 0 };
 
     const token = storage.lerTokenBrapi() ?? "";
-    const { precos, erro } = await buscarCotacoesFii(
+    const { precos, dividendos, erro } = await buscarCotacoesFii(
       ativos.map((a) => a.ticker),
       token
     );
-    if (Object.keys(precos).length === 0) return { atualizados: 0, erro };
+    if (Object.keys(precos).length === 0 && Object.keys(dividendos).length === 0) return { atualizados: 0, erro };
 
     const atual = get().dados;
     if (!atual) return { atualizados: 0, erro };
-    const ativosFii = atual.ativosFii.map((a) => (a.ticker in precos ? { ...a, precoAtualCota: precos[a.ticker] } : a));
-    await gravarFii(set, atual, { ativosFii, transacoes: atual.transacoes });
+    const ids = { novoId: gerarId, agora: new Date().toISOString() };
+
+    const comPreco = atual.ativosFii.map((a) => (a.ticker in precos ? { ...a, precoAtualCota: precos[a.ticker] } : a));
+    let fiiState: EstadoFii = { ativosFii: comPreco };
+    for (const [ticker, lista] of Object.entries(dividendos)) {
+      const ativo = fiiState.ativosFii.find((a) => a.ticker === ticker);
+      if (!ativo) continue;
+      for (const entrada of lista) {
+        fiiState = registrarDividendoFiiSemReceita(fiiState, ativo.id, entrada, ids);
+      }
+    }
+
+    await gravarFii(set, atual, { ativosFii: fiiState.ativosFii, transacoes: atual.transacoes });
     return { atualizados: Object.keys(precos).length, erro };
   },
 

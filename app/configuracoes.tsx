@@ -112,8 +112,8 @@ function SecaoCotacoesFii() {
     <View className="gap-3 pt-4">
       <Text className="text-sm font-semibold text-suave">Cotações de FII</Text>
       <Text className="text-sm text-suave">
-        Token gratuito da brapi.dev (brapi.dev/dashboard), usado pra atualizar o preço da cota dos FIIs
-        automaticamente ao abrir a tela de Investimentos.
+        Token gratuito da brapi.dev (brapi.dev/dashboard), usado pra atualizar o preço da cota e importar o
+        histórico de dividendos dos FIIs automaticamente ao abrir a tela de Investimentos.
       </Text>
       <Campo rotulo="Token brapi.dev" valor={token} onChangeText={editarToken} placeholder="Opcional" />
       {salvo ? <Text className="text-sm text-receita">Token salvo.</Text> : null}
