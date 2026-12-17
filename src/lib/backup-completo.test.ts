@@ -30,7 +30,7 @@ const completo: DadosApp = {
   ],
   ativosFii: [
     {
-      id: "f1", ticker: "XPTO11", diaDividendo: 15, ativo: true, criadoEm: "2026-01-10T00:00:00Z",
+      id: "f1", ticker: "XPTO11", segmento: "tijolo", diaDividendo: 15, ativo: true, criadoEm: "2026-01-10T00:00:00Z",
       compras: [{ id: "cf1", data: "2026-01-10", quantidadeCotas: 10, precoCota: 100, criadoEm: "2026-01-10T00:00:00Z" }],
       dividendos: [{ id: "df1", competencia: "2026-10", dataRecebimento: "2026-10-15", valorPorCota: 1, criadoEm: "2026-10-15T00:00:00Z" }],
     },

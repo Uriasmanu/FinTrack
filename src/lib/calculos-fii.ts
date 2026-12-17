@@ -36,6 +36,15 @@ export function dividendoMensalAtual(ativo: AtivoFii): number {
   return ultimo ? ultimo.valorPorCota * quantidadeCotasAtual(ativo) : 0;
 }
 
+/** Valor por cota usado pra projetar o recebimento: o editado no card, ou o último dividendo registrado. */
+export function dividendoEsperadoPorCota(ativo: AtivoFii): number {
+  return ativo.dividendoEsperadoPorCota ?? ultimoDividendoPorCota(ativo)?.valorPorCota ?? 0;
+}
+
+export function dividendoEsperadoTotal(ativo: AtivoFii): number {
+  return dividendoEsperadoPorCota(ativo) * quantidadeCotasAtual(ativo);
+}
+
 export function dividendoAnualAtual(ativo: AtivoFii): number {
   return dividendoMensalAtual(ativo) * 12;
 }

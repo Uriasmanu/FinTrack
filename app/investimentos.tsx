@@ -87,7 +87,14 @@ export default function TelaInvestimentos() {
       {ativos.length === 0 ? (
         <Text className="py-6 text-center text-suave">Cadastre o primeiro ativo para começar a acompanhar.</Text>
       ) : (
-        ativos.map((ativo) => <CartaoAtivoFii key={ativo.id} ativo={ativo} onPress={() => setSelecionado(ativo)} />)
+        ativos.map((ativo) => (
+          <CartaoAtivoFii
+            key={ativo.id}
+            ativo={ativo}
+            onPress={() => setSelecionado(ativo)}
+            onEditarDividendoEsperado={(valorPorCota) => editarAtivoFii(ativo.id, { dividendoEsperadoPorCota: valorPorCota })}
+          />
+        ))
       )}
 
       <FolhaAcoes visivel={selecionado !== null} acoes={acoes} onFechar={() => setSelecionado(null)} />

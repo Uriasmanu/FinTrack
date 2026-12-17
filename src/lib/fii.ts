@@ -1,4 +1,4 @@
-import type { AtivoFii, CompraFii, DadosApp, DividendoFii } from "@/types";
+import type { AtivoFii, CompraFii, DadosApp, DividendoFii, SegmentoFii } from "@/types";
 
 export type EstadoFii = Pick<DadosApp, "ativosFii">;
 
@@ -6,8 +6,10 @@ export type Ids = { novoId: () => string; agora: string };
 
 export interface EntradaAtivoFii {
   ticker: string;
+  segmento: SegmentoFii;
   diaDividendo: number;
   observacoes?: string;
+  dividendoEsperadoPorCota?: number;
 }
 
 export interface EntradaCompraFii {

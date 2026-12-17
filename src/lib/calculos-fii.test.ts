@@ -4,6 +4,8 @@ import {
   calcularTotalDividendosAnual,
   calcularTotalDividendosMensal,
   calcularValorCarteiraFii,
+  dividendoEsperadoPorCota,
+  dividendoEsperadoTotal,
   dividendoMensalAtual,
   dyAnualAtual,
   dyMensalAtual,
@@ -25,7 +27,7 @@ function dividendo(p: Partial<DividendoFii>): DividendoFii {
 }
 
 function ativo(p: Partial<AtivoFii>): AtivoFii {
-  return { id: "a", ticker: "XPTO11", diaDividendo: 15, compras: [], dividendos: [], ativo: true, criadoEm: "", ...p };
+  return { id: "a", ticker: "XPTO11", segmento: "tijolo", diaDividendo: 15, compras: [], dividendos: [], ativo: true, criadoEm: "", ...p };
 }
 
 describe("quantidadeCotasAtual e precoMedioCota", () => {
@@ -50,6 +52,30 @@ describe("quantidadeCotasAtual e precoMedioCota", () => {
     });
     expect(precoMedioCota(a)).toBe(110);
     expect(valorPosicao(a)).toBe(20 * 110);
+  });
+});
+
+describe("dividendoEsperadoPorCota e dividendoEsperadoTotal", () => {
+  it("usa o valor editado quando informado, mesmo que diferente do último dividendo", () => {
+    const a = ativo({
+      compras: [compra({ quantidadeCotas: 10, precoCota: 100 })],
+      dividendos: [dividendo({ valorPorCota: 1 })],
+      dividendoEsperadoPorCota: 1.5,
+    });
+    expect(dividendoEsperadoPorCota(a)).toBe(1.5);
+    expect(dividendoEsperadoTotal(a)).toBe(15);
+  });
+  it("cai pro último dividendo registrado quando não há valor editado", () => {
+    const a = ativo({
+      compras: [compra({ quantidadeCotas: 10, precoCota: 100 })],
+      dividendos: [dividendo({ valorPorCota: 0.8 })],
+    });
+    expect(dividendoEsperadoPorCota(a)).toBe(0.8);
+    expect(dividendoEsperadoTotal(a)).toBe(8);
+  });
+  it("é 0 quando não há valor editado nem dividendo registrado", () => {
+    expect(dividendoEsperadoPorCota(ativo({}))).toBe(0);
+    expect(dividendoEsperadoTotal(ativo({}))).toBe(0);
   });
 });
 

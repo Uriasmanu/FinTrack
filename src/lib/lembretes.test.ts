@@ -167,7 +167,7 @@ describe("lembrete de reposição do mercado", () => {
 
 describe("lembrete de dividendo do FII", () => {
   const ativoFii = (p: Partial<{ id: string; ticker: string; diaDividendo: number; ativo: boolean }> = {}) => ({
-    id: "f1", ticker: "XPTO11", diaDividendo: 15, compras: [], dividendos: [], ativo: true, criadoEm: "", ...p,
+    id: "f1", ticker: "XPTO11", segmento: "tijolo" as const, diaDividendo: 15, compras: [], dividendos: [], ativo: true, criadoEm: "", ...p,
   });
 
   it("agenda no próximo dia do dividendo, hoje é 2026-11-30 e o dia é 15", () => {

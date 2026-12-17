@@ -1,4 +1,4 @@
-import type { DadosApp, Tecnica, TipoTecnica, UnidadeMedida } from "@/types";
+import type { DadosApp, SegmentoFii, Tecnica, TipoTecnica, UnidadeMedida } from "@/types";
 import { confiancaValida, contadorValido, limparContextos, TIPOS_TECNICA } from "@/lib/jiujitsu";
 import { obterConfigDefault } from "@/data/defaults";
 import { departamentoValido } from "@/lib/departamentos-mercado";
@@ -118,12 +118,15 @@ function normalizarDividendoFii(d: Objeto): DadosApp["ativosFii"][number]["divid
   };
 }
 
+const SEGMENTOS_FII: readonly SegmentoFii[] = ["tijolo", "papel", "hibrido", "fof"];
+
 function normalizarAtivoFii(a: Objeto): DadosApp["ativosFii"][number] | null {
   if (typeof a.id !== "string" || typeof a.ticker !== "string" || !a.ticker.trim()) return null;
   if (!Number.isInteger(a.diaDividendo) || (a.diaDividendo as number) < 1 || (a.diaDividendo as number) > 31) return null;
   return {
     id: a.id,
     ticker: a.ticker,
+    segmento: SEGMENTOS_FII.includes(a.segmento as SegmentoFii) ? (a.segmento as SegmentoFii) : "tijolo",
     diaDividendo: a.diaDividendo as number,
     compras: lista<Objeto>(a.compras).flatMap((c) => {
       const compra = normalizarCompraFii(c);
@@ -134,6 +137,9 @@ function normalizarAtivoFii(a: Objeto): DadosApp["ativosFii"][number] | null {
       return dividendo ? [dividendo] : [];
     }),
     ...(typeof a.observacoes === "string" && a.observacoes.trim() ? { observacoes: a.observacoes } : {}),
+    ...(ehNumeroFinito(a.dividendoEsperadoPorCota) && (a.dividendoEsperadoPorCota as number) >= 0
+      ? { dividendoEsperadoPorCota: a.dividendoEsperadoPorCota as number }
+      : {}),
     ativo: a.ativo !== false,
     criadoEm: typeof a.criadoEm === "string" ? a.criadoEm : new Date().toISOString(),
   };

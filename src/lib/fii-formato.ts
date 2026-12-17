@@ -1,4 +1,16 @@
 import type { VariacaoFii } from "@/lib/calculos-fii";
+import type { SegmentoFii } from "@/types";
+
+export const opcoesSegmentoFii: { valor: SegmentoFii; texto: string }[] = [
+  { valor: "tijolo", texto: "Tijolo" },
+  { valor: "papel", texto: "Papel" },
+  { valor: "hibrido", texto: "Híbrido" },
+  { valor: "fof", texto: "Fundo de fundos" },
+];
+
+export function rotuloSegmentoFii(segmento: SegmentoFii): string {
+  return opcoesSegmentoFii.find((o) => o.valor === segmento)?.texto ?? segmento;
+}
 
 export function textoVariacaoFii(v: VariacaoFii): string {
   if (v.tipo === "indisponivel") return "sem dado suficiente";

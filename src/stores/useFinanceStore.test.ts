@@ -105,7 +105,7 @@ describe("FII", () => {
   });
 
   it("registrarCompraFii com preço gera a despesa ligada; sem preço não gera", async () => {
-    await useFinanceStore.getState().adicionarAtivoFii({ ticker: "XPTO11", diaDividendo: 15 });
+    await useFinanceStore.getState().adicionarAtivoFii({ ticker: "XPTO11", segmento: "tijolo", diaDividendo: 15 });
     const ativoId = useFinanceStore.getState().dados!.ativosFii[0].id;
 
     await useFinanceStore.getState().registrarCompraFii(ativoId, { data: "2026-12-01", quantidadeCotas: 10, precoCota: 100 }, { contaId: "c1", confirmada: true });
@@ -117,7 +117,7 @@ describe("FII", () => {
   });
 
   it("excluirAtivoFii remove o ativo e as transações das compras e dividendos ligados", async () => {
-    await useFinanceStore.getState().adicionarAtivoFii({ ticker: "XPTO11", diaDividendo: 15 });
+    await useFinanceStore.getState().adicionarAtivoFii({ ticker: "XPTO11", segmento: "tijolo", diaDividendo: 15 });
     const ativoId = useFinanceStore.getState().dados!.ativosFii[0].id;
     await useFinanceStore.getState().registrarCompraFii(ativoId, { data: "2026-12-01", quantidadeCotas: 10, precoCota: 100 }, { contaId: "c1", confirmada: true });
     await useFinanceStore.getState().registrarDividendoFii(ativoId, { competencia: "2026-12", dataRecebimento: "2026-12-10", valorPorCota: 1 }, { contaId: "c1", confirmada: true });
@@ -131,7 +131,7 @@ describe("FII", () => {
   it("adicionarAtivoFii rejeita e reverte quando a gravação falha", async () => {
     vi.mocked(storage.salvarDados).mockResolvedValue(false);
     await expect(
-      useFinanceStore.getState().adicionarAtivoFii({ ticker: "XPTO11", diaDividendo: 15 })
+      useFinanceStore.getState().adicionarAtivoFii({ ticker: "XPTO11", segmento: "tijolo", diaDividendo: 15 })
     ).rejects.toThrow();
     expect(useFinanceStore.getState().dados!.ativosFii).toHaveLength(0);
   });

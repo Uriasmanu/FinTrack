@@ -306,6 +306,26 @@ describe("parseBackup — FII", () => {
   const ativo = (extra: object, compras: object[] = [], dividendos: object[] = []) => ({
     id: "f1", ticker: "XPTO11", diaDividendo: 15, compras, dividendos, ...extra,
   });
+  it("preserva segmento informado e usa tijolo quando o backup é antigo e não tem o campo", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        ativosFii: [ativo({ segmento: "papel" }), ativo({ id: "f2" })],
+      })
+    )!;
+    expect(d.ativosFii[0].segmento).toBe("papel");
+    expect(d.ativosFii[1].segmento).toBe("tijolo");
+  });
+  it("preserva dividendoEsperadoPorCota quando válido e descarta quando negativo ou ausente", () => {
+    const d = parseBackup(
+      JSON.stringify({
+        transacoes: [],
+        ativosFii: [ativo({ dividendoEsperadoPorCota: 0.85 }), ativo({ id: "f2", dividendoEsperadoPorCota: -1 })],
+      })
+    )!;
+    expect(d.ativosFii[0].dividendoEsperadoPorCota).toBe(0.85);
+    expect(d.ativosFii[1].dividendoEsperadoPorCota).toBeUndefined();
+  });
   it("preserva compra com preço conhecido e compra sem preço (cota antiga)", () => {
     const d = parseBackup(
       JSON.stringify({

@@ -162,13 +162,18 @@ export interface DividendoFii {
   criadoEm: string;
 }
 
+export type SegmentoFii = "tijolo" | "papel" | "hibrido" | "fof";
+
 export interface AtivoFii {
   id: string;
   ticker: string;
+  segmento: SegmentoFii;
   diaDividendo: number;
   compras: CompraFii[];
   dividendos: DividendoFii[];
   observacoes?: string;
+  /** Editado livremente no card; usado para projetar o recebimento quando não é igual ao último dividendo registrado. */
+  dividendoEsperadoPorCota?: number;
   ativo: boolean;
   criadoEm: string;
 }

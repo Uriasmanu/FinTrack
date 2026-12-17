@@ -86,6 +86,9 @@ Não afetam o **Saldo** nem entram no extrato de **Transações**.
 Fundo imobiliário que o usuário possui, com cotas compradas e histórico de dividendos.
 _Avoid_: Ação, papel
 
+**Segmento FII**:
+Classificação interna do Ativo FII: Tijolo, Papel, Híbrido ou Fundo de fundos (FoF).
+
 ### Mercado
 
 Existe para saber se o preço dos produtos subiu ou desceu, se vale trocar de marca e se a quantidade comprada dura o ciclo. Só afeta o **Saldo** por meio da **Despesa** ligada a uma **Compra de Mercado**.

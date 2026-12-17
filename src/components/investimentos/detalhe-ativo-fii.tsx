@@ -4,6 +4,7 @@ import { Botao } from "@/components/botao";
 import { confirmar } from "@/components/confirmacao";
 import { formatarMoeda, formatarData } from "@/lib/calculos";
 import { dyAnualAtual, precoMedioCota, quantidadeCotasAtual, valorPosicao } from "@/lib/calculos-fii";
+import { rotuloSegmentoFii } from "@/lib/fii-formato";
 import type { AtivoFii } from "@/types";
 
 type Props = {
@@ -38,6 +39,7 @@ export function DetalheAtivoFii({ ativo, onFechar, onExcluirCompra, onExcluirDiv
   return (
     <ModalFormulario onFechar={onFechar}>
       <Text className="text-2xl font-bold tracking-tight text-texto">{ativo.ticker}</Text>
+      <Text className="text-xs font-semibold uppercase text-suave">{rotuloSegmentoFii(ativo.segmento)}</Text>
       <View className="flex-row justify-between rounded-2xl border border-borda bg-superficie p-4">
         <View>
           <Text className="text-xs text-suave">Posição</Text>

@@ -3,17 +3,20 @@ import { Alert, Text } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { ModalFormulario } from "@/components/modal-formulario";
+import { Seletor } from "@/components/seletor";
+import { opcoesSegmentoFii } from "@/lib/fii-formato";
 import { validarAtivoFii } from "@/lib/validacao";
-import type { AtivoFii } from "@/types";
+import type { AtivoFii, SegmentoFii } from "@/types";
 
 type Props = {
   inicial?: AtivoFii;
   onFechar: () => void;
-  onSalvar: (dados: { ticker: string; diaDividendo: number; observacoes?: string }) => Promise<void>;
+  onSalvar: (dados: { ticker: string; segmento: SegmentoFii; diaDividendo: number; observacoes?: string }) => Promise<void>;
 };
 
 export function FormularioAtivoFii({ inicial, onFechar, onSalvar }: Props) {
   const [ticker, setTicker] = useState(inicial?.ticker ?? "");
+  const [segmento, setSegmento] = useState<SegmentoFii>(inicial?.segmento ?? "tijolo");
   const [diaDividendo, setDiaDividendo] = useState(String(inicial?.diaDividendo ?? 15));
   const [observacoes, setObservacoes] = useState(inicial?.observacoes ?? "");
   const [erros, setErros] = useState<ReturnType<typeof validarAtivoFii>>({});
@@ -28,6 +31,7 @@ export function FormularioAtivoFii({ inicial, onFechar, onSalvar }: Props) {
     try {
       await onSalvar({
         ticker: ticker.trim().toUpperCase(),
+        segmento,
         diaDividendo: Number(diaDividendo),
         ...(observacoes.trim() ? { observacoes: observacoes.trim() } : {}),
       });
@@ -43,6 +47,7 @@ export function FormularioAtivoFii({ inicial, onFechar, onSalvar }: Props) {
     <ModalFormulario onFechar={onFechar}>
       <Text className="text-2xl font-bold tracking-tight text-texto">{inicial ? "Editar ativo" : "Novo ativo"}</Text>
       <Campo rotulo="Ticker" valor={ticker} onChangeText={setTicker} erro={erros.ticker} placeholder="Ex: XPTO11" />
+      <Seletor rotulo="Segmento" valor={segmento} opcoes={opcoesSegmentoFii} onChange={setSegmento} />
       <Campo
         rotulo="Dia do dividendo"
         valor={diaDividendo}
