@@ -3,7 +3,6 @@ import { Alert, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
 import { confirmar } from "@/components/confirmacao";
-import { DetalheAtivoFii } from "@/components/investimentos/detalhe-ativo-fii";
 import { FormularioAtivoFii } from "@/components/investimentos/formulario-ativo-fii";
 import { FormularioCompraFii } from "@/components/investimentos/formulario-compra-fii";
 import { FormularioDividendoFii } from "@/components/investimentos/formulario-dividendo-fii";
@@ -31,7 +30,6 @@ export default function TelaInvestimentos() {
   const [formularioAtivo, setFormularioAtivo] = useState<{ ativo?: AtivoFii } | null>(null);
   const [comprando, setComprando] = useState<AtivoFii | null>(null);
   const [registrandoDividendo, setRegistrandoDividendo] = useState<AtivoFii | null>(null);
-  const [vendoDetalhe, setVendoDetalhe] = useState<AtivoFii | null>(null);
   const [erroCotacoes, setErroCotacoes] = useState<string | null>(null);
 
   useEffect(() => {
@@ -118,14 +116,12 @@ export default function TelaInvestimentos() {
             setSelecionado(null);
             setFormularioAtivo({ ativo: ativoVisualizado });
           }}
-          onVerHistorico={() => {
-            setSelecionado(null);
-            setVendoDetalhe(ativoVisualizado);
-          }}
           onExcluir={() => {
             setSelecionado(null);
             void excluir(ativoVisualizado);
           }}
+          onExcluirCompra={(compraId) => excluirCompraFii(ativoVisualizado.id, compraId)}
+          onExcluirDividendo={(dividendoId) => excluirDividendoFii(ativoVisualizado.id, dividendoId)}
         />
       ) : null}
 
@@ -157,15 +153,6 @@ export default function TelaInvestimentos() {
           opcoesIniciais={opcoes}
           onFechar={() => setRegistrandoDividendo(null)}
           onSalvar={(entrada, opts) => registrarDividendoFii(registrandoDividendo.id, entrada, opts)}
-        />
-      ) : null}
-
-      {vendoDetalhe ? (
-        <DetalheAtivoFii
-          ativo={dados.ativosFii.find((a) => a.id === vendoDetalhe.id) ?? vendoDetalhe}
-          onFechar={() => setVendoDetalhe(null)}
-          onExcluirCompra={(compraId) => excluirCompraFii(vendoDetalhe.id, compraId)}
-          onExcluirDividendo={(dividendoId) => excluirDividendoFii(vendoDetalhe.id, dividendoId)}
         />
       ) : null}
     </RolagemSegura>
