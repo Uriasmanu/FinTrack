@@ -35,8 +35,10 @@ export default function TelaInvestimentos() {
   const [erroCotacoes, setErroCotacoes] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!dados) return;
     void atualizarCotacoesFii().then((r) => setErroCotacoes(r.erro ?? null));
-  }, [atualizarCotacoesFii]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [atualizarCotacoesFii, dados !== null]);
 
   if (!dados) return null;
 
@@ -93,7 +95,9 @@ export default function TelaInvestimentos() {
             ativo={ativo}
             onPress={() => setSelecionado(ativo)}
             onEditarDividendoEsperado={(valorPorCota) => editarAtivoFii(ativo.id, { dividendoEsperadoPorCota: valorPorCota })}
-            onEditarPrecoAtual={(precoCota) => editarAtivoFii(ativo.id, { precoAtualCota: precoCota })}
+            onEditarPrecoAtual={(precoCota) =>
+              editarAtivoFii(ativo.id, { precoAtualCota: precoCota, precoAtualCotaDaApi: false })
+            }
           />
         ))
       )}

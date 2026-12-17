@@ -15,6 +15,7 @@ export const PALETAS = {
     receita: "#1b8a57",
     despesa: "#c4452f",
     alerta: "#b27414",
+    azul: "#2563eb",
   },
   escuro: {
     fundo: "#0e0e14",
@@ -29,6 +30,7 @@ export const PALETAS = {
     receita: "#4cc58a",
     despesa: "#ef7b66",
     alerta: "#e0a94a",
+    azul: "#60a5fa",
   },
 } as const;
 

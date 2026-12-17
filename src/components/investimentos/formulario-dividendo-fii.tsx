@@ -44,7 +44,7 @@ export function FormularioDividendoFii({ ativo, contas, opcoesIniciais, onFechar
 
     setSalvando(true);
     try {
-      await onSalvar({ competencia, dataRecebimento, valorPorCota: valor }, { contaId, confirmada });
+      await onSalvar({ competencia, dataRecebimento, valorPorCota: valor, daApi: false }, { contaId, confirmada });
       onFechar();
     } catch {
       Alert.alert("Não foi possível salvar", "O dividendo não foi salvo.");

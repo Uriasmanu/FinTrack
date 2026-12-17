@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinTrack — proposta: tela do FII (bento compacto)</title>
+<style>
+  :root {
+    --fundo: #f5f5f9;
+    --superficie: #ffffff;
+    --elevada: #ecebf3;
+    --borda: #e2e1ec;
+    --texto: #1a1a26;
+    --suave: #67667a;
+    --marca: #4338ca;
+    --marca-sobre: #ffffff;
+    --marca-clara: #e3e1f8;
+    --receita: #1b8a57;
+    --despesa: #c4452f;
+    --alerta: #b27414;
+    --azul: #2563eb;
+    --sombra: 0 1px 2px rgba(26,26,38,.06), 0 8px 24px rgba(26,26,38,.08);
+  }
+  :root[data-tema="escuro"] {
+    --fundo: #0e0e14;
+    --superficie: #16161e;
+    --elevada: #1e1e28;
+    --borda: #292935;
+    --texto: #eeeef5;
+    --suave: #9696a8;
+    --marca: #a5a0ff;
+    --marca-sobre: #17154a;
+    --marca-clara: #25224d;
+    --receita: #4cc58a;
+    --despesa: #ef7b66;
+    --alerta: #e0a94a;
+    --azul: #60a5fa;
+    --sombra: none;
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--fundo);
+    color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+    padding: 24px 16px 72px;
+  }
+  .num { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+
+  .pagina { max-width: 760px; margin: 0 auto; }
+  .topo { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; margin-bottom: 28px; }
+  .topo h1 { font-size: 1.5rem; letter-spacing: -.02em; }
+  .topo p { color: var(--suave); max-width: 60ch; margin-top: 6px; font-size: .92rem; }
+
+  .alternar { display: inline-flex; background: var(--elevada); border-radius: 999px; padding: 4px; }
+  .alternar button { border: 0; background: transparent; color: var(--suave); font: inherit; font-size: .85rem; padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+  .alternar button[aria-pressed="true"] { background: var(--superficie); color: var(--texto); box-shadow: var(--sombra); font-weight: 600; }
+
+  .opcao-corpo { display: flex; gap: 32px; flex-wrap: wrap; align-items: flex-start; justify-content: center; }
+  .opcao-descricao { flex: 1 1 260px; max-width: 320px; }
+  .opcao-descricao h2 { font-size: 1.1rem; margin-bottom: 8px; }
+  .opcao-descricao p { color: var(--suave); font-size: .88rem; margin-bottom: 10px; }
+  .opcao-descricao ul { padding-left: 18px; color: var(--suave); font-size: .85rem; display: grid; gap: 6px; }
+  .opcao-descricao li::marker { color: var(--marca); }
+
+  .celular {
+    position: relative; width: 340px; height: 700px; overflow: hidden; flex: none;
+    background: var(--fundo); border: 1px solid var(--borda); border-radius: 36px; box-shadow: var(--sombra);
+  }
+  .rolagem { height: 100%; overflow-y: auto; scrollbar-width: none; }
+  .rolagem::-webkit-scrollbar { display: none; }
+
+  .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  .cab { display: flex; align-items: center; justify-content: space-between; padding: 18px 18px 0; }
+  .cab .voltar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--superficie); border: 1px solid var(--borda); color: var(--texto); }
+
+  .selo { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+  .selo.suave { background: var(--elevada); color: var(--suave); }
+
+  /* ---------- bento compacto ---------- */
+  .conteudo { padding: 16px 18px 24px; }
+  .titulo-ativo { margin-top: 8px; }
+  .titulo-ativo h1 { font-size: 1.35rem; }
+  .titulo-ativo .preco { font-size: .78rem; color: var(--suave); margin-top: 2px; }
+  .titulo-ativo .preco b { color: var(--texto); }
+
+  .bento { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; margin-top: 14px; }
+  .bento .card { background: var(--superficie); border: 1px solid var(--borda); border-radius: 18px; padding: 12px; }
+  .bento .grande { grid-row: span 2; display: flex; flex-direction: column; justify-content: space-between; }
+  .bento .grande .rotulo { font-size: .68rem; color: var(--suave); }
+  .bento .grande strong { font-size: 1.6rem; display: block; margin-top: 4px; }
+  .bento .grande .variacao { font-size: .72rem; font-weight: 700; color: var(--receita); margin-top: 4px; }
+  .bento svg.spark2 { width: 100%; height: 44px; margin-top: 8px; }
+  .bento .mini .rotulo { font-size: .64rem; color: var(--suave); }
+  .bento .mini strong { font-size: 1.05rem; display: block; margin-top: 2px; }
+
+  .barra-acoes { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-top: 14px; }
+  .barra-acoes button { background: var(--superficie); border: 1px solid var(--borda); border-radius: 14px; padding: 10px 2px; display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--texto); font-size: .62rem; font-weight: 700; }
+  .barra-acoes button .circ { width: 30px; height: 30px; border-radius: 50%; background: var(--elevada); display: grid; place-items: center; }
+
+  .abas-compactas { display: flex; gap: 6px; margin-top: 16px; }
+  .abas-compactas button { border: 1px solid var(--borda); background: var(--superficie); color: var(--suave); font-size: .72rem; font-weight: 700; padding: 6px 12px; border-radius: 999px; }
+  .abas-compactas button[aria-pressed="true"] { background: var(--texto); color: var(--fundo); border-color: var(--texto); }
+
+  .lista-compacta { margin-top: 10px; display: none; }
+  .lista-compacta.ativa { display: block; }
+  .lista-compacta .linha { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px dashed var(--borda); font-size: .8rem; }
+  .lista-compacta .linha:last-child { border-bottom: 0; }
+  .lista-compacta .linha .sub { font-size: .68rem; color: var(--suave); }
+  .lista-compacta .linha .val.receita { color: var(--receita); font-weight: 700; }
+
+  .rodape-nota { margin-top: 36px; text-align: center; color: var(--suave); font-size: .78rem; }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <div class="topo">
+    <div>
+      <h1>Reformulação — tela do FII — bento compacto</h1>
+      <p>De volta à primeira versão do bento compacto: tudo acima da dobra, com o histórico (compras/dividendos) integrado na mesma tela, alternando por abas.</p>
+    </div>
+    <div class="alternar" role="group" aria-label="Tema">
+      <button type="button" data-tema-botao="claro" aria-pressed="false">Claro</button>
+      <button type="button" data-tema-botao="escuro" aria-pressed="true">Escuro</button>
+    </div>
+  </div>
+
+  <div class="opcao-corpo">
+    <div class="celular">
+      <div class="rolagem">
+        <div class="cab">
+          <div class="voltar"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div>
+          <span class="selo suave">Papel</span>
+        </div>
+        <div class="conteudo">
+          <div class="titulo-ativo">
+            <h1>MXRF11</h1>
+            <div class="preco">Cota atual <b class="num">R$ 10,10</b> · 950 cotas</div>
+          </div>
+
+          <div class="bento">
+            <div class="card grande">
+              <div>
+                <div class="rotulo">Posição</div>
+                <strong class="num">R$ 12.450</strong>
+                <div class="variacao">▲ 6,4% em 12 meses</div>
+              </div>
+              <svg class="spark2" viewBox="0 0 220 44" preserveAspectRatio="none">
+                <polyline points="0,36 30,32 60,34 90,22 120,26 150,14 180,18 220,6" fill="none" stroke="var(--marca)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <div class="rotulo" style="margin-top:8px">Dividendo/cota</div>
+              <svg class="spark2" viewBox="0 0 220 44" preserveAspectRatio="none">
+                <polyline points="0,30 30,34 60,22 90,28 120,16 150,22 180,10 220,14" fill="none" stroke="var(--receita)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="card mini"><div class="rotulo">DY anual</div><strong class="num">11,2%</strong></div>
+            <div class="card mini"><div class="rotulo">Dividendo esperado</div><strong class="num">R$ 104,50</strong></div>
+          </div>
+
+          <div class="barra-acoes">
+            <button><div class="circ"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>Comprar</button>
+            <button><div class="circ"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2v13m0 0l4-4m-4 4l-4-4M4 17v3h16v-3"/></svg></div>Dividendo</button>
+            <button><div class="circ"><svg class="ico" viewBox="0 0 24 24"><path d="M11 4h2a2 2 0 012 2v1H9V6a2 2 0 012-2zM4 7h16M6 7l1 13h10l1-13"/></svg></div>Editar</button>
+            <button><div class="circ" style="color:var(--despesa)"><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14H6L5 6"/></svg></div>Excluir</button>
+          </div>
+
+          <div class="abas-compactas">
+            <button type="button" data-compacta="compras" aria-pressed="true">Compras</button>
+            <button type="button" data-compacta="dividendos" aria-pressed="false">Dividendos</button>
+          </div>
+
+          <div class="lista-compacta ativa" data-lista="compras">
+            <div class="linha"><div><div>50 cotas</div><div class="sub">08/12/2026</div></div><div class="val num">R$ 505,00</div></div>
+            <div class="linha"><div><div>100 cotas</div><div class="sub">03/11/2026</div></div><div class="val num">R$ 985,00</div></div>
+            <div class="linha"><div><div>800 cotas</div><div class="sub">14/02/2026</div></div><div class="val num">R$ 7.600,00</div></div>
+          </div>
+          <div class="lista-compacta" data-lista="dividendos">
+            <div class="linha"><div><div>dez/26</div><div class="sub">R$ 0,11/cota</div></div><div class="val num receita">+R$ 104,50</div></div>
+            <div class="linha"><div><div>nov/26</div><div class="sub">R$ 0,11/cota</div></div><div class="val num receita">+R$ 99,00</div></div>
+            <div class="linha"><div><div>out/26</div><div class="sub">R$ 0,10/cota</div></div><div class="val num receita">+R$ 90,00</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="opcao-descricao">
+      <h2>Bento compacto</h2>
+      <p>Prioriza ver o essencial sem rolar: posição com os dois mini-gráficos (preço e dividendo) empilhados num bloco grande, DY e dividendo esperado ao lado, ações em grade de 4 e listas curtas alternadas por abas simples.</p>
+      <ul>
+        <li>Mais fácil de implementar a partir do layout atual: é essencialmente reorganizar os mesmos dados em grid.</li>
+        <li>Prioriza "menos rolagem" — tudo visível de uma vez, sem precisar abrir uma segunda tela de histórico.</li>
+        <li>As abas "Compras/Dividendos" ficam integradas na própria tela principal, trocando lista empilhada por alternância.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="rodape-nota">Mock estático em HTML para discussão de direção visual — nenhum dado é real, nenhuma interação está conectada ao app.</p>
+</div>
+
+<script>
+  document.querySelectorAll('[data-tema-botao]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.documentElement.setAttribute('data-tema', btn.dataset.temaBotao);
+      document.querySelectorAll('[data-tema-botao]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+    });
+  });
+
+  document.querySelectorAll('.abas-compactas [data-compacta]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var grupo = btn.closest('.abas-compactas');
+      grupo.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+      var container = grupo.parentElement;
+      container.querySelectorAll('.lista-compacta').forEach(function (p) { p.classList.toggle('ativa', p.dataset.lista === btn.dataset.compacta); });
+    });
+  });
+</script>
+</body>
+</html>

@@ -12,6 +12,7 @@ import {
 import { classeVariacaoFii, rotuloSegmentoFii, textoVariacaoFii } from "@/lib/fii-formato";
 import { formatarMoeda } from "@/lib/calculos";
 import { valorDigitado } from "@/lib/validacao";
+import { useCores } from "@/tema";
 import type { AtivoFii } from "@/types";
 
 type Props = {
@@ -22,6 +23,7 @@ type Props = {
 };
 
 export function CartaoAtivoFii({ ativo, onPress, onEditarDividendoEsperado, onEditarPrecoAtual }: Props) {
+  const cores = useCores();
   const cotas = quantidadeCotasAtual(ativo);
   const ultimoDividendo = ultimoDividendoPorCota(ativo);
 
@@ -73,8 +75,8 @@ export function CartaoAtivoFii({ ativo, onPress, onEditarDividendoEsperado, onEd
               onSubmitEditing={salvarPrecoCota}
               keyboardType="decimal-pad"
               placeholder="preço da cota"
-              className="text-lg font-bold text-texto"
-              style={{ minWidth: 70 }}
+              className="text-lg font-bold"
+              style={{ minWidth: 70, color: ativo.precoAtualCotaDaApi ? cores.azul : cores.texto }}
             />
           </View>
           <Text className={`text-xs font-semibold ${classeVariacaoFii(variacaoPrecoCota(ativo))}`}>
@@ -83,10 +85,12 @@ export function CartaoAtivoFii({ ativo, onPress, onEditarDividendoEsperado, onEd
         </View>
         <View className="flex-row items-center justify-between">
           <Text className="text-xs text-suave">Posição</Text>
-          <Text className="text-sm font-bold text-texto">{posicao === null ? "—" : formatarMoeda(posicao)}</Text>
+          <Text className="text-sm font-bold" style={{ color: ativo.precoAtualCotaDaApi ? cores.azul : cores.texto }}>
+            {posicao === null ? "—" : formatarMoeda(posicao)}
+          </Text>
         </View>
         <View className="flex-row items-center justify-between">
-          <Text className="text-xs text-suave">
+          <Text className="text-xs" style={{ color: ultimoDividendo?.daApi ? cores.azul : cores.suave }}>
             {ultimoDividendo ? `Último dividendo: ${formatarMoeda(ultimoDividendo.valorPorCota)}/cota` : "Sem dividendo registrado"}
           </Text>
           <Text className={`text-xs font-semibold ${classeVariacaoFii(variacaoDividendo(ativo))}`}>

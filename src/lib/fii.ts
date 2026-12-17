@@ -11,6 +11,7 @@ export interface EntradaAtivoFii {
   observacoes?: string;
   dividendoEsperadoPorCota?: number;
   precoAtualCota?: number;
+  precoAtualCotaDaApi?: boolean;
 }
 
 export interface EntradaCompraFii {
@@ -23,6 +24,7 @@ export interface EntradaDividendoFii {
   competencia: string;
   dataRecebimento: string;
   valorPorCota: number;
+  daApi?: boolean;
 }
 
 export function adicionarAtivo(estado: EstadoFii, entrada: EntradaAtivoFii, ids: Ids): EstadoFii {

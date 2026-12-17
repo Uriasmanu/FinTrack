@@ -179,9 +179,15 @@ describe("FII", () => {
 
     const ativo = useFinanceStore.getState().dados!.ativosFii[0];
     expect(ativo.precoAtualCota).toBe(102.3);
+    expect(ativo.precoAtualCotaDaApi).toBe(true);
     expect(ativo.dividendos.find((d) => d.competencia === "2026-11")?.valorPorCota).toBe(1.1);
+    expect(ativo.dividendos.find((d) => d.competencia === "2026-11")?.daApi).toBe(true);
     expect(ativo.dividendos.find((d) => d.competencia === "2026-12")?.valorPorCota).toBe(1.2);
+    expect(ativo.dividendos.find((d) => d.competencia === "2026-12")?.daApi).toBe(true);
     expect(useFinanceStore.getState().dados!.transacoes.filter((t) => t.dividendoFiiId)).toHaveLength(1);
+
+    await useFinanceStore.getState().editarAtivoFii(ativoId, { precoAtualCota: 50, precoAtualCotaDaApi: false });
+    expect(useFinanceStore.getState().dados!.ativosFii[0].precoAtualCotaDaApi).toBe(false);
   });
 
   it("atualizarCotacoesFii sem token não altera nada", async () => {

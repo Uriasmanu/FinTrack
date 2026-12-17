@@ -6,6 +6,7 @@ import { GraficoFii } from "@/components/investimentos/grafico-fii";
 import { formatarMoeda } from "@/lib/calculos";
 import { dyAnualAtual, quantidadeCotasAtual, serieMensalFii, valorPosicao } from "@/lib/calculos-fii";
 import { rotuloSegmentoFii } from "@/lib/fii-formato";
+import { useCores } from "@/tema";
 import type { AtivoFii } from "@/types";
 
 type Props = {
@@ -19,6 +20,7 @@ type Props = {
 };
 
 export function VisaoAtivoFii({ ativo, onFechar, onComprar, onRegistrarDividendo, onEditar, onVerHistorico, onExcluir }: Props) {
+  const cores = useCores();
   const posicao = valorPosicao(ativo);
   const dy = dyAnualAtual(ativo);
   const pontos = serieMensalFii(ativo);
@@ -35,7 +37,9 @@ export function VisaoAtivoFii({ ativo, onFechar, onComprar, onRegistrarDividendo
       <View className="flex-row justify-between rounded-2xl border border-borda bg-superficie p-4">
         <View>
           <Text className="text-xs text-suave">Posição</Text>
-          <Text className="text-lg font-bold text-texto">{posicao === null ? "não informada" : formatarMoeda(posicao)}</Text>
+          <Text className="text-lg font-bold" style={{ color: ativo.precoAtualCotaDaApi ? cores.azul : cores.texto }}>
+            {posicao === null ? "não informada" : formatarMoeda(posicao)}
+          </Text>
         </View>
         <View>
           <Text className="text-xs text-suave">Cotas</Text>

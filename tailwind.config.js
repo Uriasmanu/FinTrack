@@ -20,6 +20,7 @@ module.exports = {
         receita: cor("receita"),
         despesa: cor("despesa"),
         alerta: cor("alerta"),
+        azul: cor("azul"),
       },
     },
   },

@@ -114,6 +114,7 @@ function normalizarDividendoFii(d: Objeto): DadosApp["ativosFii"][number]["divid
     competencia: d.competencia,
     dataRecebimento: d.dataRecebimento,
     valorPorCota: d.valorPorCota,
+    ...(d.daApi === true ? { daApi: true } : {}),
     criadoEm: typeof d.criadoEm === "string" ? d.criadoEm : `${d.dataRecebimento}T00:00:00.000Z`,
   };
 }
@@ -141,7 +142,7 @@ function normalizarAtivoFii(a: Objeto): DadosApp["ativosFii"][number] | null {
       ? { dividendoEsperadoPorCota: a.dividendoEsperadoPorCota as number }
       : {}),
     ...(ehNumeroFinito(a.precoAtualCota) && (a.precoAtualCota as number) >= 0
-      ? { precoAtualCota: a.precoAtualCota as number }
+      ? { precoAtualCota: a.precoAtualCota as number, ...(a.precoAtualCotaDaApi === true ? { precoAtualCotaDaApi: true } : {}) }
       : {}),
     ativo: a.ativo !== false,
     criadoEm: typeof a.criadoEm === "string" ? a.criadoEm : new Date().toISOString(),

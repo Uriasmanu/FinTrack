@@ -17,6 +17,7 @@ type Props = {
     diaDividendo: number;
     observacoes?: string;
     precoAtualCota?: number;
+    precoAtualCotaDaApi?: boolean;
   }) => Promise<void>;
 };
 
@@ -38,12 +39,14 @@ export function FormularioAtivoFii({ inicial, onFechar, onSalvar }: Props) {
 
     setSalvando(true);
     try {
+      const novoPreco = precoAtualCota.trim() ? valorDigitado(precoAtualCota) : undefined;
       await onSalvar({
         ticker: ticker.trim().toUpperCase(),
         segmento,
         diaDividendo: Number(diaDividendo),
         ...(observacoes.trim() ? { observacoes: observacoes.trim() } : {}),
-        ...(precoAtualCota.trim() ? { precoAtualCota: valorDigitado(precoAtualCota) } : {}),
+        ...(novoPreco !== undefined ? { precoAtualCota: novoPreco } : {}),
+        ...(novoPreco !== undefined && novoPreco !== inicial?.precoAtualCota ? { precoAtualCotaDaApi: false } : {}),
       });
       onFechar();
     } catch {

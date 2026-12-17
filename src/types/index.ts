@@ -159,6 +159,8 @@ export interface DividendoFii {
   competencia: string;
   dataRecebimento: string;
   valorPorCota: number;
+  /** true quando veio da sincronização automática com a brapi.dev, em vez de digitado manualmente. */
+  daApi?: boolean;
   criadoEm: string;
 }
 
@@ -176,6 +178,8 @@ export interface AtivoFii {
   dividendoEsperadoPorCota?: number;
   /** Editado livremente no card; substitui o preço médio de compra no cálculo da posição quando o usuário sabe o valor atual da cota. */
   precoAtualCota?: number;
+  /** true quando precoAtualCota veio da sincronização automática com a brapi.dev, em vez de digitado manualmente. */
+  precoAtualCotaDaApi?: boolean;
   ativo: boolean;
   criadoEm: string;
 }

@@ -906,13 +906,15 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (!atual) return { atualizados: 0, erro };
     const ids = { novoId: gerarId, agora: new Date().toISOString() };
 
-    const comPreco = atual.ativosFii.map((a) => (a.ticker in precos ? { ...a, precoAtualCota: precos[a.ticker] } : a));
+    const comPreco = atual.ativosFii.map((a) =>
+      a.ticker in precos ? { ...a, precoAtualCota: precos[a.ticker], precoAtualCotaDaApi: true } : a
+    );
     let fiiState: EstadoFii = { ativosFii: comPreco };
     for (const [ticker, lista] of Object.entries(dividendos)) {
       const ativo = fiiState.ativosFii.find((a) => a.ticker === ticker);
       if (!ativo) continue;
       for (const entrada of lista) {
-        fiiState = registrarDividendoFiiSemReceita(fiiState, ativo.id, entrada, ids);
+        fiiState = registrarDividendoFiiSemReceita(fiiState, ativo.id, { ...entrada, daApi: true }, ids);
       }
     }
 
