@@ -22,32 +22,36 @@ type Props = {
   onEditarPrecoAtual: (precoCota: number) => Promise<void>;
 };
 
+function formatarValorEditavel(valor: number | null): string {
+  return valor === null ? "" : valor.toFixed(2).replace(".", ",");
+}
+
 export function CartaoAtivoFii({ ativo, onPress, onEditarDividendoEsperado, onEditarPrecoAtual }: Props) {
   const cores = useCores();
   const cotas = quantidadeCotasAtual(ativo);
   const ultimoDividendo = ultimoDividendoPorCota(ativo);
 
-  const [valorEsperado, setValorEsperado] = useState(() => String(calcularDividendoEsperadoPorCota(ativo)).replace(".", ","));
+  const [valorEsperado, setValorEsperado] = useState(() => formatarValorEditavel(calcularDividendoEsperadoPorCota(ativo)));
   const valorEsperadoNumero = valorDigitado(valorEsperado);
   const totalEsperado = Number.isFinite(valorEsperadoNumero) && valorEsperadoNumero >= 0 ? valorEsperadoNumero * cotas : 0;
 
   function salvarValorEsperado() {
     const valor = valorDigitado(valorEsperado);
     if (!Number.isFinite(valor) || valor < 0) {
-      setValorEsperado(String(calcularDividendoEsperadoPorCota(ativo)).replace(".", ","));
+      setValorEsperado(formatarValorEditavel(calcularDividendoEsperadoPorCota(ativo)));
       return;
     }
     void onEditarDividendoEsperado(valor);
   }
 
-  const [precoCota, setPrecoCota] = useState(() => String(calcularPrecoAtualCota(ativo) ?? "").replace(".", ","));
+  const [precoCota, setPrecoCota] = useState(() => formatarValorEditavel(calcularPrecoAtualCota(ativo)));
   const precoCotaNumero = valorDigitado(precoCota);
   const posicao = Number.isFinite(precoCotaNumero) && precoCotaNumero >= 0 ? precoCotaNumero * cotas : null;
 
   function salvarPrecoCota() {
     const valor = valorDigitado(precoCota);
     if (!Number.isFinite(valor) || valor < 0) {
-      setPrecoCota(String(calcularPrecoAtualCota(ativo) ?? "").replace(".", ","));
+      setPrecoCota(formatarValorEditavel(calcularPrecoAtualCota(ativo)));
       return;
     }
     void onEditarPrecoAtual(valor);
