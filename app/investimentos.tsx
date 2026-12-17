@@ -8,7 +8,7 @@ import { FormularioAtivoFii } from "@/components/investimentos/formulario-ativo-
 import { FormularioCompraFii } from "@/components/investimentos/formulario-compra-fii";
 import { FormularioDividendoFii } from "@/components/investimentos/formulario-dividendo-fii";
 import { CartaoAtivoFii } from "@/components/investimentos/cartao-ativo-fii";
-import { FolhaAcoes } from "@/components/folha-acoes";
+import { VisaoAtivoFii } from "@/components/investimentos/visao-ativo-fii";
 import { RolagemSegura } from "@/components/pagina";
 import { formatarMoeda } from "@/lib/calculos";
 import { calcularDyMedioCarteira, calcularTotalDividendosMensal, calcularValorCarteiraFii } from "@/lib/calculos-fii";
@@ -51,15 +51,7 @@ export default function TelaInvestimentos() {
     }
   }
 
-  const acoes = selecionado
-    ? [
-        { texto: "Comprar cotas", onPress: () => setComprando(selecionado) },
-        { texto: "Registrar dividendo", onPress: () => setRegistrandoDividendo(selecionado) },
-        { texto: "Ver histórico", onPress: () => setVendoDetalhe(selecionado) },
-        { texto: "Editar", onPress: () => setFormularioAtivo({ ativo: selecionado }) },
-        { texto: "Excluir", perigo: true, onPress: () => void excluir(selecionado) },
-      ]
-    : [];
+  const ativoVisualizado = selecionado ? (dados.ativosFii.find((a) => a.id === selecionado.id) ?? selecionado) : null;
 
   return (
     <RolagemSegura contentContainerClassName="gap-3 p-4">
@@ -98,7 +90,32 @@ export default function TelaInvestimentos() {
         ))
       )}
 
-      <FolhaAcoes visivel={selecionado !== null} acoes={acoes} onFechar={() => setSelecionado(null)} />
+      {ativoVisualizado ? (
+        <VisaoAtivoFii
+          ativo={ativoVisualizado}
+          onFechar={() => setSelecionado(null)}
+          onComprar={() => {
+            setSelecionado(null);
+            setComprando(ativoVisualizado);
+          }}
+          onRegistrarDividendo={() => {
+            setSelecionado(null);
+            setRegistrandoDividendo(ativoVisualizado);
+          }}
+          onEditar={() => {
+            setSelecionado(null);
+            setFormularioAtivo({ ativo: ativoVisualizado });
+          }}
+          onVerHistorico={() => {
+            setSelecionado(null);
+            setVendoDetalhe(ativoVisualizado);
+          }}
+          onExcluir={() => {
+            setSelecionado(null);
+            void excluir(ativoVisualizado);
+          }}
+        />
+      ) : null}
 
       {formularioAtivo ? (
         <FormularioAtivoFii

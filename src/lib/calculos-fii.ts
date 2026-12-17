@@ -124,3 +124,28 @@ export function calcularDyMedioCarteira(ativos: AtivoFii[]): number {
   }, 0);
   return somaPonderada / valorTotal;
 }
+
+export type PontoMensalFii = { competencia: string; precoCota: number | null; dividendoPorCota: number | null };
+
+/**
+ * Preço de cada mês: a última compra com preço conhecido até o fim daquele mês (mês corrente usa o preço
+ * atual editado, se houver). Comparação de datas como string funciona porque o formato é sempre AAAA-MM-DD.
+ */
+export function serieMensalFii(ativo: AtivoFii, meses = 6, agora: Date = new Date()): PontoMensalFii[] {
+  const comPreco = [...ativo.compras].filter((c) => c.precoCota !== null).sort((a, b) => a.data.localeCompare(b.data));
+  const pontos: PontoMensalFii[] = [];
+  for (let i = meses - 1; i >= 0; i--) {
+    const data = new Date(agora.getFullYear(), agora.getMonth() - i, 1);
+    const competencia = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`;
+    const fimDoMes = `${competencia}-31`;
+    const ultimaCompra = [...comPreco].reverse().find((c) => c.data <= fimDoMes) ?? null;
+    const precoHistorico = ultimaCompra ? (ultimaCompra.precoCota as number) : null;
+    const dividendo = ativo.dividendos.find((d) => d.competencia === competencia) ?? null;
+    pontos.push({
+      competencia,
+      precoCota: i === 0 ? (ativo.precoAtualCota ?? precoHistorico) : precoHistorico,
+      dividendoPorCota: dividendo ? dividendo.valorPorCota : null,
+    });
+  }
+  return pontos;
+}

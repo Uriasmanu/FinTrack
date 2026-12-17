@@ -1,0 +1,124 @@
+import { useState } from "react";
+import { Text, View } from "react-native";
+import Svg, { Circle, Polyline } from "react-native-svg";
+import { formatarMoeda } from "@/lib/calculos";
+import type { PontoMensalFii } from "@/lib/calculos-fii";
+import { nomeDoMes } from "@/lib/periodo";
+import { useCores } from "@/tema";
+
+const ALTURA = 84;
+const MARGEM = 10;
+
+function rotuloMes(competencia: string): string {
+  const mes = Number(competencia.slice(5, 7)) - 1;
+  return nomeDoMes(mes).slice(0, 3);
+}
+
+type PontoXY = { x: number; y: number | null };
+
+/** null quebra a linha em segmentos (mês sem dado não vira ponto zero nem interpola). */
+function escalar(valores: (number | null)[], largura: number): PontoXY[] {
+  const area = Math.max(largura - MARGEM * 2, 0);
+  const altura = ALTURA - MARGEM * 2;
+  const passo = valores.length > 1 ? area / (valores.length - 1) : 0;
+  const conhecidos = valores.filter((v): v is number => v !== null);
+  if (conhecidos.length === 0) return valores.map((_, i) => ({ x: MARGEM + i * passo, y: null }));
+  const menor = Math.min(...conhecidos);
+  const maior = Math.max(...conhecidos);
+  const amplitude = maior - menor;
+  const piso = amplitude === 0 ? menor - 0.5 : menor - amplitude * 0.15;
+  const teto = amplitude === 0 ? maior + 0.5 : maior + amplitude * 0.15;
+  return valores.map((v, i) => ({
+    x: MARGEM + i * passo,
+    y: v === null ? null : MARGEM + altura * (1 - (v - piso) / (teto - piso)),
+  }));
+}
+
+function segmentosDe(pontos: PontoXY[]): string[] {
+  const grupos: string[] = [];
+  let atual: string[] = [];
+  for (const p of pontos) {
+    if (p.y === null) {
+      if (atual.length > 1) grupos.push(atual.join(" "));
+      atual = [];
+      continue;
+    }
+    atual.push(`${p.x},${p.y}`);
+  }
+  if (atual.length > 1) grupos.push(atual.join(" "));
+  return grupos;
+}
+
+type PropsLinha = {
+  titulo: string;
+  valores: (number | null)[];
+  largura: number;
+  cor: string;
+  selecionado: number;
+  onSelecionar: (i: number) => void;
+};
+
+function MiniLinha({ titulo, valores, largura, cor, selecionado, onSelecionar }: PropsLinha) {
+  const pontos = escalar(valores, largura);
+  const segmentos = segmentosDe(pontos);
+  const valorSelecionado = valores[selecionado];
+
+  return (
+    <View className="gap-1">
+      <View className="flex-row items-center justify-between">
+        <Text className="text-xs font-semibold uppercase tracking-wide text-suave">{titulo}</Text>
+        <Text className="text-xs font-semibold text-texto">
+          {valorSelecionado === null ? "sem dado" : formatarMoeda(valorSelecionado)}
+        </Text>
+      </View>
+      {largura > 0 ? (
+        <Svg width={largura} height={ALTURA}>
+          {segmentos.map((s, i) => (
+            <Polyline key={i} points={s} fill="none" stroke={cor} strokeWidth={2.5} strokeLinejoin="round" />
+          ))}
+          {pontos.map((p, i) =>
+            p.y === null ? null : (
+              <Circle key={i} cx={p.x} cy={p.y} r={i === selecionado ? 6 : 4} fill={cor} onPress={() => onSelecionar(i)} />
+            )
+          )}
+        </Svg>
+      ) : (
+        <View style={{ height: ALTURA }} />
+      )}
+    </View>
+  );
+}
+
+export function GraficoFii({ pontos }: { pontos: PontoMensalFii[] }) {
+  const cores = useCores();
+  const [largura, setLargura] = useState(0);
+  const [selecionado, setSelecionado] = useState(pontos.length - 1);
+
+  return (
+    <View className="gap-3" onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
+      <MiniLinha
+        titulo="Preço da cota"
+        valores={pontos.map((p) => p.precoCota)}
+        largura={largura}
+        cor={cores.marca}
+        selecionado={selecionado}
+        onSelecionar={setSelecionado}
+      />
+      <MiniLinha
+        titulo="Dividendo por cota"
+        valores={pontos.map((p) => p.dividendoPorCota)}
+        largura={largura}
+        cor={cores.receita}
+        selecionado={selecionado}
+        onSelecionar={setSelecionado}
+      />
+      <View className="flex-row justify-between px-1">
+        {pontos.map((p, i) => (
+          <Text key={p.competencia} className={`text-[10px] ${i === selecionado ? "font-bold text-texto" : "text-suave"}`}>
+            {rotuloMes(p.competencia)}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}

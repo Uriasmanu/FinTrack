@@ -131,6 +131,13 @@ describe("validarAtivoFii", () => {
     expect(e.diaDividendo).toBe("Informe um dia entre 1 e 31");
     expect(validarAtivoFii({ ticker: "XPTO11", diaDividendo: 15 })).toEqual({});
   });
+  it("preço atual da cota é opcional, mas quando informado precisa ser válido", () => {
+    expect(validarAtivoFii({ ticker: "XPTO11", diaDividendo: 15, precoAtualCota: "" })).toEqual({});
+    expect(validarAtivoFii({ ticker: "XPTO11", diaDividendo: 15, precoAtualCota: "95,50" })).toEqual({});
+    expect(validarAtivoFii({ ticker: "XPTO11", diaDividendo: 15, precoAtualCota: "-5" }).precoAtualCota).toBe(
+      "Informe um preço válido"
+    );
+  });
 });
 
 describe("validarCompraFii", () => {

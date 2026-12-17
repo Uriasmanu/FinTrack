@@ -5,13 +5,19 @@ import { Campo } from "@/components/campo";
 import { ModalFormulario } from "@/components/modal-formulario";
 import { Seletor } from "@/components/seletor";
 import { opcoesSegmentoFii } from "@/lib/fii-formato";
-import { validarAtivoFii } from "@/lib/validacao";
+import { validarAtivoFii, valorDigitado } from "@/lib/validacao";
 import type { AtivoFii, SegmentoFii } from "@/types";
 
 type Props = {
   inicial?: AtivoFii;
   onFechar: () => void;
-  onSalvar: (dados: { ticker: string; segmento: SegmentoFii; diaDividendo: number; observacoes?: string }) => Promise<void>;
+  onSalvar: (dados: {
+    ticker: string;
+    segmento: SegmentoFii;
+    diaDividendo: number;
+    observacoes?: string;
+    precoAtualCota?: number;
+  }) => Promise<void>;
 };
 
 export function FormularioAtivoFii({ inicial, onFechar, onSalvar }: Props) {
@@ -19,11 +25,14 @@ export function FormularioAtivoFii({ inicial, onFechar, onSalvar }: Props) {
   const [segmento, setSegmento] = useState<SegmentoFii>(inicial?.segmento ?? "tijolo");
   const [diaDividendo, setDiaDividendo] = useState(String(inicial?.diaDividendo ?? 15));
   const [observacoes, setObservacoes] = useState(inicial?.observacoes ?? "");
+  const [precoAtualCota, setPrecoAtualCota] = useState(
+    inicial?.precoAtualCota !== undefined ? String(inicial.precoAtualCota).replace(".", ",") : ""
+  );
   const [erros, setErros] = useState<ReturnType<typeof validarAtivoFii>>({});
   const [salvando, setSalvando] = useState(false);
 
   async function salvar() {
-    const encontrados = validarAtivoFii({ ticker, diaDividendo: Number(diaDividendo) });
+    const encontrados = validarAtivoFii({ ticker, diaDividendo: Number(diaDividendo), precoAtualCota });
     setErros(encontrados);
     if (Object.keys(encontrados).length > 0) return;
 
@@ -34,6 +43,7 @@ export function FormularioAtivoFii({ inicial, onFechar, onSalvar }: Props) {
         segmento,
         diaDividendo: Number(diaDividendo),
         ...(observacoes.trim() ? { observacoes: observacoes.trim() } : {}),
+        ...(precoAtualCota.trim() ? { precoAtualCota: valorDigitado(precoAtualCota) } : {}),
       });
       onFechar();
     } catch {
@@ -54,6 +64,14 @@ export function FormularioAtivoFii({ inicial, onFechar, onSalvar }: Props) {
         onChangeText={setDiaDividendo}
         erro={erros.diaDividendo}
         teclado="number-pad"
+      />
+      <Campo
+        rotulo="Preço atual da cota (R$)"
+        valor={precoAtualCota}
+        onChangeText={setPrecoAtualCota}
+        erro={erros.precoAtualCota}
+        teclado="decimal-pad"
+        placeholder="Opcional, usado pra calcular a posição"
       />
       <Campo rotulo="Observações" valor={observacoes} onChangeText={setObservacoes} />
       <Botao titulo={salvando ? "Salvando..." : inicial ? "Salvar" : "Cadastrar"} desabilitado={salvando} onPress={() => void salvar()} />
