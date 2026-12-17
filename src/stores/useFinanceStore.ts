@@ -25,6 +25,7 @@ import {
   type OpcoesDespesaCompra,
 } from "@/lib/mercado-despesa";
 import type { EntradaAtivoFii, EntradaCompraFii, EntradaDividendoFii } from "@/lib/fii";
+import { buscarCotacoesFii } from "@/lib/cotacoes-fii";
 import {
   adicionarAtivoFii as adicionarAtivoFiiLib,
   editarAtivoFii as editarAtivoFiiLib,
@@ -103,6 +104,7 @@ interface FinanceState {
   registrarDividendoFii: (ativoId: string, entrada: EntradaDividendoFii, opcoes: OpcoesTransacaoFii) => Promise<void>;
   excluirDividendoFii: (ativoId: string, dividendoId: string) => Promise<void>;
   obterAtivosFiiAtivos: () => AtivoFii[];
+  atualizarCotacoesFii: () => Promise<{ atualizados: number; erro?: string }>;
 
   // Mercado
   salvarCompraMercado: (entrada: EntradaCompraMercado, despesa?: OpcoesDespesaCompra) => Promise<void>;
@@ -884,6 +886,26 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     const state = get().dados;
     if (!state) return [];
     return state.ativosFii.filter((a) => a.ativo);
+  },
+
+  atualizarCotacoesFii: async () => {
+    const state = get().dados;
+    if (!state) return { atualizados: 0 };
+    const ativos = state.ativosFii.filter((a) => a.ativo);
+    if (ativos.length === 0) return { atualizados: 0 };
+
+    const token = storage.lerTokenBrapi() ?? "";
+    const { precos, erro } = await buscarCotacoesFii(
+      ativos.map((a) => a.ticker),
+      token
+    );
+    if (Object.keys(precos).length === 0) return { atualizados: 0, erro };
+
+    const atual = get().dados;
+    if (!atual) return { atualizados: 0, erro };
+    const ativosFii = atual.ativosFii.map((a) => (a.ticker in precos ? { ...a, precoAtualCota: precos[a.ticker] } : a));
+    await gravarFii(set, atual, { ativosFii, transacoes: atual.transacoes });
+    return { atualizados: Object.keys(precos).length, erro };
   },
 
   // ==================== Mercado ====================

@@ -94,6 +94,34 @@ async function importar() {
   await substituir(texto);
 }
 
+function SecaoCotacoesFii() {
+  const [token, setToken] = useState(() => storage.lerTokenBrapi() ?? "");
+  const [salvo, setSalvo] = useState(false);
+
+  function salvar() {
+    storage.salvarTokenBrapi(token);
+    setSalvo(true);
+  }
+
+  function editarToken(v: string) {
+    setSalvo(false);
+    setToken(v);
+  }
+
+  return (
+    <View className="gap-3 pt-4">
+      <Text className="text-sm font-semibold text-suave">Cotações de FII</Text>
+      <Text className="text-sm text-suave">
+        Token gratuito da brapi.dev (brapi.dev/dashboard), usado pra atualizar o preço da cota dos FIIs
+        automaticamente ao abrir a tela de Investimentos.
+      </Text>
+      <Campo rotulo="Token brapi.dev" valor={token} onChangeText={editarToken} placeholder="Opcional" />
+      {salvo ? <Text className="text-sm text-receita">Token salvo.</Text> : null}
+      <Botao titulo="Salvar token" variante="secundario" onPress={salvar} />
+    </View>
+  );
+}
+
 function SecaoLembretes() {
   const config = useFinanceStore((s) => s.dados?.config);
   const atualizarConfig = useFinanceStore((s) => s.atualizarConfig);
@@ -156,6 +184,7 @@ export default function Configuracoes() {
   return (
     <RolagemSegura className="flex-1 bg-fundo" contentContainerClassName="gap-3 p-4">
       <SecaoLembretes />
+      <SecaoCotacoesFii />
       <Botao titulo="Exportar backup" onPress={() => void exportar()} />
       <Botao titulo="Importar backup" onPress={() => void importar()} />
       {corrompido ? (

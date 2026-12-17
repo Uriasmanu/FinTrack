@@ -6,6 +6,7 @@ import { lerArmazenado, parseBackup } from "@/lib/backup";
 const CHAVE = "dados";
 const CHAVE_CORROMPIDO = "dados-corrompidos";
 const CHAVE_RASCUNHO_MERCADO = "rascunho-mercado";
+const CHAVE_TOKEN_BRAPI = "token-brapi";
 const mmkv = createMMKV({ id: "fintrack" });
 
 function criarDadosNovos(): DadosApp {
@@ -69,6 +70,16 @@ function limparRascunhoMercado(): void {
   mmkv.remove(CHAVE_RASCUNHO_MERCADO);
 }
 
+/** Fora de `dados`, de propósito: é uma credencial, não deve ir junto no backup exportado. */
+function lerTokenBrapi(): string | undefined {
+  return mmkv.getString(CHAVE_TOKEN_BRAPI);
+}
+
+function salvarTokenBrapi(token: string): void {
+  if (token.trim()) mmkv.set(CHAVE_TOKEN_BRAPI, token.trim());
+  else mmkv.remove(CHAVE_TOKEN_BRAPI);
+}
+
 async function excluirDados(): Promise<boolean> {
   return mmkv.remove(CHAVE);
 }
@@ -94,4 +105,6 @@ export const storage = {
   lerRascunhoMercado,
   salvarRascunhoMercado,
   limparRascunhoMercado,
+  lerTokenBrapi,
+  salvarTokenBrapi,
 };

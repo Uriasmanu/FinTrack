@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
@@ -25,12 +25,18 @@ export default function TelaInvestimentos() {
   const excluirCompraFii = useFinanceStore((s) => s.excluirCompraFii);
   const registrarDividendoFii = useFinanceStore((s) => s.registrarDividendoFii);
   const excluirDividendoFii = useFinanceStore((s) => s.excluirDividendoFii);
+  const atualizarCotacoesFii = useFinanceStore((s) => s.atualizarCotacoesFii);
 
   const [selecionado, setSelecionado] = useState<AtivoFii | null>(null);
   const [formularioAtivo, setFormularioAtivo] = useState<{ ativo?: AtivoFii } | null>(null);
   const [comprando, setComprando] = useState<AtivoFii | null>(null);
   const [registrandoDividendo, setRegistrandoDividendo] = useState<AtivoFii | null>(null);
   const [vendoDetalhe, setVendoDetalhe] = useState<AtivoFii | null>(null);
+  const [erroCotacoes, setErroCotacoes] = useState<string | null>(null);
+
+  useEffect(() => {
+    void atualizarCotacoesFii().then((r) => setErroCotacoes(r.erro ?? null));
+  }, [atualizarCotacoesFii]);
 
   if (!dados) return null;
 
@@ -56,6 +62,8 @@ export default function TelaInvestimentos() {
   return (
     <RolagemSegura contentContainerClassName="gap-3 p-4">
       <Botao titulo="Novo ativo" onPress={() => setFormularioAtivo({})} />
+
+      {erroCotacoes ? <Text className="text-xs text-suave">{erroCotacoes}</Text> : null}
 
       {ativos.length > 0 ? (
         <Cartao>
