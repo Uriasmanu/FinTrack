@@ -17,6 +17,7 @@ import { hojeISO } from "@/lib/datas";
 import type { DadosFormTransacao } from "@/lib/edicao-transacao";
 import { CATEGORIA_ALIMENTACAO, SUBTIPO_IDS } from "@/lib/categorias-ids";
 import { rotuloConta } from "@/lib/rotulos";
+import { sugerirDescricoes, ultimaCategoriaPorDescricao } from "@/lib/sugestao-descricao";
 import { idOuVazio, valorDigitado, validarTransacao, validarTransferencia } from "@/lib/validacao";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import { useCores } from "@/tema";
@@ -82,9 +83,21 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
   const [erros, setErros] = useState<ReturnType<typeof validarTransacao>>({});
   const [salvando, setSalvando] = useState(false);
   const [calculadoraAberta, setCalculadoraAberta] = useState(false);
+  const [sugerindoDescricao, setSugerindoDescricao] = useState(false);
 
   if (!dados) return null;
   const combustivel = !transferencia && ehDespesaDeCombustivel({ tipo, categoriaId });
+  const sugestoesDescricao =
+    !transferencia && tipo === "despesa" && sugerindoDescricao ? sugerirDescricoes(dados.transacoes, "despesa", descricao) : [];
+
+  function escolherDescricao(sugestao: string) {
+    setSugerindoDescricao(false);
+    setDescricao(sugestao);
+    const categoriaSugerida = ultimaCategoriaPorDescricao(dados!.transacoes, "despesa", sugestao);
+    if (categoriaSugerida && categoriasDo(tipo).some((c) => c.id === categoriaSugerida)) {
+      setCategoriaId(categoriaSugerida);
+    }
+  }
 
   function categoriasDo(t: TipoTransacao) {
     return categoriasDoTipo(dados!.categorias, t);
@@ -250,7 +263,23 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
           <Text className="text-xs text-despesa">{transferencia ? errosTransferencia.valor : erros.valor}</Text>
         ) : null}
       </View>
-      <Campo rotulo="Descrição" valor={descricao} onChangeText={setDescricao} erro={erros.descricao} placeholder="Ex: Salário, Aluguel..." />
+      <View className="gap-1.5">
+        <Campo
+          rotulo="Descrição"
+          valor={descricao}
+          onChangeText={(texto) => {
+            if (!transferencia && tipo === "despesa") setSugerindoDescricao(true);
+            setDescricao(texto);
+          }}
+          erro={erros.descricao}
+          placeholder="Ex: Salário, Aluguel..."
+        />
+        {sugestoesDescricao.map((s) => (
+          <Pressable key={s} onPress={() => escolherDescricao(s)} className="rounded-xl bg-elevada px-3 py-2.5 active:opacity-70">
+            <Text className="text-sm text-texto">{s}</Text>
+          </Pressable>
+        ))}
+      </View>
       {!transferencia ? (
         <View className="gap-1.5">
           <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Categoria</Text>

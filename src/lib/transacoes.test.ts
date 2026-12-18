@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { criarTransacoesRecorrentes } from "@/lib/transacoes";
+import { completarSeriesMensais, criarTransacoesRecorrentes } from "@/lib/transacoes";
+import type { Transacao } from "@/types";
 
 const base = {
   tipo: "despesa" as const,
@@ -65,5 +66,45 @@ describe("criarTransacoesRecorrentes", () => {
     expect(r).toHaveLength(1);
     expect(r[0].data).toBe("2026-11-05");
     expect(r[0].grupoParcelaId).toBeNull();
+  });
+});
+
+let n = 0;
+function tx(campos: Partial<Transacao>): Transacao {
+  n += 1;
+  return {
+    id: `t${n}`, tipo: "despesa", tipoRecorrencia: "recorrente", descricao: "Aluguel", valor: 1500,
+    data: "2026-11-01", categoriaId: "cat", subtipoId: null, contaId: "c1", cartaoId: null,
+    parcelaAtual: 1, totalParcelas: 1, grupoParcelaId: "g", intervaloDias: null,
+    criadoEm: `2026-11-01T10:00:${String(n).padStart(2, "0")}Z`, confirmada: false, ...campos,
+  };
+}
+
+describe("completarSeriesMensais", () => {
+  it("estende a série até 12 meses depois de hoje", () => {
+    const r = completarSeriesMensais([tx({ data: "2026-11-01" })], "2026-11-01");
+    expect(r).toHaveLength(13);
+    expect(r[0].data).toBe("2026-11-01");
+    expect(r[12].data).toBe("2027-11-01");
+    expect(r.slice(1).every((t) => !t.confirmada && t.grupoParcelaId === "g")).toBe(true);
+  });
+  it("não mexe em série sem pendente quando não foi pedida", () => {
+    const lista = [tx({ confirmada: true })];
+    expect(completarSeriesMensais(lista, "2026-11-01")).toEqual(lista);
+  });
+  it("continua a série pedida mesmo sem pendente e não repete o que já existe", () => {
+    const lista = [tx({ confirmada: true })];
+    const r = completarSeriesMensais(lista, "2026-11-01", ["g"]);
+    expect(r.length).toBe(13);
+    expect(completarSeriesMensais(r, "2026-11-01").length).toBe(13);
+  });
+  it("não leva campos do abastecimento para as novas", () => {
+    const r = completarSeriesMensais([tx({ confirmada: true, litros: 40, kmRodados: 400, precoPorLitro: 5, foraDaReserva: true })], "2026-11-01", ["g"]);
+    expect(r[1]).not.toHaveProperty("litros");
+    expect(r[1]).not.toHaveProperty("foraDaReserva");
+  });
+  it("ignora recorrências que não são mensais", () => {
+    const lista = [tx({ tipoRecorrencia: "recorrente_personalizado", intervaloDias: 30 })];
+    expect(completarSeriesMensais(lista, "2026-11-01")).toEqual(lista);
   });
 });

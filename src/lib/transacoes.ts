@@ -91,6 +91,40 @@ export function criarTransacoesRecorrentes({
   return [];
 }
 
+function ehMensal(t: Transacao): boolean {
+  return t.tipoRecorrencia === "recorrente" && !!t.grupoParcelaId;
+}
+
+function maisRecente(lista: Transacao[]): Transacao {
+  return lista.reduce((a, b) => (b.data > a.data ? b : a));
+}
+
+function clonarMensal(modelo: Transacao, data: string): Transacao {
+  const { litros: _l, kmRodados: _k, precoPorLitro: _p, foraDaReserva: _f, ...resto } = modelo;
+  return { ...resto, id: gerarId(), data, confirmada: false, criadoEm: new Date().toISOString() };
+}
+
+/** Mantém sempre 12 meses de ocorrências geradas à frente de hoje. Sem grupoIds, só séries que ainda têm pendente. */
+export function completarSeriesMensais(transacoes: Transacao[], hoje: string, grupoIds?: string[]): Transacao[] {
+  const limite = adicionarMeses(hoje, MESES_FUTUROS);
+  const grupos = new Map<string, Transacao[]>();
+  for (const t of transacoes) {
+    if (!ehMensal(t)) continue;
+    const id = t.grupoParcelaId as string;
+    grupos.set(id, [...(grupos.get(id) ?? []), t]);
+  }
+  const novas: Transacao[] = [];
+  for (const [id, membros] of grupos) {
+    const pedida = grupoIds ? grupoIds.includes(id) : membros.some((t) => !t.confirmada);
+    if (!pedida) continue;
+    const ultima = maisRecente(membros);
+    for (let data = adicionarMeses(ultima.data, 1); data <= limite; data = adicionarMeses(data, 1)) {
+      novas.push(clonarMensal(ultima, data));
+    }
+  }
+  return novas.length ? [...transacoes, ...novas] : transacoes;
+}
+
 export function excluirParcelasFuturas(
   transacoes: Transacao[],
   grupoParcelaId: string,

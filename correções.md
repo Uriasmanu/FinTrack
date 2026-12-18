@@ -9,155 +9,87 @@ Diretrizes:
 - antes de sair implmentando logicas novas veja se ja existe uma logica que possa ser reaproveitada, mas tem que me pergunta antes de sair implementando
 - mockups devem ser salvos em uma pasta chamada mockup e na liguagem html
 
-Quero implementar um menu para meus investimentos. bem simples, masrcar dia que comprou, quanto pagou (é uma conta tambem) quanto recebi de dividendo e que dia caiu, avisar o dia que cai
+[x] Em despesas quero ter sugestão de descrição de acordo com o que ja foi registrado antes
 
-hoje comprei cotas, tinha um valor na conta pq acumulou os dividendos, então so precisei tranferir 3 reias da minha conta corrente, masrque como outros, mas isso esta incorreto
+## O que foi feito
 
-tenho umas cotas antigas que eu nem lembro mais quanto paguei, mas é importante registrar elas para registrar certinho o dividendo que caiu. o dividendo varia o valor mes a mes, importante lembrar disso quando for implementar. mostrar a variação de valor da cota e valor do dividendo de forma simples no card
+Arquivos alterados/criados:
+- `src/lib/sugestao-descricao.ts` (novo): duas funções puras, sem estado.
+- `src/lib/sugestao-descricao.test.ts` (novo): testes das duas funções.
+- `src/components/transacoes/formulario.tsx`: liga a lib à tela de cadastro/edição de transação.
 
-precisa da ação de tranferencia, pq vou fazer transferencia da conta corrente para a conta de investimentos e vice versa
+### Raciocínio
 
-A conta de investimentos nasce como a conta normal que ja existe no sistema, porem com a opção de ser investimento, e em outra tela fica o resto da implementação relacionada a investimentos
+Antes de escrever qualquer lógica nova, procurei no projeto algo parecido que já resolvesse "sugerir texto enquanto a pessoa digita". Encontrei em `src/components/mercado/linha-compra.tsx`: ao digitar o nome de um produto na compra de mercado, ele já sugere produtos existentes usando `buscarProdutos` (em `src/lib/mercado-produtos.ts`), que por sua vez usa `normalizarTexto` para ignorar acento/maiúscula/espaço duplicado na comparação. Reaproveitei esse `normalizarTexto` em vez de reescrever uma função de normalização de texto do zero — mesmo padrão, sem duplicar código.
 
----
+Com você, confirmei dois pontos antes de implementar (diretriz do item 9 deste .md):
+1. A sugestão considera despesas de **qualquer categoria** (não só a categoria selecionada no momento).
+2. Ao tocar numa sugestão, o app preenche a Descrição **e também** a Categoria, usando a categoria da última vez que aquela descrição foi usada.
 
-## O que foi feito (rodada 1 — menu de Investimentos)
+Com isso, criei duas funções em `src/lib/sugestao-descricao.ts`:
 
-> ⚠️ As duas últimas linhas acima (transferência entre conta corrente e conta de investimento, e a conta de investimento "nascer" como conta normal) apareceram neste arquivo depois que esta rodada de implementação já tinha começado, então **não entraram nesta rodada**. Ficam para a próxima, depois de alinhar com você (dá pra reaproveitar bastante: `editarConta`/tipo `"investimento"` que já existe em `Conta`, e um fluxo de transferência é basicamente uma Despesa numa conta + Receita na outra, linkadas — mas isso é conversa pra depois).
+- `sugerirDescricoes(transacoes, tipo, texto, limite)`: percorre as transações do tipo "despesa", agrupa as descrições iguais (ignorando acento/caixa), conta quantas vezes cada uma foi usada e devolve até `limite` descrições que contêm o texto digitado. A ordem de prioridade é: (1) quem começa com o texto digitado vem antes de quem só contém no meio, (2) a mais usada vem antes, (3) em empate, a mais recente, (4) em empate, ordem alfabética. Isso é o mesmo critério de desempate que `buscarProdutos` já usa (prefixo antes de conteúdo), só que aqui acrescentei frequência e recência porque descrição de despesa se repete muito mais que nome de produto (ex: "Uber" aparece dezenas de vezes).
+- `ultimaCategoriaPorDescricao(transacoes, tipo, descricao)`: acha todas as despesas com aquela descrição exata (ignorando acento/caixa), ordena por data e devolve a categoria da mais recente. É o que preenche a categoria automaticamente quando você escolhe uma sugestão.
 
-### ✅ Corrigido: "quero implementar um menu para meus investimentos"
+No formulário (`formulario.tsx`):
+- Ao digitar na Descrição (só quando o tipo é "despesa", não em receita/transferência), chamo `sugerirDescricoes` e mostro a lista de sugestões embaixo do campo, do mesmo jeito que a tela de compra de mercado mostra sugestão de produto (um `Pressable` por linha).
+- Ao tocar numa sugestão, preencho a Descrição e, se a categoria sugerida ainda existir e for válida para o tipo "despesa", preencho também a Categoria.
+- A lista de sugestões some assim que você escolhe uma (ou continua aparecendo enquanto você digita, atualizando a cada letra).
 
-Criei a aba **Investimentos** na barra inferior (ao lado de Mercado), com:
-- Cadastro de ativo (ticker, nome, dia do dividendo, observações).
-- Registrar compra de cotas (data, quantidade, preço — ou "não sei o preço", ver abaixo).
-- Registrar dividendo (competência, data que caiu, valor por cota).
-- Card por ativo com cotas, preço médio, último dividendo e a variação simples pedida.
-- Aviso programado no dia em que o dividendo costuma cair (explico mais abaixo).
+### Como validar
 
-**Por que reaproveitei em vez de criar do zero:** antes de mexer em qualquer coisa, dei uma volta pelo projeto (diretriz 2 e 9 deste arquivo) e achei que você (ou uma versão anterior da IA) já tinha deixado uma base pronta: o tipo `AtivoFii`, funções de cálculo em `calculos-fii.ts` e até ações na store (`comprarCotasFii`, `registrarDividendoFii`) — só que **nenhuma tela usava isso**. Por isso você acabou lançando a compra manualmente e errado. Em vez de descartar essa base, reaproveitei o modelo e os cálculos, só trocando a forma como eles guardam o histórico (explico no próximo ponto).
-
-Também reaproveitei um padrão que já existe no Mercado (ver `docs/adr/0005-compra-de-mercado-gera-despesa-ligada.md`): toda vez que você registra uma Compra de Mercado, o app gera automaticamente uma Despesa "ligada" a ela — edita uma, a outra acompanha; exclui uma, a outra some junto. Fiz exatamente a mesma coisa para investimento: `src/lib/fii-transacoes.ts` é o irmão gêmeo de `src/lib/mercado-despesa.ts`. Não inventei um jeito novo de ligar transação a outro registro — copiei o que já funcionava.
-
-### ✅ Corrigido: "comprei cotas e marquei como Outros, isso está incorreto"
-
-Agora, ao registrar uma compra de cotas pela tela de Investimentos com o preço preenchido, o app cria sozinho uma **Despesa** na categoria **Investimentos** (que já existia no sistema, só não estava sendo usada — `CAT_INVESTIMENTOS` em `src/lib/categorias-ids.ts`), debitando a conta que você escolher. Não precisa mais lançar na mão em "Outros".
-
-O mesmo vale para o dividendo: registrar um dividendo recebido cria uma **Receita** automática na categoria Investimentos, com o valor = valor por cota × quantidade de cotas que você tem hoje daquele ativo.
-
-### ✅ Corrigido: "cotas antigas sem preço lembrado" + "variação simples no card"
-
-Isso exigiu mudar como o ativo guarda o histórico. Antes, `AtivoFii` guardava só um "preço atual" e uma "quantidade atual" (dois números que iam sendo recalculados por cima um do outro — tipo um saldo, sem guardar o que aconteceu em cada compra). Troquei para guardar **cada compra e cada dividendo como um registro separado**, com data — é o mesmo espírito do que o Mercado já faz com `CompraMercado` (uma lista de compras, não só "o total de item X"). Com isso:
-
-- `precoCota` de cada compra agora pode ser `null`. É assim que uma cota antiga entra: você registra "comprei 5 cotas em 2020, não sei o preço" e o app aceita, sem te obrigar a inventar um número. Uma compra com preço `null` **não gera Despesa** (não dá pra lançar um gasto de valor desconhecido) — ela só fica registrada para a quantidade de cotas e os dividendos baterem certo.
-- O **preço médio da cota** (`precoMedioCota` em `calculos-fii.ts`) agora é calculado só com as compras que têm preço conhecido; se nenhuma tiver, o card mostra "preço não informado" em vez de inventar um valor.
-- Com cada dividendo guardado por competência (mês) e cada compra guardada com sua própria data, dá pra comparar "o dividendo deste mês contra o do mês passado" e "o preço desta compra contra o da compra anterior" — é a variação simples que aparece no card (seta pra cima/baixo + percentual), igual ao selo que o Mercado já usa para comparar preço de produto (`classeVariacao`/`textoVariacao` em `mercado-formato.ts`), só que adaptei as cores: no Mercado "subiu" é ruim (você gastou mais), aqui "subiu" é bom (cota valorizou ou dividendo aumentou) — por isso fiz um `fii-formato.ts` próprio em vez de reaproveitar o do Mercado direto.
-
-### Aviso do dia que o dividendo cai
-
-Reaproveitei o sistema de lembretes que já existia (`src/lib/lembretes.ts`), usado hoje para avisar de calibragem de pneu e reposição de mercado. Adicionei um terceiro tipo: no dia cadastrado como "dia do dividendo" do ativo, dispara um lembrete "Dividendo pode cair hoje" levando para a aba Investimentos. Calculei sempre a próxima ocorrência (mês atual, se o dia ainda não passou; senão mês seguinte), e se o dia escolhido for maior do que o mês tem (ex: dia 31 em fevereiro), ele cai automaticamente no último dia do mês.
-
-## Arquivos que mudaram
-
-- `src/types/index.ts` — `AtivoFii` virou orientado a eventos (`compras`/`dividendos`), `CompraFii` e `DividendoFii` novos, `Transacao` ganhou `compraFiiId`/`dividendoFiiId`.
-- `src/lib/fii.ts` (novo) — operações puras sobre a lista de ativos.
-- `src/lib/calculos-fii.ts` (reescrito) — cálculos derivados das listas, incluindo as variações.
-- `src/lib/fii-formato.ts` (novo) — texto/cor da variação no card.
-- `src/lib/fii-transacoes.ts` (novo) — liga compra→Despesa e dividendo→Receita, espelhando `mercado-despesa.ts`.
-- `src/lib/lembretes.ts` — aviso de dividendo.
-- `src/lib/backup.ts` — validação/migração do novo formato de `AtivoFii` na importação/exportação.
-- `src/lib/validacao.ts` — validação dos formulários novos.
-- `src/stores/useFinanceStore.ts` — ações novas (`registrarCompraFii`, `excluirCompraFii`, `registrarDividendoFii`, `excluirDividendoFii`, etc.), removi um estado `ativosFii` solto no topo da store que não era usado por ninguém (os dados de verdade sempre viveram em `dados.ativosFii`).
-- `app/(tabs)/_layout.tsx` e `app/(tabs)/investimentos.tsx` (novo) — a aba.
-- `src/components/investimentos/*` (novo) — formulários e card do ativo.
-- Testes novos/atualizados: `calculos-fii.test.ts`, `fii-transacoes.test.ts`, `validacao.test.ts`, `lembretes.test.ts`, `backup.test.ts`, `backup-completo.test.ts`, `useFinanceStore.test.ts`.
-
-## Como validar
-
-**Automático** (sempre rode os dois antes de considerar pronto):
-```
-npm test
-npx tsc --noEmit
-```
-Rodei os dois agora: **529 testes passando, typecheck sem erro.**
-
-**Manual, na tela Investimentos:**
-1. Abra a aba Investimentos (ícone de gráfico, ao lado de Mercado) → "Novo ativo" → cadastre um ticker (ex: XPTO11), dia do dividendo (ex: 15).
-2. Toque no card → "Comprar cotas" → preencha quantidade e preço por cota, escolha a conta → salve. Confira no Extrato que apareceu uma Despesa "Compra de cotas (XPTO11)" na categoria Investimentos, debitando a conta certa.
-3. Toque no card de novo → "Comprar cotas" → marque "Não sei o preço que paguei" → preencha só a quantidade → salve. Confira que **não** apareceu Despesa nova no Extrato, mas que "Ver histórico" mostra essa compra com "preço não informado".
-4. Toque no card → "Registrar dividendo" → preencha competência, data e valor por cota → salve. Confira no Extrato a Receita "Dividendo (XPTO11)" com o valor = valor por cota × total de cotas.
-5. Repita o passo 4 num mês seguinte com um valor diferente e veja o selo de variação (▲/▼) aparecer no card, comparando com o dividendo anterior.
-
-A ação é apenas 1, então mesmo que não tenha valor anterior das outras cotas, a partir da proxima fica valendo, exemplo eu tenho 20 MXRF11, não lembro o valor que paguei na ultima, mas se na proxima, eu pagar 8 e na outra pagar 7, dentro do historico dele fica marcando esse 8 e 7 e a data da compra
+1. Rodar os testes automatizados da lib nova:
+   ```
+   npx vitest run src/lib/sugestao-descricao.test.ts
+   ```
+   Devem passar 8 testes.
+2. Testar manualmente no app:
+   - Cadastre uma despesa com descrição "Uber" na categoria "Transporte".
+   - Cadastre uma segunda transação, tipo despesa, e comece a digitar "u" na Descrição: deve aparecer "Uber" como sugestão.
+   - Toque na sugestão "Uber": o campo Descrição deve virar "Uber" e a Categoria deve mudar sozinha para "Transporte".
+   - Troque o tipo para "Receita": nenhuma sugestão deve aparecer (a sugestão é só para despesas).
 
 ---
 
-## O que foi feito (rodada 2 — transferência entre contas)
+[x] Despesa recorrente mensal (tipoRecorrencia "recorrente") se auto-estender perto do fim, mantendo sempre 12 meses gerados à frente de hoje
 
-### ✅ Corrigido: "precisa da ação de transferência" (linha 18)
+## O que foi feito
 
-Você respondeu que a transferência deveria ser **"uma transação igual despesa/receita"** — ou seja, não uma tela nova, e sim uma 3ª opção dentro do mesmo formulário de Nova Transação que você já usa todo dia. Foi assim que implementei:
+Arquivos alterados:
+- `src/lib/transacoes.ts`: nova função `completarSeriesMensais`.
+- `src/lib/transacoes.test.ts`: testes da função nova.
+- `src/stores/useFinanceStore.ts`: chama a função nova em dois pontos.
 
-- No formulário de transação (`src/components/transacoes/formulario.tsx`), o seletor que hoje só tem "Despesa"/"Receita" ganhou uma 3ª opção **"Transferência"** — mas só aparece quando você está criando uma transação nova (não ao editar uma já existente, porque uma transação virar transferência no meio do caminho bagunçaria o vínculo).
-- Ao escolher "Transferência", a tela esconde o que não faz sentido pra esse caso (categoria, cartão, combustível, recorrência — toda transferência é sempre única e sempre na categoria "Transferência") e troca o campo único "Conta" por dois: **"Conta de origem"** e **"Conta de destino"**. Pode ser qualquer conta pra qualquer conta (não travei em corrente↔investimento, porque não ganha nada em travar e você pode querer fazer corrente↔poupança também).
-- Ao salvar, o app cria **duas transações**: uma Despesa na conta de origem e uma Receita na conta de destino, com o mesmo valor, mesma data, e a mesma categoria **"Transferência"** (que você já tinha no sistema, só não tinha uso ainda — `CAT_TRANSFERENCIA`). As duas levam o mesmo `transferenciaId` por baixo dos panos, pra ficarem amarradas: excluir uma exclui a outra; editar valor, data ou "confirmada" numa replica na outra automaticamente.
+### Raciocínio
 
-**Por que reaproveitei em vez de criar do zero:** antes de escrever qualquer linha, conferi que `resumo-mensal.ts` **já excluía** a categoria Transferência das somas de receita/despesa do mês (função `semTransferencia`) — alguém já tinha deixado o resto do app pronto pra essa categoria existir de verdade, só faltava a ação que cria a transferência. E o jeito de "duas transações nascerem ligadas por um id em comum" já existia em outros lugares do app (`compraMercadoId`, `compraFiiId`/`dividendoFiiId` da rodada 1) — criei `transferenciaId` seguindo exatamente esse mesmo padrão, em vez de inventar um jeito novo de ligar registros.
+Você perguntou o que acontecia quando uma despesa recorrente mensal chegava perto do fim dos 12 meses gerados. A resposta foi: nada — ela simplesmente parava, porque o código só gerava o lote de 12 meses uma vez, na criação, e nunca mais olhava pra trás pra completar.
 
-**Limitação que decidi não resolver agora:** depois de criada, você pode editar valor/data/confirmada de uma transferência (sincroniza a outra perna), mas não pode trocar a conta de uma perna já existente pela tela de edição normal — se errou a conta, o caminho é excluir a transferência e lançar de novo. Isso foi deliberado pra não complicar o formulário de edição por um caso que deve ser raro; se incomodar no dia a dia, me fala que a gente ajusta.
+Só que o projeto **já tinha exatamente esse problema resolvido** para outro tipo de recorrência: a "Recorrente Personalizado" (intervalo em dias, ex: toda compra de ração a cada 25 dias). Ela usa uma função chamada `completarSeriesPorDias` (em `src/lib/serie-por-dias.ts`) que roda em dois momentos:
+1. Toda vez que o app abre (`inicializar()` em `useFinanceStore.ts`).
+2. Toda vez que você confirma (marca como paga) uma transação que pertence a uma série recorrente (`editarTransacao()` em `useFinanceStore.ts`).
 
-### ✅ Confirmado: "conta de investimentos nasce como conta normal" (linha 20)
+Em ambos os casos, ela olha a última ocorrência já gerada daquele grupo e, se faltar para completar o horizonte (3 meses à frente, no caso da personalizada), gera só o que falta — sem duplicar nada, porque se já tiver gerado o suficiente, o laço não roda.
 
-Esse já estava pronto — conferi e não precisou de tela nova. O cadastro de conta (`src/components/contas/formulario-conta.tsx`) já tem "Investimento" como uma opção de tipo, do lado de Corrente/Poupança/Ticket, no mesmo formulário de sempre. Não existe "conta de investimento" como uma coisa separada — é uma `Conta` normal com `tipo: "investimento"`, e o resto (cotas, compras, dividendos) mora na aba Investimentos, separado, exatamente como você descreveu. Só acrescentei uma frase de apoio no formulário ("O controle de cotas e dividendos fica na aba Investimentos") quando você escolhe esse tipo, pra deixar claro onde continuar.
+Copiei esse mesmo padrão para a recorrência mensal simples, em vez de inventar uma abordagem nova:
+- `completarSeriesMensais(transacoes, hoje, grupoIds?)`: agrupa as transações com `tipoRecorrencia === "recorrente"` por `grupoParcelaId`, pega a ocorrência mais recente de cada grupo e gera mês a mês (reaproveitando `adicionarMeses`, que já existia e trata corretamente dia 31 virando dia 28/30) até o grupo ter sempre **12 meses** (`MESES_FUTUROS`, a mesma constante que já existia) gerados à frente da data de hoje.
+- Assim como a versão por dias, ela tem dois modos: sem `grupoIds`, só estende grupos que ainda têm alguma ocorrência não confirmada (evita mexer em séries "mortas"); com `grupoIds`, estende mesmo que tudo já esteja confirmado (usado no momento exato em que você confirma uma parcela, pra garantir que sempre sobre horizonte pela frente).
+- Igual à versão por dias, as novas ocorrências não herdam campos de abastecimento (`litros`, `kmRodados`, `precoPorLitro`, `foraDaReserva`), porque esses são específicos de cada abastecimento e não devem se repetir nas cópias futuras.
 
-### ✅ Confirmado: histórico de preço funciona com cota antiga sem valor (linha 90)
+Liguei a função em `useFinanceStore.ts` nos mesmos dois pontos onde `completarSeriesPorDias` já roda:
+- No `inicializar()`, logo depois de completar as séries por dias — assim toda vez que você abre o app, as recorrências mensais são completadas até 12 meses à frente, se tiver faltando.
+- No `editarTransacao()`, quando uma transação de uma série recorrente passa de "não confirmada" para "confirmada" — mesmo gatilho que já existia pra série por dias.
 
-Esse comportamento já tinha sido implementado na rodada 1 (`precoMedioCota`/`variacaoPrecoCota` em `calculos-fii.ts`), mas eu não tinha um teste provando exatamente o seu exemplo. Escrevi um teste reproduzindo ele ao pé da letra: 20 cotas antigas sem preço, depois uma compra a R$8, depois uma a R$7 — confirma que a quantidade total soma certo (22 cotas) e que a variação mostrada compara 8 com 7 (ignorando a compra sem preço), dando "desceu". Está em `src/lib/calculos-fii.test.ts`.
+Nenhum dado antigo precisa de migração: séries já existentes que ainda têm pendências vão ser completadas automaticamente na próxima vez que o app abrir.
 
-## Arquivos que mudaram (rodada 2)
+### Como validar
 
-- `src/types/index.ts` — `Transacao` ganhou `transferenciaId`.
-- `src/lib/transferencia.ts` (novo) — cria/remove as duas pernas, e sincroniza valor/data/confirmada entre elas.
-- `src/lib/validacao.ts` — `validarTransferencia` (valor, data, contas diferentes).
-- `src/stores/useFinanceStore.ts` — ação `registrarTransferencia`; `excluirTransacao` agora exclui a perna ligada junto; `editarTransacao` sincroniza valor/data/confirmada na outra perna.
-- `src/components/transacoes/formulario.tsx` — 3ª opção "Transferência" no formulário de nova transação.
-- `src/components/contas/formulario-conta.tsx` — frase de apoio quando o tipo "Investimento" é escolhido.
-- `src/lib/calculos-fii.ts` — sem mudança de comportamento, só teste novo provando o cenário da cota antiga.
-- Testes novos/atualizados: `transferencia.test.ts`, `validacao.test.ts`, `useFinanceStore.test.ts`, `calculos-fii.test.ts`.
-
-## Como validar (rodada 2)
-
-**Automático:**
-```
-npm test
-npx tsc --noEmit
-```
-Rodei os dois agora: **540 testes passando, typecheck sem erro.**
-
-**Manual:**
-1. Toque no botão "+" (Nova transação) → escolha "Transferência" → preencha valor, data, conta de origem e conta de destino → salve.
-2. No Extrato, confira que apareceu uma Despesa na conta de origem e uma Receita na conta de destino, ambas na categoria Transferência, mesmo valor.
-3. No resumo do mês (tela Início), confira que esse valor **não** entra nas somas de receita nem de despesa do mês (é só uma movimentação entre contas suas).
-4. Exclua uma das duas pernas no Extrato e confira que a outra some junto.
-5. Abra o cadastro de uma conta nova e escolha o tipo "Investimento" — confira a frase de apoio indicando a aba Investimentos.
-
----
-
-## Ajuste rápido: barra de baixo apertada
-
-Depois da rodada 1, a barra de abas ficou com 5 abas + o botão central de nova transação (6 elementos numa linha só), e você achou que ficou apertada/feia. Você pediu pra tirar "Investimentos" da barra e voltar ao formato original.
-
-**O que mudei:** a barra de abas voltou a ter só 4 abas (Início, Extrato, Mercado, Mais) + o botão central, igual era antes da rodada 1. A tela Investimentos não sumiu — ela virou mais um item dentro da aba **Mais**, junto com Contas, Cartões, Carro etc. (mesmo padrão de navegação que essas telas já usavam). O arquivo `app/(tabs)/investimentos.tsx` virou `app/investimentos.tsx` (segue o mesmo padrão de Contas/Carro/Cartões, que também não ficam na barra).
-
-**Arquivos:** `app/(tabs)/_layout.tsx` (barra voltou ao original), `app/_layout.tsx` (rota `investimentos` registrada com título, como as outras telas fora da barra), `app/(tabs)/mais.tsx` (novo item "Investimentos"), `app/investimentos.tsx` (tela movida pra fora da barra), `src/lib/lembretes.ts`/`lembretes.test.ts` (o aviso de dividendo agora leva pra `/investimentos` em vez da rota antiga da aba).
-
-**Validar:** `npm test` (540 passando) e `npx tsc --noEmit` (sem erro) continuam ok. Manual: abra a aba Mais → toque em "Investimentos" → deve abrir a mesma tela de sempre, com botão de voltar no topo.
-
-## Ajuste rápido: cadastro de ativo não precisa de "Nome"
-
-Você pediu pra tirar o campo "Nome" do cadastro de ativo — só o Ticker já identifica o FII, não precisa pedir os dois.
-
-**O que mudei:** removi `nome` do tipo `AtivoFii` (`src/types/index.ts`) e de tudo que dependia dele: formulário de cadastro/edição (`formulario-ativo-fii.tsx`, só o campo "Ticker" ficou), validação (`validarAtivoFii` não exige mais nome), card e tela de detalhe do ativo (não mostram mais a linha de nome, só o ticker), `src/lib/fii.ts`, e a leitura/validação do backup (`backup.ts` não exige mais nome pra aceitar um ativo importado). Atualizei os testes que tinham esse campo nos dados de exemplo.
-
-**Por que foi simples de tirar:** como ninguém mais usa `nome` em lugar nenhum do app (nem em busca, nem em filtro, nem em relatório — só aparecia nessas telas de cadastro/exibição do próprio ativo), não precisou de nenhuma lógica de migração: só remover o campo e os lugares que o mostravam.
-
-**Validar:** `npm test` (540 passando) e `npx tsc --noEmit` (sem erro). Manual: Mais → Investimentos → "Novo ativo" → só aparece o campo Ticker (sem "Nome").
+1. Rodar os testes automatizados:
+   ```
+   npx vitest run src/lib/transacoes.test.ts src/stores/useFinanceStore.test.ts
+   ```
+   Devem passar (12 + 15 testes).
+2. Testar manualmente no app:
+   - Cadastre uma despesa "Recorrente (mensal)" — isso gera 12 meses de ocorrências.
+   - Confirme (marque como paga) a primeira ocorrência da série.
+   - Abra a tela de Transações e confira que ainda existem 12 meses de ocorrências à frente de hoje (a confirmação "empurrou" o horizonte um mês pra frente, sem duplicar nada).
+   - Feche e reabra o app: nada deve mudar se o horizonte já estiver completo (a função não duplica).

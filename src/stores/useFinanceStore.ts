@@ -57,6 +57,7 @@ import {
 } from "@/lib/mercado-produtos";
 import { obterCategoriasDefault, obterConfigDefault, obterMetasDefault } from "@/data/defaults";
 import {
+  completarSeriesMensais,
   criarTransacoesRecorrentes,
   excluirParcelasFuturas,
   recalcularParcelas,
@@ -275,6 +276,12 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
         houveMudanca = true;
       }
 
+      const comSeriesMensais = completarSeriesMensais(dados.transacoes, hojeISO());
+      if (comSeriesMensais !== dados.transacoes) {
+        dados.transacoes = comSeriesMensais;
+        houveMudanca = true;
+      }
+
       const pagamentosFatura = gerarPagamentosFaturas(dados, hojeISO(), { novoId: gerarId, agora: new Date().toISOString() });
       if (pagamentosFatura.length > 0) {
         dados.transacoes = [...dados.transacoes, ...pagamentosFatura];
@@ -341,6 +348,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (original && !original.confirmada && dados.confirmada === true && original.grupoParcelaId) {
       transacoes = reagendarPendentesDeCombustivel(transacoes, id, dados.data ?? original.data);
       transacoes = completarSeriesPorDias(transacoes, hojeISO(), [original.grupoParcelaId]);
+      transacoes = completarSeriesMensais(transacoes, hojeISO(), [original.grupoParcelaId]);
     }
     if (original) transacoes = sincronizarPernaTransferencia(transacoes, original, dados);
     const novoState: DadosApp = {
