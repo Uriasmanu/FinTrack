@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { BarraInferiorAbas } from "@/components/barra-inferior-abas";
 import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
 import { CorpoAcademia } from "@/components/academia/corpo-academia";
@@ -80,17 +81,8 @@ export function TelaAcademia() {
   }
 
   return (
-    <>
-      <Segmento<AbaAcademia>
-        opcoes={[
-          { valor: "visao", texto: "Visão" },
-          { valor: "treinos", texto: "Treinos" },
-          { valor: "catalogo", texto: "Catálogo" },
-        ]}
-        valor={aba}
-        onChange={mudarAba}
-      />
-
+    <View className="flex-1 bg-fundo">
+      <ScrollView className="flex-1" contentContainerClassName="gap-3 p-4" keyboardShouldPersistTaps="handled">
       {aba === "visao" ? (
         <>
           <Cartao>
@@ -212,6 +204,17 @@ export function TelaAcademia() {
           })}
         </Cartao>
       ) : null}
+      </ScrollView>
+
+      <BarraInferiorAbas<AbaAcademia>
+        opcoes={[
+          { valor: "visao", texto: "Visão", icone: "body-outline" },
+          { valor: "treinos", texto: "Treinos", icone: "barbell-outline" },
+          { valor: "catalogo", texto: "Catálogo", icone: "list-outline" },
+        ]}
+        valor={aba}
+        onChange={mudarAba}
+      />
 
       {folhaTreino ? (
         <FolhaTreino
@@ -240,6 +243,6 @@ export function TelaAcademia() {
           onSalvar={registrarSerieAcademia}
         />
       ) : null}
-    </>
+    </View>
   );
 }

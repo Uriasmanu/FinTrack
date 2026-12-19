@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { BarraInferiorAbas } from "@/components/barra-inferior-abas";
 import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
 import { FolhaSessao } from "@/components/jiujitsu/folha-sessao";
@@ -75,7 +76,8 @@ export function TelaJiujitsu() {
   const tecnicaIdsHoje = sessaoHoje?.tecnicaIds ?? [];
 
   return (
-    <>
+    <View className="flex-1 bg-fundo">
+      <ScrollView className="flex-1" contentContainerClassName="gap-3 p-4" keyboardShouldPersistTaps="handled">
       <Pressable
         onPress={() => setFolhaSessao(true)}
         className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3 active:opacity-70"
@@ -89,14 +91,6 @@ export function TelaJiujitsu() {
         <Ionicons name="chevron-forward" size={18} color={cores.suave} />
       </Pressable>
 
-      <Segmento<AbaPrincipal>
-        opcoes={[
-          { valor: "geral", texto: "Geral" },
-          { valor: "placar", texto: "Placar" },
-        ]}
-        valor={abaPrincipal}
-        onChange={mudarAbaPrincipal}
-      />
       {mostrarControlesContexto ? (
         <Segmento<"execucao" | "defesa">
           opcoes={[
@@ -235,6 +229,16 @@ export function TelaJiujitsu() {
           </Cartao>
         </>
       ) : null}
+      </ScrollView>
+
+      <BarraInferiorAbas<AbaPrincipal>
+        opcoes={[
+          { valor: "geral", texto: "Geral", icone: "list-outline" },
+          { valor: "placar", texto: "Placar", icone: "trophy-outline" },
+        ]}
+        valor={abaPrincipal}
+        onChange={mudarAbaPrincipal}
+      />
 
       {folha ? (
         <FolhaTecnica
@@ -254,6 +258,6 @@ export function TelaJiujitsu() {
           onSalvar={registrarSessaoJiujitsu}
         />
       ) : null}
-    </>
+    </View>
   );
 }

@@ -144,3 +144,23 @@ Isso também deixou o corpo (aba Visão) mais preciso: cada grupo agora acende s
 
 **Arquivos novos:** `src/lib/corpo.ts`, `src/components/chips-multi.tsx`, `src/components/jiujitsu/folha-sessao.tsx`.
 **Arquivos alterados:** `src/types/index.ts` (campo `gruposMusculares` em Tecnica, tipo `SessaoJiujitsu`, `sessoesJiujitsu` em DadosApp), `src/lib/jiujitsu.ts` (`registrarSessao`, `fadigaJiujitsuPorGrupo`), `src/lib/academia.ts` (passou a importar os conceitos de `corpo.ts`), `src/lib/storage.ts`, `src/lib/backup.ts`, `src/lib/backup-completo.test.ts`, `src/lib/metas-predefinidas.test.ts`, `src/stores/useFinanceStore.ts` (`registrarSessaoJiujitsu`), `src/components/jiujitsu/folha-tecnica.tsx`, `src/components/jiujitsu/tela-jiujitsu.tsx`, `src/components/academia/corpo-academia.tsx`, `src/components/academia/tela-academia.tsx`.
+
+- [x] Feito — ver "Ajustes 2026-12-19 (madrugada 5)" abaixo.
+
+## Ajustes 2026-12-19 (madrugada 5) — conferi seu backup real + barra de navegação embaixo
+
+**Pergunta 1 — o catálogo de técnicas integra com o que você já tem?** Sim, sem precisar de migração. Abri o `fintrack-2026-12-16.json` (seu export real) e conferi: você tem 29 técnicas cadastradas (Aranha, De La Riva, Triângulo, Armlock, etc.), todas com `tipo` batendo certinho com os 7 tipos que o app usa hoje. Nenhuma tem `gruposMusculares` ainda — e isso é esperado, porque criei esse campo como **opcional**: é como adicionar uma coluna nova numa planilha antiga, as linhas antigas só ficam em branco nela até você preencher. Suas técnicas já aparecem normalmente no catálogo e no checklist "Treino de hoje"; você só vai marcando o grupo muscular de cada uma no seu ritmo.
+
+**Pergunta 2 — por que abas no topo em vez de um menu fixo embaixo, como a tela inicial?** Antes eu tinha só copiado o padrão de "pílulas" (`Segmento`) que já existe em outras telas (Mercado, o próprio Jiu-jitsu). Você preferiu o visual de barra fixa embaixo, como a navegação principal do app (Início/Extrato/Mercado/Mais). Isso eu implementei:
+
+**O que mudou:** criei um componente novo, `BarraInferiorAbas`, com a mesma aparência da barra de navegação principal (ícone + texto, destaque de cor no item ativo, fixa embaixo da tela). As telas Jiu-jitsu (Geral/Placar) e Academia (Visão/Treinos/Catálogo) agora usam essa barra fixa embaixo em vez do `Segmento` no topo. Tecnicamente, isso significou reestruturar as duas telas: o conteúdo rola dentro de uma área própria por cima, e a barra fica fixa, sempre visível, por baixo dela — como uma TV com controle remoto sempre no mesmo lugar embaixo da tela, não misturado com o que está passando.
+
+**Raciocínio:** essa barra nova é só visual — parece com a barra de navegação principal do app, mas não é "a mesma": a de baixo da tela inicial é controlada pelo Expo Router (as rotas de verdade); essa aqui troca só um estado local dentro da própria tela, porque Jiu-jitsu/Academia são uma única tela cada, não rotas separadas por seção.
+
+**Como validar:**
+1. Abrir Jiu-jitsu: ver "Geral" e "Placar" como uma barra fixa embaixo, com ícone, em vez das pílulas no topo.
+2. Abrir Academia: ver "Visão", "Treinos" e "Catálogo" na mesma barra fixa embaixo.
+3. Rolar o conteúdo de qualquer uma: a barra de baixo não se move, continua sempre visível e clicável.
+
+**Arquivos novos:** `src/components/barra-inferior-abas.tsx`.
+**Arquivos alterados:** `app/jiujitsu.tsx`, `app/academia.tsx`, `src/components/jiujitsu/tela-jiujitsu.tsx`, `src/components/academia/tela-academia.tsx`.
