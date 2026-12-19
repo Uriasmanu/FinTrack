@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Image, Pressable, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
 import { CorpoAcademia } from "@/components/academia/corpo-academia";
 import { FolhaSerie } from "@/components/academia/folha-serie";
 import { FolhaTreino } from "@/components/academia/folha-treino";
+import { IMAGENS_APARELHOS } from "@/components/academia/imagens-aparelhos";
 import { Segmento } from "@/components/segmento";
 import {
   CATALOGO_APARELHOS,
@@ -22,6 +23,8 @@ import { hojeISO } from "@/lib/datas";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import { useCores } from "@/tema";
 import type { TreinoAcademia } from "@/types";
+
+type AbaAcademia = "visao" | "treinos" | "catalogo";
 
 const ROTULO_NIVEL: Record<NivelFadiga, string> = { 0: "sem treino", 1: "baixa", 2: "média", 3: "alta" };
 
@@ -49,6 +52,7 @@ export function TelaAcademia() {
   const excluirTreinoAcademia = useFinanceStore((s) => s.excluirTreinoAcademia);
   const registrarSerieAcademia = useFinanceStore((s) => s.registrarSerieAcademia);
 
+  const [aba, setAba] = useState<AbaAcademia>("visao");
   const [lado, setLado] = useState<"front" | "back">("front");
   const [treinoAbertoId, setTreinoAbertoId] = useState<string | null>(null);
   const [folhaTreino, setFolhaTreino] = useState<{ treino?: TreinoAcademia } | null>(null);
@@ -65,113 +69,143 @@ export function TelaAcademia() {
 
   const treinoAberto = treinoAbertoId ? treinos.find((t) => t.id === treinoAbertoId) ?? null : null;
 
+  function mudarAba(v: AbaAcademia) {
+    setAba(v);
+    setTreinoAbertoId(null);
+  }
+
   return (
     <>
-      <Cartao>
-        <CorpoAcademia fadiga={fadiga} lado={lado} />
-        <Segmento<"front" | "back">
-          opcoes={[
-            { valor: "front", texto: "Frente" },
-            { valor: "back", texto: "Costas" },
-          ]}
-          valor={lado}
-          onChange={setLado}
-        />
-        <Text className="pt-2 text-xs text-suave">
-          Fadiga estimada pelo volume (séries) treinado nos últimos {JANELA_FADIGA_DIAS} dias; cai sozinha com o tempo de descanso.
-        </Text>
-      </Cartao>
+      <Segmento<AbaAcademia>
+        opcoes={[
+          { valor: "visao", texto: "Visão" },
+          { valor: "treinos", texto: "Treinos" },
+          { valor: "catalogo", texto: "Catálogo" },
+        ]}
+        valor={aba}
+        onChange={mudarAba}
+      />
 
-      <Cartao>
-        <Text className="pb-1 text-sm font-semibold text-suave">Fadiga por grupo</Text>
-        {GRUPOS_MUSCULARES.map((g) => (
-          <BarraFadiga key={g} grupo={ROTULOS_GRUPO[g]} nivel={fadiga[g]} />
-        ))}
-      </Cartao>
-
-      {treinoAberto === null ? (
+      {aba === "visao" ? (
         <>
           <Cartao>
-            <Text className="pb-1 text-sm font-semibold text-suave">Meus treinos</Text>
-            {treinos.map((t) => (
-              <Pressable
-                key={t.id}
-                onPress={() => setTreinoAbertoId(t.id)}
-                className="flex-row items-center justify-between py-2.5 active:opacity-70"
-              >
-                <View>
-                  <Text className="text-base text-texto">{t.nome}</Text>
-                  <Text className="text-xs text-suave">{t.aparelhoIds.length} aparelhos</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color={cores.suave} />
-              </Pressable>
-            ))}
-            {treinos.length === 0 ? <Text className="py-2 text-sm text-suave">Nenhum treino criado ainda.</Text> : null}
+            <CorpoAcademia fadiga={fadiga} lado={lado} />
+            <Segmento<"front" | "back">
+              opcoes={[
+                { valor: "front", texto: "Frente" },
+                { valor: "back", texto: "Costas" },
+              ]}
+              valor={lado}
+              onChange={setLado}
+            />
+            <Text className="pt-2 text-xs text-suave">
+              Fadiga estimada pelo volume (séries) treinado nos últimos {JANELA_FADIGA_DIAS} dias; cai sozinha com o tempo de descanso.
+            </Text>
           </Cartao>
-          <Botao titulo="+ Novo treino" onPress={() => setFolhaTreino({})} />
-        </>
-      ) : (
-        <>
-          <Pressable onPress={() => setTreinoAbertoId(null)} className="flex-row items-center gap-1 self-start py-1 active:opacity-70">
-            <Ionicons name="chevron-back" size={18} color={cores.marca} />
-            <Text className="text-sm font-semibold text-marca">Meus treinos</Text>
-          </Pressable>
+
           <Cartao>
-            <View className="flex-row items-center justify-between pb-1">
-              <Text className="text-base font-semibold text-texto">{treinoAberto.nome}</Text>
-              <Pressable onPress={() => setFolhaTreino({ treino: treinoAberto })} className="p-1 active:opacity-70">
-                <Ionicons name="pencil" size={18} color={cores.suave} />
-              </Pressable>
-            </View>
-            {treinoAberto.aparelhoIds.map((id) => {
-              const aparelho = aparelhoPorId(id);
-              if (!aparelho) return null;
-              const hojeNoAparelho = series.filter(
-                (s) => s.treinoId === treinoAberto.id && s.aparelhoId === id && s.data === hoje
-              ).length;
-              return (
+            <Text className="pb-1 text-sm font-semibold text-suave">Fadiga por grupo</Text>
+            {GRUPOS_MUSCULARES.map((g) => (
+              <BarraFadiga key={g} grupo={ROTULOS_GRUPO[g]} nivel={fadiga[g]} />
+            ))}
+          </Cartao>
+        </>
+      ) : null}
+
+      {aba === "treinos" ? (
+        treinoAberto === null ? (
+          <>
+            <Cartao>
+              <Text className="pb-1 text-sm font-semibold text-suave">Meus treinos</Text>
+              {treinos.map((t) => (
                 <Pressable
-                  key={id}
-                  onPress={() => setFolhaSerie({ aparelho, treinoId: treinoAberto.id })}
+                  key={t.id}
+                  onPress={() => setTreinoAbertoId(t.id)}
                   className="flex-row items-center justify-between py-2.5 active:opacity-70"
                 >
-                  <View className="flex-1">
-                    <Text className="text-base text-texto">{aparelho.nome}</Text>
-                    <Text className="text-xs text-suave">
-                      {ROTULOS_GRUPO[aparelho.grupo]} · {hojeNoAparelho > 0 ? `${hojeNoAparelho} séries hoje` : "nenhuma série hoje"}
-                    </Text>
+                  <View>
+                    <Text className="text-base text-texto">{t.nome}</Text>
+                    <Text className="text-xs text-suave">{t.aparelhoIds.length} aparelhos</Text>
                   </View>
-                  <Ionicons name="add-circle-outline" size={22} color={cores.marca} />
+                  <Ionicons name="chevron-forward" size={16} color={cores.suave} />
                 </Pressable>
-              );
-            })}
-          </Cartao>
-        </>
-      )}
-
-      <Cartao>
-        <Text className="pb-1 text-sm font-semibold text-suave">Catálogo de aparelhos</Text>
-        <Text className="pb-2 text-xs text-suave">Referência de grupo muscular e execução, usada para montar os treinos.</Text>
-        {CATALOGO_APARELHOS.map((a) => {
-          const aberto = aparelhoAberto === a.id;
-          return (
-            <Pressable
-              key={a.id}
-              onPress={() => setAparelhoAberto(aberto ? null : a.id)}
-              className="border-t border-borda py-2.5 active:opacity-70"
-            >
-              <View className="flex-row items-center justify-between">
-                <View>
-                  <Text className="text-sm font-semibold text-texto">{a.nome}</Text>
-                  <Text className="text-xs text-suave">{ROTULOS_GRUPO[a.grupo]}</Text>
-                </View>
-                <Ionicons name={aberto ? "chevron-down" : "chevron-forward"} size={16} color={cores.suave} />
-              </View>
-              {aberto ? <Text className="pt-2 text-xs leading-5 text-suave">{a.execucao}</Text> : null}
+              ))}
+              {treinos.length === 0 ? <Text className="py-2 text-sm text-suave">Nenhum treino criado ainda.</Text> : null}
+            </Cartao>
+            <Botao titulo="+ Novo treino" onPress={() => setFolhaTreino({})} />
+          </>
+        ) : (
+          <>
+            <Pressable onPress={() => setTreinoAbertoId(null)} className="flex-row items-center gap-1 self-start py-1 active:opacity-70">
+              <Ionicons name="chevron-back" size={18} color={cores.marca} />
+              <Text className="text-sm font-semibold text-marca">Meus treinos</Text>
             </Pressable>
-          );
-        })}
-      </Cartao>
+            <Cartao>
+              <View className="flex-row items-center justify-between pb-1">
+                <Text className="text-base font-semibold text-texto">{treinoAberto.nome}</Text>
+                <Pressable onPress={() => setFolhaTreino({ treino: treinoAberto })} className="p-1 active:opacity-70">
+                  <Ionicons name="pencil" size={18} color={cores.suave} />
+                </Pressable>
+              </View>
+              {treinoAberto.aparelhoIds.map((id) => {
+                const aparelho = aparelhoPorId(id);
+                if (!aparelho) return null;
+                const hojeNoAparelho = series.filter(
+                  (s) => s.treinoId === treinoAberto.id && s.aparelhoId === id && s.data === hoje
+                ).length;
+                return (
+                  <Pressable
+                    key={id}
+                    onPress={() => setFolhaSerie({ aparelho, treinoId: treinoAberto.id })}
+                    className="flex-row items-center justify-between py-2.5 active:opacity-70"
+                  >
+                    <View className="flex-1">
+                      <Text className="text-base text-texto">{aparelho.nome}</Text>
+                      <Text className="text-xs text-suave">
+                        {ROTULOS_GRUPO[aparelho.grupo]} · {hojeNoAparelho > 0 ? `${hojeNoAparelho} séries hoje` : "nenhuma série hoje"}
+                      </Text>
+                    </View>
+                    <Ionicons name="add-circle-outline" size={22} color={cores.marca} />
+                  </Pressable>
+                );
+              })}
+            </Cartao>
+          </>
+        )
+      ) : null}
+
+      {aba === "catalogo" ? (
+        <Cartao>
+          <Text className="pb-2 text-xs text-suave">Referência de grupo muscular e execução, usada para montar os treinos.</Text>
+          {CATALOGO_APARELHOS.map((a) => {
+            const aberto = aparelhoAberto === a.id;
+            return (
+              <Pressable
+                key={a.id}
+                onPress={() => setAparelhoAberto(aberto ? null : a.id)}
+                className="border-t border-borda py-2.5 active:opacity-70"
+              >
+                <View className="flex-row items-center justify-between">
+                  <View>
+                    <Text className="text-sm font-semibold text-texto">{a.nome}</Text>
+                    <Text className="text-xs text-suave">{ROTULOS_GRUPO[a.grupo]}</Text>
+                  </View>
+                  <Ionicons name={aberto ? "chevron-down" : "chevron-forward"} size={16} color={cores.suave} />
+                </View>
+                {aberto ? (
+                  <View className="gap-2 pt-2">
+                    {IMAGENS_APARELHOS[a.id] ? (
+                      <Image source={IMAGENS_APARELHOS[a.id]} className="h-40 w-full rounded-xl bg-elevada" resizeMode="contain" />
+                    ) : null}
+                    <Text className="text-xs leading-5 text-suave">{a.execucao}</Text>
+                    {a.creditoImagem ? <Text className="text-[10px] text-suave">Imagem: {a.creditoImagem}</Text> : null}
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+        </Cartao>
+      ) : null}
 
       {folhaTreino ? (
         <FolhaTreino
