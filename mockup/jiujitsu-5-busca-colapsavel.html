@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Jiu-jitsu 5 — Busca + seções colapsáveis</title><style>
+:root{--fundo:#0e0e14;--superficie:#16161e;--elevada:#1e1e28;--borda:#292935;--texto:#eeeef5;--suave:#9696a8;--marca:#a5a0ff;--marca-sobre:#17154a;}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:#000;display:flex;justify-content:center;padding:24px 0}
+.phone{width:390px;min-height:844px;background:var(--fundo);border-radius:36px;border:10px solid #000;overflow:hidden;display:flex;flex-direction:column;color:var(--texto)}
+.topo{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px}
+.topo h1{font-size:19px;margin:0;font-weight:700}
+.voltar{color:var(--suave);font-size:20px}
+.engrenagem{width:32px;height:32px;border-radius:50%;background:var(--elevada);display:flex;align-items:center;justify-content:center;color:var(--suave)}
+.conteudo{flex:1;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
+.busca{background:var(--superficie);border:1px solid var(--borda);border-radius:14px;padding:13px 14px;color:var(--suave);font-size:13.5px}
+.card-hoje{background:var(--superficie);border:1px solid var(--borda);border-radius:18px;padding:15px;display:flex;justify-content:space-between;align-items:center}
+.card-hoje .nome{font-size:15px;font-weight:700}
+.pills{display:flex;gap:10px}
+.pill{flex:1;text-align:center;border-radius:14px;padding:12px;font-weight:700;background:var(--elevada);font-size:14px}
+.pill.ativo{background:var(--marca);color:var(--marca-sobre)}
+details{background:var(--superficie);border:1px solid var(--borda);border-radius:14px;padding:13px 15px}
+summary{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary .qtd{font-size:12px;color:var(--suave);font-weight:400}
+.conteudo-aberto{padding-top:10px;color:var(--suave);font-size:12.5px}
+.barra-abas{display:flex;border-top:1px solid var(--borda);background:var(--superficie);padding:10px 12px 18px}
+.aba{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--suave);font-size:11px}
+.aba.ativa{color:var(--marca);font-weight:700}
+</style></head><body><div class="phone">
+<div class="topo"><span class="voltar">←</span><h1>Jiu-jitsu</h1><div class="engrenagem">⚙</div></div>
+<div class="conteudo">
+<div class="busca">🔍 Buscar técnica</div>
+<div class="card-hoje"><div class="nome">Treino de hoje</div><span>›</span></div>
+<div class="pills"><div class="pill ativo">Execução</div><div class="pill">Defesa</div></div>
+<details open><summary>Chamada para guarda <span class="qtd">0</span></summary><div class="conteudo-aberto">Nenhuma técnica cadastrada ainda.</div></details>
+<details><summary>Guarda <span class="qtd">0</span></summary></details>
+<details><summary>Passagem <span class="qtd">0</span></summary></details>
+<details><summary>Controle <span class="qtd">0</span></summary></details>
+<details><summary>Raspagem <span class="qtd">0</span></summary></details>
+</div>
+<div class="barra-abas"><div class="aba ativa">📋<br>Geral</div><div class="aba">🏆<br>Placar</div></div>
+</div></body></html>

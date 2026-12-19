@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Mercado 3 — Resumo do mês acima da lista</title><style>
+:root{--fundo:#0e0e14;--superficie:#16161e;--elevada:#1e1e28;--borda:#292935;--texto:#eeeef5;--suave:#9696a8;--marca:#a5a0ff;--marca-sobre:#17154a;}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:#000;display:flex;justify-content:center;padding:24px 0}
+.phone{width:390px;min-height:844px;background:var(--fundo);border-radius:36px;border:10px solid #000;overflow:hidden;display:flex;flex-direction:column;color:var(--texto)}
+.topo{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px}
+.topo h1{font-size:26px;margin:0;font-weight:800}
+.engrenagem{width:38px;height:38px;border-radius:50%;background:var(--elevada);display:flex;align-items:center;justify-content:center;color:var(--suave)}
+.conteudo{flex:1;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px}
+.pills{display:flex;gap:10px}
+.pill{flex:1;text-align:center;border-radius:14px;padding:14px;font-weight:700;background:var(--elevada)}
+.pill.ativo{background:var(--marca);color:var(--marca-sobre)}
+.stats{display:flex;gap:10px}
+.stat{flex:1;background:var(--superficie);border:1px solid var(--borda);border-radius:16px;padding:13px 10px;text-align:center}
+.stat .num{font-size:18px;font-weight:800}
+.stat .rotulo{font-size:9.5px;color:var(--suave);text-transform:uppercase;margin-top:2px}
+.busca{background:var(--superficie);border:1px solid var(--borda);border-radius:14px;padding:14px;color:var(--suave)}
+.vazio{text-align:center;color:var(--suave);font-size:13px;padding:40px 20px}
+.barra-abas{display:flex;align-items:center;border-top:1px solid var(--borda);background:var(--superficie);padding:10px 12px 18px}
+.aba{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--suave);font-size:11px}
+.aba.ativa{color:var(--marca);font-weight:700}
+.fab{width:50px;height:50px;border-radius:50%;background:var(--marca);color:var(--marca-sobre);display:flex;align-items:center;justify-content:center;font-size:22px;margin-top:-24px}
+</style></head><body><div class="phone">
+<div class="topo"><h1>Mercado</h1><div class="engrenagem">⚙</div></div>
+<div class="conteudo">
+<div class="pills"><div class="pill ativo">Lista de Compras</div><div class="pill">Nova compra</div></div>
+<div class="stats">
+<div class="stat"><div class="num">R$ 0</div><div class="rotulo">Gasto no mês</div></div>
+<div class="stat"><div class="num">0</div><div class="rotulo">Compras</div></div>
+<div class="stat"><div class="num">—</div><div class="rotulo">Mais comprado</div></div>
+</div>
+<div class="busca">🔍 Buscar produto</div>
+<div class="vazio">Registre a primeira compra para acompanhar os preços.</div>
+</div>
+<div class="barra-abas">
+<div class="aba">🏠<br>Início</div><div class="aba">📋<br>Extrato</div>
+<div class="fab">＋</div>
+<div class="aba ativa">🛒<br>Mercado</div><div class="aba">⋯<br>Mais</div>
+</div>
+</div></body></html>
