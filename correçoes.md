@@ -260,4 +260,28 @@ Isso também deixou o corpo (aba Visão) mais preciso: cada grupo agora acende s
 **Arquivos novos:** `src/components/academia/grafico-evolucao.tsx`.
 **Arquivos alterados:** `src/lib/academia.ts`, `src/lib/academia.test.ts`, `src/components/academia/tela-academia.tsx`.
 
+## Ajustes 2026-12-19 (madrugada 10) — registro de série virou acordeão com steppers (sem modal)
+
+**O pedido:** reformular a tela de treino em execução pra ser mais prático registrar. Fiz 6 mockups em HTML diferentes (`mockup/academia-execucao*.html`) e você escolheu o primeiro: cada exercício expande dentro da própria lista (acordeão), com botões −/+ pra peso e repetições, já vindo preenchido com a última série. Os outros 5 mockups foram apagados, só o escolhido ficou.
+
+**O que mudou de verdade na tela de execução (`PainelExecucao`):**
+1. Cada aparelho agora é uma "linha" que expande ao tocar — não abre mais nenhuma tela separada (`FolhaSerie`) pra registrar série. Como ela não é mais usada em lugar nenhum, apaguei o arquivo (`src/components/academia/folha-serie.tsx`) — código morto não fica no projeto.
+2. Dentro do exercício expandido: "Última vez" de referência, lista das séries já feitas hoje (com lixeira pra apagar cada uma), e dois blocos de −/+ (peso em passos de 2,5kg, repetição em passos de 1) que já começam com o valor da última série feita (hoje, ou historicamente se é a primeira série do dia) — assim a maioria das vezes você só toca "Registrar série" sem digitar nada.
+3. Adicionei uma barra de progresso visual (além do "X/Y com série" que já existia) no cartão do cronômetro.
+
+**Por que isso é mais rápido:** antes, cada série = abrir modal → preencher 3 campos de texto → salvar → fechar. Agora, cada série depois da primeira = tocar "Registrar série" direto, porque os valores já estão certos (o peso raramente muda série a série). É o mesmo princípio de apps de treino como Strong/Hevy: menos telas, mais toques diretos.
+
+**Como validar:**
+1. Academia → abrir um treino → "Começar treino".
+2. Tocar num exercício → ele expande, mostrando "Última vez" (se houver) e os steppers de peso/reps.
+3. Tocar "Registrar série 1" → confirmar que vira uma linha na lista de séries de hoje, e que o botão agora diz "Registrar série 2".
+4. Ajustar o peso com −/+ e registrar de novo → conferir que o valor novo aparece certo na lista.
+5. Tocar a lixeira de uma série → confirmar que ela some da lista e a numeração das próximas séries se ajusta.
+6. Finalizar o treino normalmente, como antes.
+
+**Arquivos novos:** nenhum.
+**Arquivos removidos:** `src/components/academia/folha-serie.tsx` (não usado mais em nenhum lugar).
+**Arquivos alterados:** `src/components/academia/painel-execucao.tsx` (reescrito).
+**Mockups:** mantido só `mockup/academia-execucao.html` (os outros 5 foram descartados).
+
 - [ ] Pendente: rodar `vitest` e `npx tsc --noEmit` (só depois que você confirmar que terminei tudo) e testar esse fluxo no app de verdade.

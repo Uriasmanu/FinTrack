@@ -1,15 +1,174 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { FolhaSerie } from "@/components/academia/folha-serie";
 import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
 import { confirmar } from "@/components/confirmacao";
 import { EscolhaProduto } from "@/components/mercado/escolha-produto";
-import { aparelhoPorId, CATALOGO_APARELHOS, formatarDuracao, proximaSerie, ROTULOS_GRUPO, ultimaSerie, type AparelhoAcademia } from "@/lib/academia";
+import {
+  aparelhoPorId,
+  CATALOGO_APARELHOS,
+  formatarDuracao,
+  proximaSerie,
+  ROTULOS_GRUPO,
+  ultimaSerie,
+  type AparelhoAcademia,
+} from "@/lib/academia";
+import { hojeISO } from "@/lib/datas";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import { useCores } from "@/tema";
 import type { ExecucaoTreino, SerieAcademia } from "@/types";
+
+const PASSO_CARGA = 2.5;
+const PASSO_REPS = 1;
+
+function numero(n: number): string {
+  return n % 1 === 0 ? String(n) : String(n.toFixed(1)).replace(".", ",");
+}
+
+type LinhaExercicioProps = {
+  aparelho: AparelhoAcademia;
+  execucao: ExecucaoTreino;
+  series: SerieAcademia[];
+  extra: boolean;
+  onRemover: () => void;
+};
+
+function LinhaExercicio({ aparelho, execucao, series, extra, onRemover }: LinhaExercicioProps) {
+  const registrarSerieAcademia = useFinanceStore((s) => s.registrarSerieAcademia);
+  const excluirSerieAcademia = useFinanceStore((s) => s.excluirSerieAcademia);
+  const cores = useCores();
+
+  const seriesDeHoje = series
+    .filter((s) => s.execucaoId === execucao.id && s.aparelhoId === aparelho.id)
+    .sort((a, b) => a.criadoEm.localeCompare(b.criadoEm));
+  const ultima = ultimaSerie(series, aparelho.id, execucao.id);
+  const valoresBase = seriesDeHoje[seriesDeHoje.length - 1] ?? ultima;
+
+  const [aberto, setAberto] = useState(false);
+  const [carga, setCarga] = useState(valoresBase?.carga ?? 0);
+  const [reps, setReps] = useState(valoresBase?.reps ?? 10);
+  const [registrando, setRegistrando] = useState(false);
+
+  async function registrar() {
+    setRegistrando(true);
+    try {
+      await registrarSerieAcademia({
+        treinoId: execucao.treinoId,
+        aparelhoId: aparelho.id,
+        data: hojeISO(),
+        carga,
+        reps,
+        serie: proximaSerie(series, execucao.id, aparelho.id),
+        execucaoId: execucao.id,
+      });
+    } finally {
+      setRegistrando(false);
+    }
+  }
+
+  return (
+    <View className="rounded-2xl border border-borda bg-superficie">
+      <Pressable onPress={() => setAberto((a) => !a)} className="flex-row items-center gap-3 p-3.5 active:opacity-70">
+        <View
+          className={`h-7 w-7 items-center justify-center rounded-full ${seriesDeHoje.length > 0 ? "bg-receita/20" : "bg-elevada"}`}
+        >
+          <Ionicons
+            name={seriesDeHoje.length > 0 ? "checkmark" : "add"}
+            size={15}
+            color={seriesDeHoje.length > 0 ? cores.receita : cores.suave}
+          />
+        </View>
+        <View className="flex-1">
+          <View className="flex-row items-center gap-2">
+            <Text className="text-base font-semibold text-texto">{aparelho.nome}</Text>
+            {extra ? (
+              <View className="rounded-full bg-elevada px-2 py-0.5">
+                <Text className="text-[10px] font-semibold text-suave">extra de hoje</Text>
+              </View>
+            ) : null}
+          </View>
+          <Text className="text-xs text-suave">
+            {ROTULOS_GRUPO[aparelho.grupo]} ·{" "}
+            {seriesDeHoje.length > 0 ? `${seriesDeHoje.length} série${seriesDeHoje.length > 1 ? "s" : ""} hoje` : "nenhuma série ainda"}
+          </Text>
+        </View>
+        <Ionicons name={aberto ? "chevron-up" : "chevron-down"} size={16} color={cores.suave} />
+        <Pressable onPress={onRemover} accessibilityLabel={`Remover ${aparelho.nome} do treino de hoje`} className="p-1 active:opacity-70">
+          <Ionicons name="close-circle-outline" size={18} color={cores.suave} />
+        </Pressable>
+      </Pressable>
+
+      {aberto ? (
+        <View className="gap-3 border-t border-borda p-3.5 pt-3">
+          {ultima ? (
+            <Text className="rounded-xl bg-elevada px-3 py-2 text-xs text-suave">
+              Última vez ({ultima.data}): <Text className="font-semibold text-texto">{numero(ultima.carga)}kg × {ultima.reps}</Text>
+            </Text>
+          ) : null}
+
+          {seriesDeHoje.length > 0 ? (
+            <View className="gap-1.5">
+              {seriesDeHoje.map((s) => (
+                <View key={s.id} className="flex-row items-center justify-between rounded-xl bg-elevada px-3 py-2">
+                  <Text className="text-xs font-semibold text-suave">Série {s.serie}</Text>
+                  <Text className="text-sm font-semibold text-texto">
+                    {numero(s.carga)}kg × {s.reps}
+                  </Text>
+                  <Pressable onPress={() => void excluirSerieAcademia(s.id)} className="p-1 active:opacity-70">
+                    <Ionicons name="trash-outline" size={15} color={cores.suave} />
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          ) : null}
+
+          <View className="flex-row gap-2">
+            <View className="flex-1 items-center gap-1.5 rounded-2xl bg-elevada py-3">
+              <Text className="text-[10px] font-semibold uppercase tracking-wide text-suave">Peso (kg)</Text>
+              <View className="flex-row items-center gap-3">
+                <Pressable
+                  onPress={() => setCarga((c) => Math.max(0, c - PASSO_CARGA))}
+                  className="h-8 w-8 items-center justify-center rounded-full bg-borda active:opacity-70"
+                >
+                  <Text className="text-lg font-bold text-texto">−</Text>
+                </Pressable>
+                <Text className="w-12 text-center text-xl font-bold text-texto">{numero(carga)}</Text>
+                <Pressable
+                  onPress={() => setCarga((c) => c + PASSO_CARGA)}
+                  className="h-8 w-8 items-center justify-center rounded-full bg-borda active:opacity-70"
+                >
+                  <Text className="text-lg font-bold text-texto">+</Text>
+                </Pressable>
+              </View>
+            </View>
+            <View className="flex-1 items-center gap-1.5 rounded-2xl bg-elevada py-3">
+              <Text className="text-[10px] font-semibold uppercase tracking-wide text-suave">Reps</Text>
+              <View className="flex-row items-center gap-3">
+                <Pressable
+                  onPress={() => setReps((r) => Math.max(1, r - PASSO_REPS))}
+                  className="h-8 w-8 items-center justify-center rounded-full bg-borda active:opacity-70"
+                >
+                  <Text className="text-lg font-bold text-texto">−</Text>
+                </Pressable>
+                <Text className="w-12 text-center text-xl font-bold text-texto">{reps}</Text>
+                <Pressable onPress={() => setReps((r) => r + PASSO_REPS)} className="h-8 w-8 items-center justify-center rounded-full bg-borda active:opacity-70">
+                  <Text className="text-lg font-bold text-texto">+</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+
+          <Botao
+            titulo={registrando ? "Registrando..." : `+ Registrar série ${proximaSerie(series, execucao.id, aparelho.id)}`}
+            desabilitado={registrando}
+            onPress={() => void registrar()}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
 
 type Props = {
   execucao: ExecucaoTreino;
@@ -21,10 +180,8 @@ export function PainelExecucao({ execucao, series, aparelhoIdsPlanejados }: Prop
   const adicionarAparelhoExecucao = useFinanceStore((s) => s.adicionarAparelhoExecucao);
   const removerAparelhoExecucao = useFinanceStore((s) => s.removerAparelhoExecucao);
   const finalizarExecucaoTreino = useFinanceStore((s) => s.finalizarExecucaoTreino);
-  const registrarSerieAcademia = useFinanceStore((s) => s.registrarSerieAcademia);
 
   const [agora, setAgora] = useState(() => Date.now());
-  const [folhaSerie, setFolhaSerie] = useState<AparelhoAcademia | null>(null);
   const [escolhendoAparelho, setEscolhendoAparelho] = useState(false);
   const cores = useCores();
 
@@ -60,47 +217,37 @@ export function PainelExecucao({ execucao, series, aparelhoIdsPlanejados }: Prop
           <Ionicons name="time-outline" size={28} color={cores.texto} />
           <Text className="text-4xl font-bold tabular-nums text-texto">{formatarDuracao(decorridoSegundos)}</Text>
         </View>
+        {execucao.aparelhoIds.length > 0 ? (
+          <View className="h-1 overflow-hidden rounded-full bg-elevada">
+            <View
+              className="h-full rounded-full bg-marca"
+              style={{ width: `${(aparelhosComSerie / execucao.aparelhoIds.length) * 100}%` }}
+            />
+          </View>
+        ) : null}
       </Cartao>
 
-      <Cartao>
-        {execucao.aparelhoIds.map((id, i) => {
+      <View className="gap-2">
+        {execucao.aparelhoIds.map((id) => {
           const aparelho = aparelhoPorId(id);
           if (!aparelho) return null;
-          const seriesDoAparelho = series.filter((s) => s.execucaoId === execucao.id && s.aparelhoId === id).length;
-          const extra = !aparelhoIdsPlanejados.includes(id);
           return (
-            <View key={id} className={`flex-row items-center gap-2 py-2.5 ${i > 0 ? "border-t border-borda" : ""}`}>
-              <Pressable onPress={() => setFolhaSerie(aparelho)} className="flex-1 flex-row items-center justify-between active:opacity-70">
-                <View className="flex-1">
-                  <View className="flex-row items-center gap-2">
-                    <Text className="text-base text-texto">{aparelho.nome}</Text>
-                    {extra ? (
-                      <View className="rounded-full bg-elevada px-2 py-0.5">
-                        <Text className="text-[10px] font-semibold text-suave">extra de hoje</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                  <Text className="text-xs text-suave">
-                    {ROTULOS_GRUPO[aparelho.grupo]} ·{" "}
-                    {seriesDoAparelho > 0 ? `${seriesDoAparelho} série${seriesDoAparelho > 1 ? "s" : ""}` : "nenhuma série ainda"}
-                  </Text>
-                </View>
-                <Ionicons name={seriesDoAparelho > 0 ? "checkmark-circle" : "add-circle-outline"} size={22} color={cores.marca} />
-              </Pressable>
-              <Pressable
-                onPress={() => void removerAparelhoExecucao(execucao.id, id)}
-                accessibilityLabel={`Remover ${aparelho.nome} do treino de hoje`}
-                className="p-1 active:opacity-70"
-              >
-                <Ionicons name="close-circle-outline" size={20} color={cores.suave} />
-              </Pressable>
-            </View>
+            <LinhaExercicio
+              key={id}
+              aparelho={aparelho}
+              execucao={execucao}
+              series={series}
+              extra={!aparelhoIdsPlanejados.includes(id)}
+              onRemover={() => void removerAparelhoExecucao(execucao.id, id)}
+            />
           );
         })}
         {execucao.aparelhoIds.length === 0 ? (
-          <Text className="py-2 text-sm text-suave">Nenhum aparelho neste treino. Adicione um abaixo pra começar a registrar.</Text>
+          <Text className="rounded-2xl border border-borda bg-superficie p-4 text-center text-sm text-suave">
+            Nenhum aparelho neste treino. Adicione um abaixo pra começar a registrar.
+          </Text>
         ) : null}
-      </Cartao>
+      </View>
 
       <Botao titulo="+ Adicionar exercício" variante="secundario" onPress={() => setEscolhendoAparelho(true)} />
       <Botao titulo="Finalizar treino" onPress={() => void finalizar()} />
@@ -115,18 +262,6 @@ export function PainelExecucao({ execucao, series, aparelhoIdsPlanejados }: Prop
         }}
         onFechar={() => setEscolhendoAparelho(false)}
       />
-
-      {folhaSerie ? (
-        <FolhaSerie
-          aparelho={folhaSerie}
-          treinoId={execucao.treinoId}
-          numeroSugerido={proximaSerie(series, execucao.id, folhaSerie.id)}
-          ultimaVez={ultimaSerie(series, folhaSerie.id, execucao.id)}
-          execucaoId={execucao.id}
-          onFechar={() => setFolhaSerie(null)}
-          onSalvar={registrarSerieAcademia}
-        />
-      ) : null}
     </>
   );
 }
