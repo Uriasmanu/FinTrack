@@ -3,10 +3,12 @@ import { Pressable, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
+import { FolhaSessao } from "@/components/jiujitsu/folha-sessao";
 import { FolhaTecnica } from "@/components/jiujitsu/folha-tecnica";
 import { Radar } from "@/components/jiujitsu/radar";
 import { Segmento } from "@/components/segmento";
 import { Seletor } from "@/components/seletor";
+import { hojeISO } from "@/lib/datas";
 import {
   CONTEXTOS_TECNICA,
   dominioPorTipo,
@@ -39,12 +41,14 @@ export function TelaJiujitsu() {
   const adicionarTecnica = useFinanceStore((s) => s.adicionarTecnica);
   const editarTecnica = useFinanceStore((s) => s.editarTecnica);
   const excluirTecnica = useFinanceStore((s) => s.excluirTecnica);
+  const registrarSessaoJiujitsu = useFinanceStore((s) => s.registrarSessaoJiujitsu);
   const [abaPrincipal, setAbaPrincipal] = useState<AbaPrincipal>("geral");
   const [tipoAberto, setTipoAberto] = useState<TipoTecnica | null>(null);
   const [contextoEscolhido, setContextoEscolhido] = useState<ContextoRadar>("base");
   const [defesaAtiva, setDefesaAtiva] = useState(false);
   const contexto: NotaRadar = defesaAtiva ? "defesa" : contextoEscolhido;
   const [folha, setFolha] = useState<{ tecnica?: Tecnica } | null>(null);
+  const [folhaSessao, setFolhaSessao] = useState(false);
   const cores = useCores();
 
   function mudarAbaPrincipal(v: AbaPrincipal) {
@@ -66,9 +70,25 @@ export function TelaJiujitsu() {
 
   const comContagem = tecnicasDoTipo(tecnicas, "finalizacao").filter((t) => t.finalizei || t.finalizaram);
   const mostrarControlesContexto = abaPrincipal === "geral";
+  const hoje = hojeISO();
+  const sessaoHoje = dados.sessoesJiujitsu.find((s) => s.data === hoje);
+  const tecnicaIdsHoje = sessaoHoje?.tecnicaIds ?? [];
 
   return (
     <>
+      <Pressable
+        onPress={() => setFolhaSessao(true)}
+        className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3 active:opacity-70"
+      >
+        <View>
+          <Text className="text-base font-semibold text-texto">Treino de hoje</Text>
+          <Text className="text-xs text-suave">
+            {tecnicaIdsHoje.length > 0 ? `${tecnicaIdsHoje.length} técnicas marcadas` : "Marque o que você treinou hoje"}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={cores.suave} />
+      </Pressable>
+
       <Segmento<AbaPrincipal>
         opcoes={[
           { valor: "geral", texto: "Geral" },
@@ -223,6 +243,15 @@ export function TelaJiujitsu() {
           onFechar={() => setFolha(null)}
           onSalvar={(entrada) => (folha.tecnica ? editarTecnica(folha.tecnica.id, entrada) : adicionarTecnica(entrada))}
           onExcluir={folha.tecnica ? () => excluirTecnica(folha.tecnica!.id) : undefined}
+        />
+      ) : null}
+
+      {folhaSessao ? (
+        <FolhaSessao
+          tecnicas={tecnicas}
+          selecionadasHoje={tecnicaIdsHoje}
+          onFechar={() => setFolhaSessao(false)}
+          onSalvar={registrarSessaoJiujitsu}
         />
       ) : null}
     </>

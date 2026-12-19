@@ -1,3 +1,5 @@
+import type { GrupoMuscular } from "@/lib/corpo";
+
 export type TipoTransacao = "receita" | "despesa";
 
 export type TipoRecorrencia = "unica" | "recorrente" | "recorrente_personalizado" | "parcelado";
@@ -72,9 +74,20 @@ export interface Tecnica {
   /** Contadores só existem em técnica do Tipo Finalização. */
   finalizei?: number;
   finalizaram?: number;
+  /** Grupos musculares que esta técnica fadiga, definidos pelo próprio usuário. */
+  gruposMusculares?: GrupoMuscular[];
 }
 
 export type EntradaTecnica = Omit<Tecnica, "id">;
+
+/** Sessão de Jiu-jitsu: técnicas treinadas num dia, para contar fadiga muscular. */
+export interface SessaoJiujitsu {
+  id: string;
+  data: string;
+  tecnicaIds: string[];
+}
+
+export type EntradaSessaoJiujitsu = Omit<SessaoJiujitsu, "id">;
 
 export interface Categoria {
   id: string;
@@ -287,6 +300,7 @@ export interface DadosApp {
   comprasMercado: CompraMercado[];
   calibragens: Calibragem[];
   tecnicas: Tecnica[];
+  sessoesJiujitsu: SessaoJiujitsu[];
   treinosAcademia: TreinoAcademia[];
   seriesAcademia: SerieAcademia[];
 }

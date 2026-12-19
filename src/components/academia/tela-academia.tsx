@@ -10,16 +10,16 @@ import { IMAGENS_APARELHOS } from "@/components/academia/imagens-aparelhos";
 import { Segmento } from "@/components/segmento";
 import {
   CATALOGO_APARELHOS,
-  GRUPOS_MUSCULARES,
   JANELA_FADIGA_DIAS,
   ROTULOS_GRUPO,
   aparelhoPorId,
   fadigaPorGrupo,
   proximaSerie,
   type AparelhoAcademia,
-  type NivelFadiga,
 } from "@/lib/academia";
+import { combinarFadiga, GRUPOS_MUSCULARES, type NivelFadiga } from "@/lib/corpo";
 import { hojeISO } from "@/lib/datas";
+import { fadigaJiujitsuPorGrupo } from "@/lib/jiujitsu";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import { useCores } from "@/tema";
 import type { TreinoAcademia } from "@/types";
@@ -62,8 +62,13 @@ export function TelaAcademia() {
 
   const treinos = dados?.treinosAcademia;
   const series = dados?.seriesAcademia;
+  const tecnicas = dados?.tecnicas;
+  const sessoesJiujitsu = dados?.sessoesJiujitsu;
   const hoje = hojeISO();
-  const fadiga = useMemo(() => (series ? fadigaPorGrupo(series, hoje) : null), [series, hoje]);
+  const fadiga = useMemo(() => {
+    if (!series || !tecnicas || !sessoesJiujitsu) return null;
+    return combinarFadiga(fadigaPorGrupo(series, hoje), fadigaJiujitsuPorGrupo(sessoesJiujitsu, tecnicas, hoje));
+  }, [series, tecnicas, sessoesJiujitsu, hoje]);
 
   if (!dados || !treinos || !series || !fadiga) return null;
 
@@ -99,7 +104,8 @@ export function TelaAcademia() {
               onChange={setLado}
             />
             <Text className="pt-2 text-xs text-suave">
-              Fadiga estimada pelo volume (séries) treinado nos últimos {JANELA_FADIGA_DIAS} dias; cai sozinha com o tempo de descanso.
+              Fadiga da Academia estimada pelo volume (séries) dos últimos {JANELA_FADIGA_DIAS} dias; a do Jiu-jitsu entra como
+              fadiga média nos grupos marcados em técnicas treinadas no mesmo período. Mostrando sempre o maior dos dois.
             </Text>
           </Cartao>
 

@@ -82,3 +82,65 @@ Isso também deixou o corpo (aba Visão) mais preciso: cada grupo agora acende s
 3. Registrar uma série em "Rosca na polia" e conferir que só o Bíceps sobe de fadiga (Tríceps continua "sem treino").
 
 **Arquivos:** só `src/lib/academia.ts` (tipos, catálogo e mapeamento do corpo); nada mudou em `tela-academia.tsx` nem no store, porque já liam os grupos de forma genérica.
+
+- [x] Feito — ver "Ajustes 2026-12-19 (madrugada 2)" abaixo.
+
+## Ajustes 2026-12-19 (madrugada 2) — menu "Novo treino"
+
+**Seus dois pedidos:** (1) os botões Voltar/Salvar não apareciam na tela de criar treino; (2) poder expandir um aparelho e ver o exemplo de execução enquanto escolhe quais entram no treino.
+
+**Por que o botão "sumia":** o botão sempre existiu (Salvar/Cancelar ficam no fim do formulário, como em todo formulário do app), só que a lista de 13 aparelhos empurrava os botões pra muito longe — era preciso rolar bastante a tela toda pra achá-los. É como um formulário de papel em que a assinatura fica na última folha de um anexo enorme: ela está lá, só difícil de alcançar.
+
+**O que mudou:**
+1. A lista de aparelhos agora tem rolagem própria, com altura limitada — então "Salvar" e "Cancelar" ficam sempre visíveis logo abaixo dela, sem precisar rolar o formulário inteiro.
+2. Cada aparelho da lista ganhou uma setinha (▶) pra expandir e mostrar a imagem de execução + o texto, igual já existe na aba Catálogo — sem misturar com o toque de marcar/desmarcar o checkbox, que continua sendo clicar no nome.
+
+**Como validar:**
+1. Academia → aba Treinos → "+ Novo treino".
+2. Ver que "Salvar" e "Cancelar" aparecem logo abaixo da lista de aparelhos, sem precisar rolar até o fim da tela.
+3. Tocar na setinha de um aparelho (ex: Supino reto) e ver a imagem/execução abrir ali mesmo, sem desmarcar o checkbox.
+
+**Arquivos:** `src/components/academia/folha-treino.tsx`.
+
+- [x] Feito — ver "Ajustes 2026-12-19 (madrugada 3)" abaixo.
+
+## Ajustes 2026-12-19 (madrugada 3) — aproveitar melhor a tela do "Novo treino"
+
+**Seu apontamento:** depois do ajuste anterior, sobrava bastante espaço vazio embaixo dos botões Salvar/Cancelar — eu tinha dado uma altura fixa (320) pra lista de aparelhos, então em telas maiores sobrava vazio, e em telas menores talvez ainda faltasse espaço.
+
+**O que mudou:** troquei a altura fixa por um layout que se adapta ao tamanho real da tela: título e campo "Nome" ficam fixos no topo, a lista de aparelhos ocupa **todo o espaço que sobra** no meio (ela que cresce ou encolhe, não os botões), e Salvar/Cancelar ficam fixos embaixo, sempre colados à lista — como uma gaveta com divisórias fixas em cima e embaixo, e só o espaço do meio é elástico. Tecnicamente troquei de "tudo dentro de uma lista que rola" para "só a lista de aparelhos rola, dentro de um quadro de tamanho fixo".
+
+**Como validar:**
+1. Academia → aba Treinos → "+ Novo treino".
+2. Ver que não sobra espaço vazio embaixo de "Cancelar" — a lista de aparelhos ocupa o restante da tela.
+3. Rolar a lista de aparelhos: título, campo Nome e os botões continuam parados no lugar.
+
+**Arquivos:** `src/components/academia/folha-treino.tsx`.
+
+- [x] Feito — ver "Ajustes 2026-12-19 (madrugada 4)" abaixo.
+
+## Ajustes 2026-12-19 (madrugada 4) — fadiga do Jiu-jitsu, por checkbox
+
+**Sua pergunta:** dá pra saber qual grupo muscular uma posição de Jiu-jitsu afeta? Ou melhor, dar checkbox na posição pra você mesmo marcar.
+
+**Minha resposta:** não dá pra eu adivinhar com confiança — cada técnica depende de como você mesmo executa (uma raspagem pode puxar mais perna ou mais core dependendo do seu jeito). Sua ideia é o caminho certo, e foi isso que implementei. Decidimos juntos (nas perguntas que te fiz):
+- Marcar o grupo muscular **por técnica individual** (não por tipo), já que técnicas do mesmo tipo podem fadigar músculos diferentes.
+- Registrar "treinei isso hoje" com um **checklist diário** de técnicas, parecido com a série da Academia.
+- Mostrar a fadiga **junta** (Jiu-jitsu + Academia) só na tela Academia, que já tem o corpo.
+
+**O que mudou:**
+1. Cada técnica cadastrada (editar/nova) agora tem uma lista de "chips" pra marcar quais grupos musculares ela fadiga — fica salvo na própria técnica, é opcional, você preenche no seu ritmo.
+2. Na tela Jiu-jitsu, um cartão novo no topo "Treino de hoje" abre um checklist com todas as técnicas (agrupadas por tipo); você marca as que treinou/rolou hoje e salva. Isso fica guardado com a data (um registro por dia, editável).
+3. Toda técnica marcada no "treino de hoje" conta uma fadiga **fixa, nível médio** (não soma por volume, como é na Academia) pros grupos musculares que ela afeta, válida pelos mesmos 3 dias da janela da Academia.
+4. Na aba Visão da Academia, o corpo e a barra "Fadiga por grupo" agora mostram o **maior nível entre Academia e Jiu-jitsu** por grupo — ex: se o Jiu deixou o abdômen em "média" e a Academia não trabalhou abdômen, aparece "média"; se a Academia já tiver deixado "alta", prevalece "alta".
+
+**Raciocínio técnico (pra você entender a decisão, não só o resultado):** o conceito de "grupo muscular" e "fadiga" deixou de ser exclusivo da Academia — criei um arquivo novo, `src/lib/corpo.ts`, só com isso (tipos, níveis, o mapeamento pro desenho do corpo), e tanto `academia.ts` quanto `jiujitsu.ts` agora bebem dessa fonte única. É como ter uma régua só, usada pelos dois lados, em vez de cada um inventar a sua.
+
+**Como validar:**
+1. Jiu-jitsu → abrir uma técnica (ou criar uma nova) → marcar 1 ou 2 grupos musculares em "Grupos musculares que esta técnica fadiga" → Salvar.
+2. Jiu-jitsu → tocar em "Treino de hoje" (card no topo) → marcar essa técnica → Salvar.
+3. Abrir Academia → aba Visão → ver que o(s) grupo(s) marcado(s) aparecem com fadiga "média", mesmo sem registrar nenhuma série na Academia.
+4. Registrar séries na Academia num grupo que dê nível "alta" e conferir que ele continua "alta" mesmo que o Jiu-jitsu só desse "média" pro mesmo grupo (o maior dos dois prevalece).
+
+**Arquivos novos:** `src/lib/corpo.ts`, `src/components/chips-multi.tsx`, `src/components/jiujitsu/folha-sessao.tsx`.
+**Arquivos alterados:** `src/types/index.ts` (campo `gruposMusculares` em Tecnica, tipo `SessaoJiujitsu`, `sessoesJiujitsu` em DadosApp), `src/lib/jiujitsu.ts` (`registrarSessao`, `fadigaJiujitsuPorGrupo`), `src/lib/academia.ts` (passou a importar os conceitos de `corpo.ts`), `src/lib/storage.ts`, `src/lib/backup.ts`, `src/lib/backup-completo.test.ts`, `src/lib/metas-predefinidas.test.ts`, `src/stores/useFinanceStore.ts` (`registrarSessaoJiujitsu`), `src/components/jiujitsu/folha-tecnica.tsx`, `src/components/jiujitsu/tela-jiujitsu.tsx`, `src/components/academia/corpo-academia.tsx`, `src/components/academia/tela-academia.tsx`.

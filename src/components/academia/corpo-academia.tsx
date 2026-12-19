@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import Body, { type ExtendedBodyPart } from "react-native-body-highlighter";
-import { GRUPOS_MUSCULARES, SLUGS_CORPO_RN, type GrupoMuscular, type NivelFadiga } from "@/lib/academia";
+import { GRUPOS_MUSCULARES, SLUGS_CORPO_RN, type GrupoMuscular, type NivelFadiga } from "@/lib/corpo";
 import { useCores } from "@/tema";
 
 type Props = {

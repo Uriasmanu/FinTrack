@@ -1,29 +1,9 @@
 import type { EntradaSerieAcademia, EntradaTreinoAcademia, SerieAcademia, TreinoAcademia } from "@/types";
 import { normalizarTexto } from "@/lib/mercado-produtos";
+import { diasEntre, GRUPOS_MUSCULARES, JANELA_FADIGA_DIAS, nivelPorQuantidade, type GrupoMuscular, type NivelFadiga } from "@/lib/corpo";
 
-export type GrupoMuscular = "peitoral" | "costas" | "ombros" | "biceps" | "triceps" | "abdomen" | "quadriceps" | "posterior-coxa";
-
-export const GRUPOS_MUSCULARES: readonly GrupoMuscular[] = [
-  "peitoral",
-  "costas",
-  "ombros",
-  "biceps",
-  "triceps",
-  "abdomen",
-  "quadriceps",
-  "posterior-coxa",
-];
-
-export const ROTULOS_GRUPO: Record<GrupoMuscular, string> = {
-  peitoral: "Peitoral",
-  costas: "Costas",
-  ombros: "Ombros",
-  biceps: "Bíceps",
-  triceps: "Tríceps",
-  abdomen: "Abdômen",
-  quadriceps: "Quadríceps",
-  "posterior-coxa": "Posterior de coxa",
-};
+export { GRUPOS_MUSCULARES, JANELA_FADIGA_DIAS, ROTULOS_GRUPO, SLUGS_CORPO_RN, nivelPorQuantidade } from "@/lib/corpo";
+export type { GrupoMuscular, NivelFadiga } from "@/lib/corpo";
 
 export interface AparelhoAcademia {
   id: string;
@@ -55,18 +35,6 @@ export const CATALOGO_APARELHOS: readonly AparelhoAcademia[] = [
 export function aparelhoPorId(id: string): AparelhoAcademia | undefined {
   return CATALOGO_APARELHOS.find((a) => a.id === id);
 }
-
-/** Slugs do pacote react-native-body-highlighter, por grupo muscular (conferidos em dist/index.d.ts da lib instalada). */
-export const SLUGS_CORPO_RN: Record<GrupoMuscular, readonly import("react-native-body-highlighter").Slug[]> = {
-  peitoral: ["chest"],
-  costas: ["trapezius", "upper-back", "lower-back"],
-  ombros: ["deltoids"],
-  biceps: ["biceps"],
-  triceps: ["triceps"],
-  abdomen: ["abs", "obliques"],
-  quadriceps: ["quadriceps"],
-  "posterior-coxa": ["hamstring"],
-};
 
 function chave(t: TreinoAcademia): string {
   return normalizarTexto(t.nome);
@@ -112,28 +80,6 @@ export function removerSerie(series: SerieAcademia[], id: string): SerieAcademia
 
 export function proximaSerie(series: SerieAcademia[], treinoId: string, aparelhoId: string, data: string): number {
   return series.filter((s) => s.treinoId === treinoId && s.aparelhoId === aparelhoId && s.data === data).length + 1;
-}
-
-/** Dias dentro dos quais o volume treinado ainda conta para a fadiga do grupo. */
-export const JANELA_FADIGA_DIAS = 3;
-const LIMIAR_FADIGA_BAIXA_MAX = 6;
-const LIMIAR_FADIGA_MEDIA_MAX = 12;
-
-export type NivelFadiga = 0 | 1 | 2 | 3;
-
-function diasEntre(dataAnterior: string, dataPosterior: string): number {
-  const [anoA, mesA, diaA] = dataAnterior.split("-").map(Number);
-  const [anoB, mesB, diaB] = dataPosterior.split("-").map(Number);
-  const a = Date.UTC(anoA, mesA - 1, diaA);
-  const b = Date.UTC(anoB, mesB - 1, diaB);
-  return Math.round((b - a) / 86400000);
-}
-
-export function nivelPorQuantidade(quantidadeSeries: number): NivelFadiga {
-  if (quantidadeSeries <= 0) return 0;
-  if (quantidadeSeries <= LIMIAR_FADIGA_BAIXA_MAX) return 1;
-  if (quantidadeSeries <= LIMIAR_FADIGA_MEDIA_MAX) return 2;
-  return 3;
 }
 
 /** Conta séries dos últimos JANELA_FADIGA_DIAS dias (hoje incluso) por grupo muscular. */

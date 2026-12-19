@@ -14,7 +14,7 @@ import type {
   EntradaTreinoAcademia,
   ProdutoMercado,
 } from "@/types";
-import { incluirTecnica, removerTecnica, substituirTecnica } from "@/lib/jiujitsu";
+import { incluirTecnica, registrarSessao, removerTecnica, substituirTecnica } from "@/lib/jiujitsu";
 import { criarTreino, editarTreino, registrarSerie, removerSerie, removerTreino } from "@/lib/academia";
 import { storage } from "@/lib/storage";
 import { gerarId } from "@/lib/uuid";
@@ -134,6 +134,7 @@ interface FinanceState {
   adicionarTecnica: (entrada: EntradaTecnica) => Promise<"ok" | "duplicado">;
   editarTecnica: (id: string, entrada: EntradaTecnica) => Promise<"ok" | "duplicado">;
   excluirTecnica: (id: string) => Promise<"ok">;
+  registrarSessaoJiujitsu: (tecnicaIds: string[]) => Promise<void>;
 
   // Academia
   criarTreinoAcademia: (entrada: EntradaTreinoAcademia) => Promise<"ok" | "duplicado" | "sem_aparelhos">;
@@ -220,7 +221,7 @@ async function gravarCarro(
 async function gravarJiujitsu(
   set: (parcial: { dados: DadosApp }) => void,
   anterior: DadosApp,
-  novo: Pick<DadosApp, "tecnicas">
+  novo: Partial<Pick<DadosApp, "tecnicas" | "sessoesJiujitsu">>
 ) {
   const dados: DadosApp = { ...anterior, ...novo };
   set({ dados });
@@ -1069,6 +1070,13 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (!state) return "ok";
     await gravarJiujitsu(set, state, { tecnicas: removerTecnica(state.tecnicas, id) });
     return "ok";
+  },
+
+  registrarSessaoJiujitsu: async (tecnicaIds) => {
+    const state = get().dados;
+    if (!state) return;
+    const sessoes = registrarSessao(state.sessoesJiujitsu, tecnicaIds, hojeISO(), gerarId());
+    await gravarJiujitsu(set, state, { sessoesJiujitsu: sessoes });
   },
 
   // ==================== Academia ====================

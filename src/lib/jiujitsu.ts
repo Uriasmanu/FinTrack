@@ -1,4 +1,5 @@
-import type { ContextoTecnica, EntradaTecnica, Tecnica, TipoTecnica } from "@/types";
+import type { ContextoTecnica, EntradaTecnica, SessaoJiujitsu, Tecnica, TipoTecnica } from "@/types";
+import { diasEntre, GRUPOS_MUSCULARES, JANELA_FADIGA_DIAS, type GrupoMuscular, type NivelFadiga } from "@/lib/corpo";
 import { normalizarTexto } from "@/lib/mercado-produtos";
 
 export const TIPOS_TECNICA: readonly TipoTecnica[] = [
@@ -133,6 +134,30 @@ export function substituirTecnica(tecnicas: Tecnica[], id: string, entrada: Entr
 
 export function removerTecnica(tecnicas: Tecnica[], id: string): Tecnica[] {
   return tecnicas.filter((t) => t.id !== id);
+}
+
+/** Substitui a sessão do dia (upsert por data); lista vazia remove a sessão daquele dia. */
+export function registrarSessao(sessoes: SessaoJiujitsu[], tecnicaIds: string[], data: string, id: string): SessaoJiujitsu[] {
+  const sem = sessoes.filter((s) => s.data !== data);
+  return tecnicaIds.length === 0 ? sem : [...sem, { id, data, tecnicaIds }];
+}
+
+/** Fadiga de Jiu-jitsu: nível fixo (média) para todo grupo afetado por alguma técnica treinada na janela de dias. */
+const NIVEL_FADIGA_JIU: NivelFadiga = 2;
+
+export function fadigaJiujitsuPorGrupo(sessoes: SessaoJiujitsu[], tecnicas: Tecnica[], hoje: string): Record<GrupoMuscular, NivelFadiga> {
+  const afetados = new Set<GrupoMuscular>();
+  for (const s of sessoes) {
+    const dias = diasEntre(s.data, hoje);
+    if (dias < 0 || dias >= JANELA_FADIGA_DIAS) continue;
+    for (const tecnicaId of s.tecnicaIds) {
+      const tecnica = tecnicas.find((t) => t.id === tecnicaId);
+      for (const g of tecnica?.gruposMusculares ?? []) afetados.add(g);
+    }
+  }
+  const resultado = {} as Record<GrupoMuscular, NivelFadiga>;
+  for (const g of GRUPOS_MUSCULARES) resultado[g] = afetados.has(g) ? NIVEL_FADIGA_JIU : 0;
+  return resultado;
 }
 
 export interface EixoRadar {

@@ -1,4 +1,5 @@
-import type { DadosApp, SegmentoFii, SerieAcademia, Tecnica, TipoTecnica, TreinoAcademia, UnidadeMedida } from "@/types";
+import type { DadosApp, SegmentoFii, SerieAcademia, SessaoJiujitsu, Tecnica, TipoTecnica, TreinoAcademia, UnidadeMedida } from "@/types";
+import { GRUPOS_MUSCULARES, type GrupoMuscular } from "@/lib/corpo";
 import { confiancaValida, contadorValido, limparContextos, TIPOS_TECNICA } from "@/lib/jiujitsu";
 import { obterConfigDefault } from "@/data/defaults";
 import { departamentoValido } from "@/lib/departamentos-mercado";
@@ -164,6 +165,12 @@ function somarLinhasAntigas(bruto: unknown, finalizacoes: Set<string>, destino: 
   }
 }
 
+function gruposMuscularesValidos(v: unknown): GrupoMuscular[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const validos = v.filter((g): g is GrupoMuscular => GRUPOS_MUSCULARES.includes(g));
+  return validos.length ? validos : undefined;
+}
+
 function normalizarTecnicas(bruto: unknown): Tecnica[] {
   const vistos = new Set<string>();
   const validas: Objeto[] = [];
@@ -193,6 +200,7 @@ function normalizarTecnicas(bruto: unknown): Tecnica[] {
       ...(contextos ? { contextos } : {}),
       ...(confiancaValida(t.defesa) ? { defesa: t.defesa } : {}),
       ...(soDefesa ? { soDefesa: true as const } : {}),
+      ...(gruposMuscularesValidos(t.gruposMusculares) ? { gruposMusculares: gruposMuscularesValidos(t.gruposMusculares) } : {}),
     };
     if (base.tipo !== "finalizacao") return base;
     const finalizei = (contadorValido(t.finalizei) ? t.finalizei : 0) + (migradoFinalizei.get(base.id) ?? 0);
@@ -232,6 +240,12 @@ function normalizarConfigCarro(config: Partial<DadosApp["config"]>): Partial<Dad
     ...(Number.isInteger(intervaloCombustivelRecusado) && (intervaloCombustivelRecusado as number) > 0 ? { intervaloCombustivelRecusado } : {}),
     ...(typeof placaCarro === "string" && placaCarro.trim() ? { placaCarro: placaCarro.trim() } : {}),
   };
+}
+
+function normalizarSessaoJiujitsu(s: Objeto): SessaoJiujitsu | null {
+  if (typeof s.id !== "string" || typeof s.data !== "string" || !dataExiste(s.data)) return null;
+  if (!Array.isArray(s.tecnicaIds) || s.tecnicaIds.length === 0 || !s.tecnicaIds.every((t) => typeof t === "string")) return null;
+  return { id: s.id, data: s.data, tecnicaIds: s.tecnicaIds as string[] };
 }
 
 function normalizarTreinoAcademia(t: Objeto): TreinoAcademia | null {
@@ -304,6 +318,10 @@ export function parseBackup(json: string): DadosApp | null {
       return calibragem ? [calibragem] : [];
     }),
     tecnicas: normalizarTecnicas(bruto.tecnicas),
+    sessoesJiujitsu: lista<Objeto>(bruto.sessoesJiujitsu).flatMap((s) => {
+      const sessao = normalizarSessaoJiujitsu(s);
+      return sessao ? [sessao] : [];
+    }),
     treinosAcademia: lista<Objeto>(bruto.treinosAcademia).flatMap((t) => {
       const treino = normalizarTreinoAcademia(t);
       return treino ? [treino] : [];

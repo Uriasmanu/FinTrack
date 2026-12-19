@@ -21,6 +21,7 @@ function criarDadosNovos(): DadosApp {
     comprasMercado: [],
     calibragens: [],
     tecnicas: [],
+    sessoesJiujitsu: [],
     treinosAcademia: [],
     seriesAcademia: [],
     config: {
