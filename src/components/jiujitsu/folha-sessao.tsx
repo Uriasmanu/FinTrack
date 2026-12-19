@@ -39,7 +39,14 @@ export function FolhaSessao({ tecnicas, selecionadasHoje, gruposMuscularesHoje, 
 
   return (
     <ModalFormulario onFechar={onFechar}>
-      <Text className="text-2xl font-bold tracking-tight text-texto">Treino de hoje</Text>
+      <View className="flex-row items-center justify-between">
+        <Text className="text-2xl font-bold tracking-tight text-texto">Treino de hoje</Text>
+        {selecionadas.length > 0 ? (
+          <View className="rounded-full bg-marca-clara px-3 py-1">
+            <Text className="text-xs font-semibold text-marca">{selecionadas.length} marcada{selecionadas.length > 1 ? "s" : ""}</Text>
+          </View>
+        ) : null}
+      </View>
       <Text className="text-xs text-suave">Marque as técnicas que você treinou ou rolou hoje.</Text>
 
       {TIPOS_TECNICA.map((tipo) => {
@@ -66,7 +73,14 @@ export function FolhaSessao({ tecnicas, selecionadasHoje, gruposMuscularesHoje, 
           </View>
         );
       })}
-      {tecnicas.length === 0 ? <Text className="text-sm text-suave">Nenhuma técnica cadastrada ainda.</Text> : null}
+      {tecnicas.length === 0 ? (
+        <View className="items-center gap-2 rounded-2xl border border-dashed border-borda p-6">
+          <Ionicons name="add-circle-outline" size={28} color={cores.suave} />
+          <Text className="text-center text-sm text-suave">
+            Nenhuma técnica cadastrada ainda. Cadastre uma em "Geral" — ao criar, dá pra escolher de uma lista de técnicas comuns do BJJ.
+          </Text>
+        </View>
+      ) : null}
 
       {selecionadas.length > 0 ? (
         <View className="gap-2">

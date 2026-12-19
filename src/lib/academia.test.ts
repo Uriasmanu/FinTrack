@@ -4,6 +4,7 @@ import {
   CATALOGO_APARELHOS,
   criarTreino,
   editarTreino,
+  evolucaoPorAparelho,
   execucaoAtivaDoTreino,
   fadigaPorGrupo,
   finalizarExecucao,
@@ -167,6 +168,25 @@ describe("ultimaSerie", () => {
       serie({ id: "s2", aparelhoId: SUPINO.id, criadoEm: "2026-12-19T10:00:00Z", execucaoId: "e-atual" }),
     ];
     expect(ultimaSerie(series, SUPINO.id, "e-atual")?.id).toBe("s1");
+  });
+});
+
+describe("evolucaoPorAparelho", () => {
+  it("devolve a carga máxima por dia, em ordem cronológica", () => {
+    const series = [
+      serie({ id: "s1", data: "2026-12-17", carga: 30 }),
+      serie({ id: "s2", data: "2026-12-17", carga: 35 }),
+      serie({ id: "s3", data: "2026-12-10", carga: 25 }),
+      serie({ id: "s4", aparelhoId: PUXADA.id, data: "2026-12-19", carga: 50 }),
+    ];
+    expect(evolucaoPorAparelho(series, SUPINO.id)).toEqual([
+      { data: "2026-12-10", cargaMaxima: 25 },
+      { data: "2026-12-17", cargaMaxima: 35 },
+    ]);
+  });
+
+  it("devolve lista vazia sem séries desse aparelho", () => {
+    expect(evolucaoPorAparelho([], SUPINO.id)).toEqual([]);
   });
 });
 

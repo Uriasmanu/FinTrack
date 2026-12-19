@@ -4,9 +4,11 @@ import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
 import { confirmar } from "@/components/confirmacao";
+import { EscolhaProduto } from "@/components/mercado/escolha-produto";
 import { Interruptor } from "@/components/interruptor";
 import { ModalFormulario } from "@/components/modal-formulario";
 import {
+  CATALOGO_TECNICAS_BJJ,
   CONFIANCA_MAXIMA,
   CONTEXTOS_TECNICA,
   ROTULOS_CONTEXTO,
@@ -86,6 +88,7 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
   const [finalizaram, setFinalizaram] = useState(tecnica?.finalizaram ?? 0);
   const [erro, setErro] = useState<string | undefined>();
   const [salvando, setSalvando] = useState(false);
+  const [escolhendoCatalogo, setEscolhendoCatalogo] = useState(false);
 
   const ehFinalizacao = tipo === "finalizacao";
 
@@ -125,6 +128,11 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
     <ModalFormulario onFechar={onFechar}>
       <Text className="text-2xl font-bold tracking-tight text-texto">{tecnica ? "Editar técnica" : "Nova técnica"}</Text>
       <Campo rotulo="Nome" valor={nome} onChangeText={setNome} erro={erro} />
+      {!tecnica ? (
+        <Pressable onPress={() => setEscolhendoCatalogo(true)} className="self-start active:opacity-70">
+          <Text className="text-sm font-semibold text-marca">Escolher de uma lista de técnicas comuns do BJJ</Text>
+        </Pressable>
+      ) : null}
       <Chips<TipoTecnica>
         opcoes={TIPOS_TECNICA.map((t) => ({ valor: t, texto: ROTULOS_TIPO_TECNICA[t] }))}
         valor={tipo}
@@ -183,6 +191,19 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
       <Botao titulo={salvando ? "Salvando..." : "Salvar"} desabilitado={salvando} onPress={() => void salvar()} />
       <Botao titulo="Cancelar" variante="secundario" onPress={onFechar} />
       {onExcluir ? <Botao titulo="Excluir" variante="perigo" onPress={() => void excluir()} /> : null}
+
+      <EscolhaProduto
+        visivel={escolhendoCatalogo}
+        titulo="Técnicas comuns do BJJ"
+        opcoes={CATALOGO_TECNICAS_BJJ.map((t, i) => ({ valor: String(i), texto: `${t.nome} · ${ROTULOS_TIPO_TECNICA[t.tipo]}` }))}
+        onEscolher={(valor) => {
+          const escolhida = CATALOGO_TECNICAS_BJJ[Number(valor)];
+          setNome(escolhida.nome);
+          setTipo(escolhida.tipo);
+          setEscolhendoCatalogo(false);
+        }}
+        onFechar={() => setEscolhendoCatalogo(false)}
+      />
     </ModalFormulario>
   );
 }

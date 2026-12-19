@@ -213,4 +213,51 @@ Isso também deixou o corpo (aba Visão) mais preciso: cada grupo agora acende s
 **Arquivos novos:** `src/components/academia/painel-execucao.tsx`.
 **Arquivos alterados:** `src/types/index.ts`, `src/lib/academia.ts`, `src/lib/academia.test.ts`, `src/lib/storage.ts`, `src/lib/backup.ts`, `src/lib/backup-completo.test.ts`, `src/stores/useFinanceStore.ts`, `src/components/academia/tela-academia.tsx`, `src/components/academia/folha-serie.tsx`.
 
+## Ajustes 2026-12-19 (madrugada 8) — catálogo de técnicas BJJ + UI/UX do treino executado
+
+**Pedido 1 — "Treino de hoje" vazio não pode só mostrar 'nenhuma técnica cadastrada':** você pediu técnicas pré-registradas do Jiu-jitsu Brasileiro, além das que você já cadastra. Perguntei como isso deveria se comportar e você escolheu o modelo "catálogo de sugestão": não vira dado seu automaticamente (pra não inventar confiança/estatística por você), mas fica disponível na hora de criar uma técnica nova.
+
+**O que mudou:**
+1. `src/lib/jiujitsu.ts`: novo `CATALOGO_TECNICAS_BJJ`, uma lista fixa com ~40 técnicas comuns (Armlock, Triângulo, Mata-leão, Kimura, De La Riva, Montada, Passagem torreando, etc.), cada uma já com o `tipo` certo (guarda/passagem/controle/raspagem/queda/finalização/chamada de guarda). É o mesmo padrão do `CATALOGO_APARELHOS` da Academia: uma referência fixa, não dado do usuário.
+2. `FolhaTecnica` (criar técnica nova): link "Escolher de uma lista de técnicas comuns do BJJ" acima do campo Nome. Ao escolher uma, preenche nome e tipo automaticamente — você ainda define a confiança e salva como sempre, então continua sendo 100% sua técnica, só economiza a digitação.
+3. `FolhaSessao` ("Treino de hoje"): melhorei o estado vazio (quando não há nenhuma técnica cadastrada) — antes só tinha uma frase seca; agora tem um quadro com ícone explicando onde cadastrar e que dá pra escolher da lista pronta. Também adicionei uma "pílula" mostrando quantas técnicas estão marcadas, pra dar feedback visual.
+
+**Pedido 2 — melhorar a tela do treino sendo executado e da Academia (UI/UX):**
+1. **Cronômetro mais visível:** antes era um texto pequeno ao lado de um título; agora é um bloco centralizado, com ícone de relógio e número grande, mais fácil de ler de relance (igual um app de corrida/treino).
+2. **Indicador de progresso:** mostra "X/Y com série" no canto do cartão do cronômetro, pra você saber de relance quantos aparelhos já fez hoje sem precisar rolar a lista toda.
+3. **Ícone de check:** cada aparelho da execução troca o ícone de "+" por um "✓" verde-azulado assim que tem pelo menos 1 série registrada — feedback visual imediato do que já foi feito.
+4. **Tag "extra de hoje":** se você adicionou um aparelho que não estava no treino planejado, ele ganha uma etiqueta discreta — assim fica claro, olhando a lista, o que é do plano original e o que foi decisão do dia.
+5. **Tela do treino fechado (sem execução ativa):** cada aparelho do plano agora tem um iconezinho de "barbell", e o cabeçalho mostra "Último treino: {data}" quando já existe histórico — contexto útil antes de apertar "Começar".
+6. **Botão de começar mais chamativo:** troquei o texto por "▶ Começar treino" (mesmo padrão de prefixo visual que "+ Novo treino" já usa no app).
+
+**Como validar:**
+1. Jiu-jitsu → Geral → "+ Nova técnica" → tocar "Escolher de uma lista de técnicas comuns do BJJ" → escolher uma → conferir que nome e tipo vieram preenchidos.
+2. Com zero técnicas cadastradas, abrir "Treino de hoje" → ver o quadro novo explicando onde cadastrar (em vez da frase seca de antes).
+3. Marcar 2 técnicas → ver a pílula "2 marcadas" ao lado do título.
+4. Academia → abrir um treino com histórico → conferir "Último treino: ..." no cabeçalho e os ícones de barbell nos aparelhos do plano.
+5. Começar o treino → conferir cronômetro grande centralizado, contador "X/Y com série", e que adicionar um aparelho novo mostra a tag "extra de hoje"; registrar uma série nele e ver o ícone virar check verde.
+
+**Arquivos alterados:** `src/lib/jiujitsu.ts`, `src/components/jiujitsu/folha-tecnica.tsx`, `src/components/jiujitsu/folha-sessao.tsx`, `src/components/academia/painel-execucao.tsx`, `src/components/academia/tela-academia.tsx`.
+
+## Ajustes 2026-12-19 (madrugada 9) — tela própria de histórico com gráfico de evolução por exercício
+
+**O pedido:** "o histórico de treino da academia tem que ter uma tela própria pois quero gráfico de evolução por exercício" — até aqui, o histórico de execuções vivia dentro de cada treino, sem jeito nenhum de ver a evolução de carga de um aparelho específico ao longo do tempo. Perguntei duas coisas antes de implementar: como chegar nessa tela (você escolheu virar uma 4ª aba fixa embaixo, "Histórico", independente de abrir um treino) e o que o gráfico deveria mostrar no eixo vertical (você escolheu carga máxima por dia).
+
+**Raciocínio técnico:** o app não tem nenhuma biblioteca de gráficos instalada (tipo Victory ou Recharts) — mas já existe um gráfico radar desenhado à mão com `react-native-svg` em `src/components/jiujitsu/radar.tsx`. Então, em vez de trazer uma dependência nova pra um gráfico simples, segui o mesmo padrão: desenhei um gráfico de linha à mão, com os mesmos blocos (`Svg`, `Polyline`, `Circle`, `Text`), igual quem já desenha um gráfico de pizza não vai instalar uma lib só pra isso se já sabe desenhar círculos.
+
+**O que mudou:**
+1. `src/lib/academia.ts`: nova função `evolucaoPorAparelho(series, aparelhoId)` — agrupa as séries por data e pega a maior carga do dia, em ordem cronológica. Isso vira a base do gráfico.
+2. `src/components/academia/grafico-evolucao.tsx` (novo): gráfico de linha desenhado com `react-native-svg`, com eixo, pontos tocáveis (mostra data + carga ao tocar, igual o radar já faz) e mensagem própria quando não há nenhuma série ainda.
+3. Academia ganhou uma 4ª aba fixa embaixo, "Histórico": nela você escolhe o aparelho (mesmo seletor usado em "Adicionar exercício" durante a execução) e vê o gráfico de evolução, mais uma lista de todos os registros daquele aparelho (data, carga, reps, série), mais recente primeiro.
+
+**Como validar:**
+1. Academia → aba "Histórico" (ícone de seta subindo) → tocar no seletor de aparelho → escolher um que você já tenha registrado série.
+2. Conferir que o gráfico mostra um ponto por dia treinado, com a carga máxima daquele dia, crescendo/descendo conforme o esperado.
+3. Tocar num ponto do gráfico → ver a legenda com data + carga aparecer embaixo.
+4. Rolar pra baixo → conferir a lista "Registros" com todas as séries daquele aparelho, mais recente primeiro.
+5. Trocar pra um aparelho sem nenhuma série → ver a mensagem "Nenhuma série registrada ainda nesse aparelho." em vez de um gráfico vazio ou quebrado.
+
+**Arquivos novos:** `src/components/academia/grafico-evolucao.tsx`.
+**Arquivos alterados:** `src/lib/academia.ts`, `src/lib/academia.test.ts`, `src/components/academia/tela-academia.tsx`.
+
 - [ ] Pendente: rodar `vitest` e `npx tsc --noEmit` (só depois que você confirmar que terminei tudo) e testar esse fluxo no app de verdade.

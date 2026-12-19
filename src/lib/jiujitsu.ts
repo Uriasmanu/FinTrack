@@ -38,6 +38,57 @@ export const ROTULOS_CONTEXTO: Record<ContextoRadar, string> = {
 
 export const LIMITE_DOMINADA = 6;
 export const CONFIANCA_MAXIMA = 10;
+
+export interface TecnicaCatalogo {
+  nome: string;
+  tipo: TipoTecnica;
+}
+
+/** Catálogo fixo de técnicas comuns do Jiu-jitsu, só de sugestão: escolher uma preenche nome e tipo ao criar uma técnica. */
+export const CATALOGO_TECNICAS_BJJ: readonly TecnicaCatalogo[] = [
+  { nome: "Guarda fechada", tipo: "guarda" },
+  { nome: "Guarda aberta", tipo: "guarda" },
+  { nome: "Meia guarda", tipo: "guarda" },
+  { nome: "De La Riva", tipo: "guarda" },
+  { nome: "Guarda aranha", tipo: "guarda" },
+  { nome: "Guarda borboleta", tipo: "guarda" },
+  { nome: "Guarda X", tipo: "guarda" },
+  { nome: "50/50", tipo: "guarda" },
+  { nome: "Guarda lapela", tipo: "guarda" },
+  { nome: "Passagem torreando", tipo: "passagem" },
+  { nome: "Passagem de joelhos", tipo: "passagem" },
+  { nome: "Passagem long step", tipo: "passagem" },
+  { nome: "Passagem leg drag", tipo: "passagem" },
+  { nome: "Passagem empilhada", tipo: "passagem" },
+  { nome: "Passagem por cima (smash)", tipo: "passagem" },
+  { nome: "Montada", tipo: "controle" },
+  { nome: "Pegada nas costas", tipo: "controle" },
+  { nome: "Joelho na barriga", tipo: "controle" },
+  { nome: "100 kg", tipo: "controle" },
+  { nome: "Norte-sul", tipo: "controle" },
+  { nome: "Side control", tipo: "controle" },
+  { nome: "Raspagem da guarda aranha", tipo: "raspagem" },
+  { nome: "Raspagem do De La Riva", tipo: "raspagem" },
+  { nome: "Raspagem da borboleta", tipo: "raspagem" },
+  { nome: "Raspagem do X", tipo: "raspagem" },
+  { nome: "Tesoura (scissor sweep)", tipo: "raspagem" },
+  { nome: "Flower sweep", tipo: "raspagem" },
+  { nome: "Pegada de perna (single leg)", tipo: "queda" },
+  { nome: "Pegada de duas pernas (double leg)", tipo: "queda" },
+  { nome: "Banco (sentada)", tipo: "queda" },
+  { nome: "Ippon seoi nage", tipo: "queda" },
+  { nome: "Armlock (chave de braço)", tipo: "finalizacao" },
+  { nome: "Triângulo", tipo: "finalizacao" },
+  { nome: "Mata-leão", tipo: "finalizacao" },
+  { nome: "Kimura", tipo: "finalizacao" },
+  { nome: "Americana", tipo: "finalizacao" },
+  { nome: "Omoplata", tipo: "finalizacao" },
+  { nome: "Guilhotina", tipo: "finalizacao" },
+  { nome: "Ezequiel", tipo: "finalizacao" },
+  { nome: "Chave de pé (footlock)", tipo: "finalizacao" },
+  { nome: "Chamada de guarda sentando", tipo: "chamada_guarda" },
+  { nome: "Chamada de guarda puxando pelo pescoço", tipo: "chamada_guarda" },
+];
 export const PONTAS_MAXIMAS = 10;
 export const PONTAS_MINIMAS = 3;
 

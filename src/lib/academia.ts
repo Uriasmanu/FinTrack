@@ -123,6 +123,21 @@ export function formatarDuracao(segundos: number): string {
   return `${horas}h ${String(resto).padStart(2, "0")}min`;
 }
 
+export interface PontoEvolucao {
+  data: string;
+  cargaMaxima: number;
+}
+
+/** Maior carga registrada por dia nesse aparelho, em ordem cronológica — base do gráfico de evolução. */
+export function evolucaoPorAparelho(series: SerieAcademia[], aparelhoId: string): PontoEvolucao[] {
+  const maximoPorDia = new Map<string, number>();
+  for (const s of series) {
+    if (s.aparelhoId !== aparelhoId) continue;
+    maximoPorDia.set(s.data, Math.max(maximoPorDia.get(s.data) ?? 0, s.carga));
+  }
+  return [...maximoPorDia.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([data, cargaMaxima]) => ({ data, cargaMaxima }));
+}
+
 /** Conta séries dos últimos JANELA_FADIGA_DIAS dias (hoje incluso) por grupo muscular. */
 export function fadigaPorGrupo(series: SerieAcademia[], hoje: string): Record<GrupoMuscular, NivelFadiga> {
   const contagem = {} as Record<GrupoMuscular, number>;
