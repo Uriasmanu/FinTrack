@@ -115,6 +115,14 @@ export function execucaoAtivaDoTreino(execucoes: ExecucaoTreino[], treinoId: str
   return execucoes.find((e) => e.treinoId === treinoId && !e.fim);
 }
 
+/** "Hoje"/"Ontem" pros casos comuns; a própria data nos demais. */
+export function rotuloUltimoTreino(data: string, hoje: string): string {
+  const dias = diasEntre(data, hoje);
+  if (dias === 0) return "Hoje";
+  if (dias === 1) return "Ontem";
+  return data;
+}
+
 export function formatarDuracao(segundos: number): string {
   const minutos = Math.round(segundos / 60);
   if (minutos < 60) return `${minutos} min`;

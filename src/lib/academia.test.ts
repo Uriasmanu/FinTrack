@@ -17,6 +17,7 @@ import {
   removerAparelhoExecucao,
   removerSerie,
   removerTreino,
+  rotuloUltimoTreino,
   ultimaSerie,
 } from "@/lib/academia";
 import type { ExecucaoTreino, SerieAcademia, TreinoAcademia } from "@/types";
@@ -195,6 +196,14 @@ describe("proximaSerie", () => {
     const series = [serie({ id: "s1", execucaoId: "e1" }), serie({ id: "s2", execucaoId: "e1" })];
     expect(proximaSerie(series, "e1", SUPINO.id)).toBe(3);
     expect(proximaSerie(series, "e2", SUPINO.id)).toBe(1);
+  });
+});
+
+describe("rotuloUltimoTreino", () => {
+  it("usa Hoje e Ontem nos casos comuns, e a data nos demais", () => {
+    expect(rotuloUltimoTreino("2026-12-19", "2026-12-19")).toBe("Hoje");
+    expect(rotuloUltimoTreino("2026-12-18", "2026-12-19")).toBe("Ontem");
+    expect(rotuloUltimoTreino("2026-12-10", "2026-12-19")).toBe("2026-12-10");
   });
 });
 

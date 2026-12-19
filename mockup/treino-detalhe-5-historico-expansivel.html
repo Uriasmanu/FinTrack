@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Mockup 5 — Histórico expansível por sessão</title>
+<style>
+  :root {
+    --fundo:#0e0e14; --superficie:#16161e; --elevada:#1e1e28; --borda:#292935;
+    --texto:#eeeef5; --suave:#9696a8; --marca:#a5a0ff; --marca-sobre:#17154a;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,sans-serif; background:#000; display:flex; justify-content:center; padding:24px 0; }
+  .phone { width:390px; min-height:844px; background:var(--fundo); border-radius:36px; border:10px solid #000; overflow:hidden; display:flex; flex-direction:column; color:var(--texto); }
+  .topo { display:flex; align-items:center; justify-content:space-between; padding:16px 16px 6px; }
+  .topo .voltar { color:var(--suave); font-size:20px; }
+  .topo h1 { font-size:17px; margin:0; font-weight:700; }
+  .engrenagem { width:32px; height:32px; border-radius:50%; background:var(--elevada); display:flex; align-items:center; justify-content:center; color:var(--suave); }
+  .conteudo { flex:1; overflow-y:auto; padding:0 16px 16px; display:flex; flex-direction:column; gap:12px; }
+  .voltar-treinos { color:var(--marca); font-size:13.5px; font-weight:600; padding:4px 0; }
+
+  .cartao-nome {
+    background:var(--superficie); border:1px solid var(--borda); border-radius:18px; padding:14px 16px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .cartao-nome h2 { margin:0; font-size:18px; }
+  .cartao-nome .sub { font-size:12px; color:var(--suave); margin-top:2px; }
+  .cartao-nome .lapis { color:var(--suave); font-size:17px; }
+
+  .cartao { background:var(--superficie); border:1px solid var(--borda); border-radius:20px; padding:16px; }
+  .cartao .titulo { font-size:12px; font-weight:700; color:var(--suave); text-transform:uppercase; letter-spacing:.3px; margin-bottom:6px; }
+  .linha-exercicio { font-size:14.5px; font-weight:600; }
+  .linha-exercicio .sub { font-size:11.5px; color:var(--suave); font-weight:400; }
+
+  .botao-play {
+    width:100%; background:var(--marca); color:var(--marca-sobre); border:none; border-radius:18px; padding:17px;
+    font-size:16px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+
+  .sessao { border-top:1px solid var(--borda); }
+  .sessao:first-child { border-top:none; }
+  .sessao-cabeca {
+    display:flex; align-items:center; justify-content:space-between; padding:11px 0; cursor:pointer;
+  }
+  .sessao-cabeca .esq { display:flex; align-items:center; gap:10px; }
+  .sessao-cabeca .data { font-size:13.5px; font-weight:700; }
+  .sessao-cabeca .dur { font-size:12px; color:var(--suave); }
+  .sessao-cabeca .seta { color:var(--suave); font-size:12px; transition:transform .2s; }
+  .sessao-cabeca.aberta .seta { transform:rotate(180deg); }
+
+  .sessao-corpo { display:none; padding:0 0 12px; gap:6px; flex-direction:column; }
+  .sessao-corpo.aberta { display:flex; }
+  .serie-resumo {
+    display:flex; align-items:center; justify-content:space-between; background:var(--elevada); border-radius:10px; padding:7px 11px; font-size:12.5px;
+  }
+  .serie-resumo .aparelho { font-weight:600; }
+  .serie-resumo .valor { color:var(--marca); font-weight:700; }
+
+  .barra-abas { display:flex; border-top:1px solid var(--borda); background:var(--superficie); padding:10px 12px 18px; }
+  .aba { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--suave); font-size:11px; }
+  .aba.ativa { color:var(--marca); font-weight:700; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="topo">
+    <span class="voltar">←</span>
+    <h1>Academia</h1>
+    <div class="engrenagem">⚙</div>
+  </div>
+  <div class="conteudo">
+    <div class="voltar-treinos">‹ Meus treinos</div>
+
+    <div class="cartao-nome">
+      <div>
+        <h2>Treino A</h2>
+        <div class="sub">Último treino: hoje</div>
+      </div>
+      <span class="lapis">✎</span>
+    </div>
+
+    <div class="cartao">
+      <div class="titulo">Exercícios do plano</div>
+      <div class="linha-exercicio">Supino reto (máquina) <span class="sub">· Peitoral</span></div>
+    </div>
+
+    <button class="botao-play">▶ Começar treino</button>
+
+    <div class="cartao">
+      <div class="titulo">Histórico de execuções</div>
+
+      <div class="sessao">
+        <div class="sessao-cabeca aberta" onclick="alternar(this)">
+          <div class="esq"><span class="data">2026-12-19</span><span class="dur">· 3 min</span></div>
+          <span class="seta">▾</span>
+        </div>
+        <div class="sessao-corpo aberta">
+          <div class="serie-resumo"><span class="aparelho">Supino reto</span><span class="valor">40kg×10, 42.5kg×8</span></div>
+        </div>
+      </div>
+
+      <div class="sessao">
+        <div class="sessao-cabeca" onclick="alternar(this)">
+          <div class="esq"><span class="data">2026-12-19</span><span class="dur">· 2 min</span></div>
+          <span class="seta">▾</span>
+        </div>
+        <div class="sessao-corpo">
+          <div class="serie-resumo"><span class="aparelho">Supino reto</span><span class="valor">40kg×10</span></div>
+        </div>
+      </div>
+
+      <div class="sessao">
+        <div class="sessao-cabeca" onclick="alternar(this)">
+          <div class="esq"><span class="data">2026-12-19</span><span class="dur">· 2 min</span></div>
+          <span class="seta">▾</span>
+        </div>
+        <div class="sessao-corpo">
+          <div class="serie-resumo"><span class="aparelho">Supino reto</span><span class="valor">38kg×10</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="barra-abas">
+    <div class="aba">🧍<br>Visão</div>
+    <div class="aba ativa">🏋️<br>Treinos</div>
+    <div class="aba">📈<br>Histórico</div>
+    <div class="aba">📋<br>Catálogo</div>
+  </div>
+</div>
+<script>
+  function alternar(el) {
+    el.classList.toggle("aberta");
+    el.nextElementSibling.classList.toggle("aberta");
+  }
+</script>
+</body>
+</html>

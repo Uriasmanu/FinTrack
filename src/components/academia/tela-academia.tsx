@@ -20,6 +20,8 @@ import {
   execucaoAtivaDoTreino,
   fadigaPorGrupo,
   formatarDuracao,
+  rotuloUltimoTreino,
+  ultimaSerie,
 } from "@/lib/academia";
 import { combinarFadiga, GRUPOS_MUSCULARES, type NivelFadiga } from "@/lib/corpo";
 import { hojeISO } from "@/lib/datas";
@@ -146,36 +148,64 @@ export function TelaAcademia() {
               <Ionicons name="chevron-back" size={18} color={cores.marca} />
               <Text className="text-sm font-semibold text-marca">Meus treinos</Text>
             </Pressable>
-            <Cartao>
-              <View className="flex-row items-center justify-between pb-1">
-                <View>
-                  <Text className="text-base font-semibold text-texto">{treinoAberto.nome}</Text>
-                  {!execucaoAberta && execucoesPassadas.length > 0 ? (
-                    <Text className="text-xs text-suave">Último treino: {execucoesPassadas[0].data}</Text>
-                  ) : null}
+            <View className="flex-row items-center justify-between">
+              <Text className="text-xl font-bold text-texto">{treinoAberto.nome}</Text>
+              {!execucaoAberta ? (
+                <Pressable onPress={() => setFolhaTreino({ treino: treinoAberto })} className="p-1 active:opacity-70">
+                  <Ionicons name="pencil" size={18} color={cores.suave} />
+                </Pressable>
+              ) : null}
+            </View>
+
+            {!execucaoAberta ? (
+              <View className="flex-row gap-2.5">
+                <View className="flex-1 items-center gap-0.5 rounded-2xl border border-borda bg-superficie py-3">
+                  <Text className="text-xl font-extrabold text-texto">{execucoesPassadas.length}</Text>
+                  <Text className="text-[10px] uppercase tracking-wide text-suave">Execuções</Text>
                 </View>
-                {!execucaoAberta ? (
-                  <Pressable onPress={() => setFolhaTreino({ treino: treinoAberto })} className="p-1 active:opacity-70">
-                    <Ionicons name="pencil" size={18} color={cores.suave} />
-                  </Pressable>
-                ) : null}
+                <View className="flex-1 items-center gap-0.5 rounded-2xl border border-borda bg-superficie py-3">
+                  <Text className="text-xl font-extrabold text-marca">
+                    {execucoesPassadas.length > 0
+                      ? formatarDuracao(
+                          Math.round(execucoesPassadas.reduce((s, e) => s + (e.duracaoSegundos ?? 0), 0) / execucoesPassadas.length)
+                        )
+                      : "—"}
+                  </Text>
+                  <Text className="text-[10px] uppercase tracking-wide text-suave">Duração média</Text>
+                </View>
+                <View className="flex-1 items-center gap-0.5 rounded-2xl border border-borda bg-superficie py-3">
+                  <Text className="text-xl font-extrabold text-texto">
+                    {execucoesPassadas.length > 0 ? rotuloUltimoTreino(execucoesPassadas[0].data, hoje) : "—"}
+                  </Text>
+                  <Text className="text-[10px] uppercase tracking-wide text-suave">Último treino</Text>
+                </View>
               </View>
-              {!execucaoAberta
-                ? treinoAberto.aparelhoIds.map((id, i) => {
-                    const aparelho = aparelhoPorId(id);
-                    if (!aparelho) return null;
-                    return (
-                      <View key={id} className={`flex-row items-center gap-2 py-2 ${i > 0 ? "border-t border-borda" : ""}`}>
-                        <Ionicons name="barbell-outline" size={16} color={cores.suave} />
-                        <View className="flex-1">
-                          <Text className="text-base text-texto">{aparelho.nome}</Text>
-                          <Text className="text-xs text-suave">{ROTULOS_GRUPO[aparelho.grupo]}</Text>
-                        </View>
+            ) : null}
+
+            {!execucaoAberta ? (
+              <Cartao>
+                <Text className="pb-1 text-xs font-semibold uppercase tracking-wide text-suave">Exercícios do plano</Text>
+                {treinoAberto.aparelhoIds.map((id, i) => {
+                  const aparelho = aparelhoPorId(id);
+                  if (!aparelho) return null;
+                  const ultima = ultimaSerie(series, id);
+                  return (
+                    <View key={id} className={`flex-row items-center gap-3 py-2.5 ${i > 0 ? "border-t border-borda" : ""}`}>
+                      <View className="h-8 w-8 items-center justify-center rounded-xl bg-marca-clara">
+                        <Ionicons name="barbell-outline" size={16} color={cores.marca} />
                       </View>
-                    );
-                  })
-                : null}
-            </Cartao>
+                      <View className="flex-1">
+                        <Text className="text-base text-texto">{aparelho.nome}</Text>
+                        <Text className="text-xs text-suave">
+                          {ROTULOS_GRUPO[aparelho.grupo]}
+                          {ultima ? ` · última vez ${ultima.carga}kg × ${ultima.reps}` : ""}
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </Cartao>
+            ) : null}
 
             {!execucaoAberta ? <Botao titulo="▶  Começar treino" onPress={() => void iniciarExecucaoTreino(treinoAberto.id)} /> : null}
 
@@ -185,13 +215,22 @@ export function TelaAcademia() {
 
             {!execucaoAberta && execucoesPassadas.length > 0 ? (
               <Cartao>
-                <Text className="pb-1 text-sm font-semibold text-suave">Histórico de execuções</Text>
-                {execucoesPassadas.map((e, i) => (
-                  <View key={e.id} className={`flex-row items-center justify-between py-2 ${i > 0 ? "border-t border-borda" : ""}`}>
-                    <Text className="text-sm text-texto">{e.data}</Text>
-                    <Text className="text-xs text-suave">{formatarDuracao(e.duracaoSegundos ?? 0)}</Text>
-                  </View>
-                ))}
+                <Text className="pb-1 text-xs font-semibold uppercase tracking-wide text-suave">Histórico de execuções</Text>
+                {(() => {
+                  const maiorDuracao = Math.max(...execucoesPassadas.map((e) => e.duracaoSegundos ?? 0), 1);
+                  return execucoesPassadas.map((e, i) => (
+                    <View key={e.id} className={`flex-row items-center gap-3 py-2.5 ${i > 0 ? "border-t border-borda" : ""}`}>
+                      <Text className="w-20 text-sm text-texto">{e.data}</Text>
+                      <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-elevada">
+                        <View
+                          className="h-full rounded-full bg-marca"
+                          style={{ width: `${((e.duracaoSegundos ?? 0) / maiorDuracao) * 100}%` }}
+                        />
+                      </View>
+                      <Text className="w-11 text-right text-xs font-semibold text-suave">{formatarDuracao(e.duracaoSegundos ?? 0)}</Text>
+                    </View>
+                  ));
+                })()}
               </Cartao>
             ) : null}
           </>

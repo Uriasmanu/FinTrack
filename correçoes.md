@@ -304,4 +304,22 @@ Isso também deixou o corpo (aba Visão) mais preciso: cada grupo agora acende s
 
 **Arquivos alterados:** `src/lib/lembretes.ts`, `src/lib/lembretes.test.ts`, `src/lib/notificacoes.ts`.
 
+## Ajustes 2026-12-19 (madrugada 12) — tela de treino fechado com estatísticas (mockup 1, sem emoji)
+
+**O pedido:** entre os 5 mockups de melhoria pra tela de "treino fechado" (planejado, sem execução ativa), você escolheu o 1 (estatísticas no topo), mas sem usar emoji — o app já usa ícones de verdade (biblioteca Ionicons) em tudo, então troquei os emojis do mockup (🏋️ etc.) por esses ícones.
+
+**O que mudou em `tela-academia.tsx`, aba Treinos → treino aberto (sem execução ativa):**
+1. Nome do treino virou um título maior, fora de cartão, com o lápis de editar ao lado — mais limpo que antes.
+2. Nova fileira de 3 estatísticas: **Execuções** (quantas vezes esse treino foi finalizado), **Duração média** (média da duração das execuções já finalizadas) e **Último treino** ("Hoje"/"Ontem"/a data, usando a nova função `rotuloUltimoTreino`).
+3. Cada exercício do plano agora mostra, junto do grupo muscular, a **última carga feita** nesse aparelho (`ultimaSerie`), ex: "Peitoral · última vez 42.5kg × 8" — assim você já sabe o que esperar antes de apertar "Começar".
+4. O histórico de execuções ganhou uma barrinha de duração relativa ao lado de cada data (a mais longa fica 100% da barra), pra bater o olho e ver qual treino durou mais sem precisar ler os números.
+
+**Como validar:**
+1. Academia → Treinos → abrir um treino sem execução ativa.
+2. Conferir as 3 estatísticas no topo (se nunca finalizou esse treino, "Duração média" e "Último treino" mostram "—").
+3. Conferir que cada exercício do plano mostra "última vez" quando já existe série registrada nele.
+4. Rolar até "Histórico de execuções" e ver a barra de duração ao lado de cada execução passada.
+
+**Arquivos alterados:** `src/lib/academia.ts` (nova `rotuloUltimoTreino`), `src/lib/academia.test.ts`, `src/components/academia/tela-academia.tsx`.
+
 - [ ] Pendente: rodar `vitest` e `npx tsc --noEmit` (só depois que você confirmar que terminei tudo) e testar esse fluxo no app de verdade.
