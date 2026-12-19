@@ -1,17 +1,28 @@
 import type { EntradaSerieAcademia, EntradaTreinoAcademia, SerieAcademia, TreinoAcademia } from "@/types";
 import { normalizarTexto } from "@/lib/mercado-produtos";
 
-export type GrupoMuscular = "peito" | "costas" | "ombros" | "bracos" | "abdomen" | "pernas";
+export type GrupoMuscular = "peitoral" | "costas" | "ombros" | "biceps" | "triceps" | "abdomen" | "quadriceps" | "posterior-coxa";
 
-export const GRUPOS_MUSCULARES: readonly GrupoMuscular[] = ["peito", "costas", "ombros", "bracos", "abdomen", "pernas"];
+export const GRUPOS_MUSCULARES: readonly GrupoMuscular[] = [
+  "peitoral",
+  "costas",
+  "ombros",
+  "biceps",
+  "triceps",
+  "abdomen",
+  "quadriceps",
+  "posterior-coxa",
+];
 
 export const ROTULOS_GRUPO: Record<GrupoMuscular, string> = {
-  peito: "Peito",
+  peitoral: "Peitoral",
   costas: "Costas",
   ombros: "Ombros",
-  bracos: "Braços",
+  biceps: "Bíceps",
+  triceps: "Tríceps",
   abdomen: "Abdômen",
-  pernas: "Pernas",
+  quadriceps: "Quadríceps",
+  "posterior-coxa": "Posterior de coxa",
 };
 
 export interface AparelhoAcademia {
@@ -26,18 +37,18 @@ export interface AparelhoAcademia {
 /** Catálogo fixo de aparelhos comuns de academia Bluefit; evoluir aqui conforme o usuário pedir.
  *  As imagens de execução vêm do banco aberto wger.de (CC-BY-SA); ver creditoImagem de cada uma. */
 export const CATALOGO_APARELHOS: readonly AparelhoAcademia[] = [
-  { id: "supino-reto", nome: "Supino reto (máquina)", grupo: "peito", execucao: "Sente-se com as costas apoiadas no encosto. Empurre as alças à frente até quase estender os cotovelos, sem travar, e volte controlando o peso.", creditoImagem: "roneydya via wger.de, CC BY-SA 4.0" },
-  { id: "supino-inclinado", nome: "Supino inclinado (máquina)", grupo: "peito", execucao: "Mesmo movimento do supino reto, banco inclinado a cerca de 30°, com foco na parte superior do peitoral.", creditoImagem: "Everkinetic via wger.de, CC BY-SA 3.0" },
-  { id: "peck-deck", nome: "Peck deck", grupo: "peito", execucao: "Cotovelos na altura do ombro; aproxime os braços à frente do corpo num arco, sem jogar o tronco para trás.", creditoImagem: "Everkinetic via wger.de, CC BY-SA 3.0" },
+  { id: "supino-reto", nome: "Supino reto (máquina)", grupo: "peitoral", execucao: "Sente-se com as costas apoiadas no encosto. Empurre as alças à frente até quase estender os cotovelos, sem travar, e volte controlando o peso.", creditoImagem: "roneydya via wger.de, CC BY-SA 4.0" },
+  { id: "supino-inclinado", nome: "Supino inclinado (máquina)", grupo: "peitoral", execucao: "Mesmo movimento do supino reto, banco inclinado a cerca de 30°, com foco na parte superior do peitoral.", creditoImagem: "Everkinetic via wger.de, CC BY-SA 3.0" },
+  { id: "peck-deck", nome: "Peck deck", grupo: "peitoral", execucao: "Cotovelos na altura do ombro; aproxime os braços à frente do corpo num arco, sem jogar o tronco para trás.", creditoImagem: "Everkinetic via wger.de, CC BY-SA 3.0" },
   { id: "puxada-frente", nome: "Puxada frente", grupo: "costas", execucao: "Pegada aberta na barra; puxe até ela chegar perto do queixo ou peito, cotovelos apontando para baixo.", creditoImagem: "Franpol via wger.de, CC BY-SA 4.0" },
   { id: "remada-baixa", nome: "Remada baixa (máquina)", grupo: "costas", execucao: "Tronco ereto; puxe o cabo em direção ao abdômen, cotovelos próximos ao corpo, apertando as escápulas no final.", creditoImagem: "Franpol via wger.de, CC BY-SA 4.0" },
-  { id: "leg-press", nome: "Leg press 45°", grupo: "pernas", execucao: "Pés na largura dos ombros na plataforma. Desça até cerca de 90° no joelho e empurre sem travar o joelho no topo.", creditoImagem: "wger.de, CC BY-SA 4.0" },
-  { id: "cadeira-extensora", nome: "Cadeira extensora", grupo: "pernas", execucao: "Apoio no tornozelo; estenda o joelho até quase a extensão total e volte controlando o peso.", creditoImagem: "gustavo5 via wger.de, CC BY-SA 4.0" },
-  { id: "mesa-flexora", nome: "Mesa flexora", grupo: "pernas", execucao: "Deitado de bruços, flexione o joelho trazendo o calcanhar em direção ao glúteo.", creditoImagem: "gustavo5 via wger.de, CC BY-SA 4.0" },
+  { id: "leg-press", nome: "Leg press 45°", grupo: "quadriceps", execucao: "Pés na largura dos ombros na plataforma. Desça até cerca de 90° no joelho e empurre sem travar o joelho no topo.", creditoImagem: "wger.de, CC BY-SA 4.0" },
+  { id: "cadeira-extensora", nome: "Cadeira extensora", grupo: "quadriceps", execucao: "Apoio no tornozelo; estenda o joelho até quase a extensão total e volte controlando o peso.", creditoImagem: "gustavo5 via wger.de, CC BY-SA 4.0" },
+  { id: "mesa-flexora", nome: "Mesa flexora", grupo: "posterior-coxa", execucao: "Deitado de bruços, flexione o joelho trazendo o calcanhar em direção ao glúteo.", creditoImagem: "gustavo5 via wger.de, CC BY-SA 4.0" },
   { id: "desenvolvimento", nome: "Desenvolvimento (máquina)", grupo: "ombros", execucao: "Empurre as alças para cima até quase estender os cotovelos, sem bater os pesos no topo.", creditoImagem: "wger.de, CC BY-SA 3.0" },
   { id: "elevacao-lateral", nome: "Elevação lateral", grupo: "ombros", execucao: "Com halteres ou na máquina, eleve os braços lateralmente até a altura do ombro, cotovelos levemente flexionados.", creditoImagem: "Everkinetic via wger.de, CC BY-SA 3.0" },
-  { id: "rosca-polia", nome: "Rosca na polia", grupo: "bracos", execucao: "Cotovelos fixos ao lado do corpo; flexione trazendo a barra ou corda em direção ao ombro.", creditoImagem: "wger.de, CC BY-SA 4.0" },
-  { id: "triceps-polia", nome: "Tríceps na polia", grupo: "bracos", execucao: "Cotovelos fixos ao lado do corpo; estenda os braços empurrando a barra ou corda para baixo.", creditoImagem: "Franpol via wger.de, CC BY-SA 4.0" },
+  { id: "rosca-polia", nome: "Rosca na polia", grupo: "biceps", execucao: "Cotovelos fixos ao lado do corpo; flexione trazendo a barra ou corda em direção ao ombro.", creditoImagem: "wger.de, CC BY-SA 4.0" },
+  { id: "triceps-polia", nome: "Tríceps na polia", grupo: "triceps", execucao: "Cotovelos fixos ao lado do corpo; estenda os braços empurrando a barra ou corda para baixo.", creditoImagem: "Franpol via wger.de, CC BY-SA 4.0" },
   { id: "abdominal-maquina", nome: "Abdominal (máquina)", grupo: "abdomen", execucao: "Flexione o tronco em direção aos quadris contraindo o abdômen, sem puxar com o pescoço." },
 ];
 
@@ -47,12 +58,14 @@ export function aparelhoPorId(id: string): AparelhoAcademia | undefined {
 
 /** Slugs do pacote react-native-body-highlighter, por grupo muscular (conferidos em dist/index.d.ts da lib instalada). */
 export const SLUGS_CORPO_RN: Record<GrupoMuscular, readonly import("react-native-body-highlighter").Slug[]> = {
-  peito: ["chest"],
+  peitoral: ["chest"],
   costas: ["trapezius", "upper-back", "lower-back"],
   ombros: ["deltoids"],
-  bracos: ["biceps", "triceps", "forearm"],
+  biceps: ["biceps"],
+  triceps: ["triceps"],
   abdomen: ["abs", "obliques"],
-  pernas: ["quadriceps", "hamstring", "calves", "gluteal", "adductors"],
+  quadriceps: ["quadriceps"],
+  "posterior-coxa": ["hamstring"],
 };
 
 function chave(t: TreinoAcademia): string {

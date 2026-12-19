@@ -46,7 +46,8 @@ export default function Mais() {
           <Linha texto="Cartões" destino="/cartoes" icone="card-outline" />
           <Linha texto="Investimentos" destino="/investimentos" icone="trending-up-outline" />
           <Linha texto="Carro" destino="/carro" icone="car-outline" />
-          <Linha texto="Treino" destino="/treino" icone="body-outline" />
+          <Linha texto="Jiu-jitsu" destino="/jiujitsu" icone="body-outline" />
+          <Linha texto="Academia" destino="/academia" icone="barbell-outline" />
           <Linha texto="Categorias" destino="/categorias" icone="pricetags-outline" />
           <Linha texto="Configurações" destino="/configuracoes" icone="settings-outline" />
         </Cartao>
