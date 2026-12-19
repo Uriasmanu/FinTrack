@@ -5,7 +5,6 @@ import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
 import { FolhaTecnica } from "@/components/jiujitsu/folha-tecnica";
 import { Radar } from "@/components/jiujitsu/radar";
-import { RolagemSegura } from "@/components/pagina";
 import { Segmento } from "@/components/segmento";
 import { Seletor } from "@/components/seletor";
 import {
@@ -35,7 +34,7 @@ function numero(n: number): string {
   return String(Math.round(n * 10) / 10).replace(".", ",");
 }
 
-export default function Jiujitsu() {
+export function TelaJiujitsu() {
   const dados = useFinanceStore((s) => s.dados);
   const adicionarTecnica = useFinanceStore((s) => s.adicionarTecnica);
   const editarTecnica = useFinanceStore((s) => s.editarTecnica);
@@ -69,7 +68,7 @@ export default function Jiujitsu() {
   const mostrarControlesContexto = abaPrincipal === "geral";
 
   return (
-    <RolagemSegura className="flex-1 bg-fundo" contentContainerClassName="gap-3 p-4">
+    <>
       <Segmento<AbaPrincipal>
         opcoes={[
           { valor: "geral", texto: "Geral" },
@@ -226,6 +225,6 @@ export default function Jiujitsu() {
           onExcluir={folha.tecnica ? () => excluirTecnica(folha.tecnica!.id) : undefined}
         />
       ) : null}
-    </RolagemSegura>
+    </>
   );
 }
