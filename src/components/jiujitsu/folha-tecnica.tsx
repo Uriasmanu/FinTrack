@@ -3,11 +3,9 @@ import { Alert, Pressable, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
-import { ChipsMulti } from "@/components/chips-multi";
 import { confirmar } from "@/components/confirmacao";
 import { Interruptor } from "@/components/interruptor";
 import { ModalFormulario } from "@/components/modal-formulario";
-import { GRUPOS_MUSCULARES, ROTULOS_GRUPO, type GrupoMuscular } from "@/lib/corpo";
 import {
   CONFIANCA_MAXIMA,
   CONTEXTOS_TECNICA,
@@ -86,7 +84,6 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
   const [soDefesa, setSoDefesa] = useState(tecnica?.soDefesa === true);
   const [finalizei, setFinalizei] = useState(tecnica?.finalizei ?? 0);
   const [finalizaram, setFinalizaram] = useState(tecnica?.finalizaram ?? 0);
-  const [gruposMusculares, setGruposMusculares] = useState<GrupoMuscular[]>(tecnica?.gruposMusculares ?? []);
   const [erro, setErro] = useState<string | undefined>();
   const [salvando, setSalvando] = useState(false);
 
@@ -103,17 +100,7 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
     }
     setSalvando(true);
     try {
-      const r = await onSalvar({
-        nome,
-        tipo,
-        confianca,
-        contextos,
-        defesa,
-        ...(soDefesa ? { soDefesa: true as const } : {}),
-        finalizei,
-        finalizaram,
-        ...(gruposMusculares.length ? { gruposMusculares } : {}),
-      });
+      const r = await onSalvar({ nome, tipo, confianca, contextos, defesa, ...(soDefesa ? { soDefesa: true as const } : {}), finalizei, finalizaram });
       if (r === "duplicado") setErro("Já existe uma técnica com esse nome neste tipo.");
       else onFechar();
     } catch {
@@ -176,14 +163,6 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
       <View className="gap-2">
         <Text className="text-sm font-semibold text-suave">Defesa (opcional)</Text>
         <NotaContexto rotulo="Quando fazem em mim" nota={defesa} inicial={5} onChange={setDefesa} />
-      </View>
-      <View className="gap-2">
-        <Text className="text-sm font-semibold text-suave">Grupos musculares que esta técnica fadiga (opcional)</Text>
-        <ChipsMulti<GrupoMuscular>
-          opcoes={GRUPOS_MUSCULARES.map((g) => ({ valor: g, texto: ROTULOS_GRUPO[g] }))}
-          valores={gruposMusculares}
-          onChange={setGruposMusculares}
-        />
       </View>
       {ehFinalizacao ? (
         <View className="flex-row gap-3">

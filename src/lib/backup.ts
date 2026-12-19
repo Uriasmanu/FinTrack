@@ -1,4 +1,4 @@
-import type { DadosApp, SegmentoFii, SerieAcademia, SessaoJiujitsu, Tecnica, TipoTecnica, TreinoAcademia, UnidadeMedida } from "@/types";
+import type { DadosApp, ExecucaoTreino, SegmentoFii, SerieAcademia, SessaoJiujitsu, Tecnica, TipoTecnica, TreinoAcademia, UnidadeMedida } from "@/types";
 import { GRUPOS_MUSCULARES, type GrupoMuscular } from "@/lib/corpo";
 import { confiancaValida, contadorValido, limparContextos, TIPOS_TECNICA } from "@/lib/jiujitsu";
 import { obterConfigDefault } from "@/data/defaults";
@@ -165,10 +165,9 @@ function somarLinhasAntigas(bruto: unknown, finalizacoes: Set<string>, destino: 
   }
 }
 
-function gruposMuscularesValidos(v: unknown): GrupoMuscular[] | undefined {
-  if (!Array.isArray(v)) return undefined;
-  const validos = v.filter((g): g is GrupoMuscular => GRUPOS_MUSCULARES.includes(g));
-  return validos.length ? validos : undefined;
+function gruposMuscularesValidos(v: unknown): GrupoMuscular[] {
+  if (!Array.isArray(v)) return [];
+  return v.filter((g): g is GrupoMuscular => GRUPOS_MUSCULARES.includes(g));
 }
 
 function normalizarTecnicas(bruto: unknown): Tecnica[] {
@@ -200,7 +199,6 @@ function normalizarTecnicas(bruto: unknown): Tecnica[] {
       ...(contextos ? { contextos } : {}),
       ...(confiancaValida(t.defesa) ? { defesa: t.defesa } : {}),
       ...(soDefesa ? { soDefesa: true as const } : {}),
-      ...(gruposMuscularesValidos(t.gruposMusculares) ? { gruposMusculares: gruposMuscularesValidos(t.gruposMusculares) } : {}),
     };
     if (base.tipo !== "finalizacao") return base;
     const finalizei = (contadorValido(t.finalizei) ? t.finalizei : 0) + (migradoFinalizei.get(base.id) ?? 0);
@@ -245,7 +243,7 @@ function normalizarConfigCarro(config: Partial<DadosApp["config"]>): Partial<Dad
 function normalizarSessaoJiujitsu(s: Objeto): SessaoJiujitsu | null {
   if (typeof s.id !== "string" || typeof s.data !== "string" || !dataExiste(s.data)) return null;
   if (!Array.isArray(s.tecnicaIds) || s.tecnicaIds.length === 0 || !s.tecnicaIds.every((t) => typeof t === "string")) return null;
-  return { id: s.id, data: s.data, tecnicaIds: s.tecnicaIds as string[] };
+  return { id: s.id, data: s.data, tecnicaIds: s.tecnicaIds as string[], gruposMusculares: gruposMuscularesValidos(s.gruposMusculares) };
 }
 
 function normalizarTreinoAcademia(t: Objeto): TreinoAcademia | null {
@@ -269,6 +267,24 @@ function normalizarSerieAcademia(s: Objeto): SerieAcademia | null {
     reps: s.reps,
     serie: s.serie as number,
     criadoEm: typeof s.criadoEm === "string" ? s.criadoEm : `${s.data}T00:00:00.000Z`,
+    ...(typeof s.execucaoId === "string" ? { execucaoId: s.execucaoId } : {}),
+  };
+}
+
+function normalizarExecucaoTreino(e: Objeto): ExecucaoTreino | null {
+  if (typeof e.id !== "string" || typeof e.treinoId !== "string") return null;
+  if (typeof e.data !== "string" || !dataExiste(e.data)) return null;
+  if (!Array.isArray(e.aparelhoIds) || !e.aparelhoIds.every((a) => typeof a === "string")) return null;
+  if (typeof e.inicio !== "string") return null;
+  const fimValido = typeof e.fim === "string";
+  return {
+    id: e.id,
+    treinoId: e.treinoId,
+    data: e.data,
+    aparelhoIds: e.aparelhoIds as string[],
+    inicio: e.inicio,
+    ...(fimValido ? { fim: e.fim as string } : {}),
+    ...(fimValido && ehNumeroFinito(e.duracaoSegundos) && e.duracaoSegundos >= 0 ? { duracaoSegundos: e.duracaoSegundos } : {}),
   };
 }
 
@@ -329,6 +345,10 @@ export function parseBackup(json: string): DadosApp | null {
     seriesAcademia: lista<Objeto>(bruto.seriesAcademia).flatMap((s) => {
       const serieNormalizada = normalizarSerieAcademia(s);
       return serieNormalizada ? [serieNormalizada] : [];
+    }),
+    execucoesTreino: lista<Objeto>(bruto.execucoesTreino).flatMap((e) => {
+      const execucao = normalizarExecucaoTreino(e);
+      return execucao ? [execucao] : [];
     }),
     config: {
       ...padrao,

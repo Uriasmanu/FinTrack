@@ -74,6 +74,7 @@ export function TelaJiujitsu() {
   const hoje = hojeISO();
   const sessaoHoje = dados.sessoesJiujitsu.find((s) => s.data === hoje);
   const tecnicaIdsHoje = sessaoHoje?.tecnicaIds ?? [];
+  const gruposMuscularesHoje = sessaoHoje?.gruposMusculares ?? [];
 
   return (
     <View className="flex-1 bg-fundo">
@@ -254,6 +255,7 @@ export function TelaJiujitsu() {
         <FolhaSessao
           tecnicas={tecnicas}
           selecionadasHoje={tecnicaIdsHoje}
+          gruposMuscularesHoje={gruposMuscularesHoje}
           onFechar={() => setFolhaSessao(false)}
           onSalvar={registrarSessaoJiujitsu}
         />

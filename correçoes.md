@@ -164,3 +164,53 @@ Isso também deixou o corpo (aba Visão) mais preciso: cada grupo agora acende s
 
 **Arquivos novos:** `src/components/barra-inferior-abas.tsx`.
 **Arquivos alterados:** `app/jiujitsu.tsx`, `app/academia.tsx`, `src/components/jiujitsu/tela-jiujitsu.tsx`, `src/components/academia/tela-academia.tsx`.
+
+- [x] Feito — ver "Ajustes 2026-12-19 (madrugada 6)" abaixo.
+
+## Ajustes 2026-12-19 (madrugada 6) — corrigi o bug + mudei onde o grupo muscular é marcado
+
+**O bug:** ao tocar em "Treino de hoje", a lista de técnicas não aparecia. A causa: eu tinha construído essa tela com um `Modal` montado à mão por mim (`Modal` + `SafeAreaProvider` + um layout flexível que eu mesmo escrevi), em vez de usar o `ModalFormulario` que toda outra ficha do app usa (inclusive a de técnica, que funciona direitinho). Esse "molde" próprio tinha algo de errado na forma como divide o espaço da tela, que fazia a lista ficar com altura zero — por isso a tela abria, mas o conteúdo "sumia". Troquei pelo `ModalFormulario` já comprovado, que resolve o bug na raiz.
+
+**Sua correção de design:** você explicou que a ideia real é: depois do treino, marcar o que foi treinado (reaproveitando a listagem de técnicas que já existe) **mais** marcar os grupos musculares que você sentiu afetados — e isso deve ser feito **a cada treino do dia**, não uma vez só guardado na ficha da técnica (porque o mesmo movimento pode cansar músculos diferentes dependendo do dia).
+
+**O que mudou:**
+1. Tirei o checklist de grupo muscular que eu tinha colocado na ficha de criar/editar técnica — ele não existe mais lá.
+2. Em "Treino de hoje", depois de marcar as técnicas treinadas, aparece um checklist único de grupos musculares pro treino do dia inteiro (não um por técnica) — você marca o que sentiu, e salva junto.
+3. A fadiga de Jiu-jitsu agora é calculada direto da sessão do dia (`gruposMusculares` ali dentro), não mais precisa olhar a ficha de cada técnica.
+
+**Como validar:**
+1. Jiu-jitsu → tocar em "Treino de hoje" → confirmar que a lista de técnicas aparece, agrupada por tipo.
+2. Marcar 1+ técnicas → aparece o checklist "Grupos musculares que você sentiu afetados hoje" → marcar 1-2 grupos → Salvar.
+3. Abrir Academia → aba Visão → conferir que esses grupos aparecem com fadiga "média".
+4. Abrir a ficha de uma técnica (criar/editar): confirmar que não tem mais nenhum campo de grupo muscular ali.
+
+**Arquivos alterados:** `src/types/index.ts` (gruposMusculares saiu de Tecnica, entrou em SessaoJiujitsu), `src/lib/jiujitsu.ts` (`registrarSessao` e `fadigaJiujitsuPorGrupo` usam o grupo da sessão, não mais da técnica), `src/lib/backup.ts`, `src/lib/backup-completo.test.ts`, `src/stores/useFinanceStore.ts`, `src/components/jiujitsu/folha-tecnica.tsx` (campo removido), `src/components/jiujitsu/folha-sessao.tsx` (reescrita com `ModalFormulario` + checklist de grupo muscular do dia), `src/components/jiujitsu/tela-jiujitsu.tsx`, `src/components/academia/tela-academia.tsx`.
+
+## Ajustes 2026-12-19 (madrugada 7) — separei treino montado de treino executado
+
+**O pedido:** "na academia tem que separa a parte do treino montado e a do treino executado" — com um botão "Começar" que conta o tempo, podendo adicionar ou remover exercício só naquele dia (sem bagunçar o treino salvo), guardando tudo pra acompanhar o progresso de carga/série/repetição.
+
+**Analogia pra entender a separação:** pense no "Treino A" que você monta (`TreinoAcademia`) como a *receita* de um prato, e cada vez que você efetivamente cozinha como uma *execução* daquela receita (`ExecucaoTreino`, tipo novo). Numa certa noite você pode trocar um ingrediente ou pular outro — isso não reescreve a receita original, só aquela noite específica foi diferente. É exatamente isso: a `ExecucaoTreino` nasce como uma cópia da lista de aparelhos do treino, mas depois de nascida ela vive a vida dela — pode ganhar ou perder aparelho sem tocar no treino salvo.
+
+**O que mudou:**
+1. **Novo tipo `ExecucaoTreino`** (`src/types/index.ts`): `{ id, treinoId, data, aparelhoIds, inicio, fim?, duracaoSegundos? }`. Fica numa lista nova em `DadosApp.execucoesTreino`.
+2. **`SerieAcademia` ganhou `execucaoId?`** — opcional pra não quebrar séries antigas (de antes dessa funcionalidade existir), e pra saber a qual execução cada série pertence.
+3. **Funções novas em `src/lib/academia.ts`:** `iniciarExecucao` (copia os aparelhos do treino pro dia), `finalizarExecucao` (calcula a duração pela diferença de horário), `adicionarAparelhoExecucao`/`removerAparelhoExecucao` (só na execução do dia), `execucaoAtivaDoTreino` (acha a execução em andamento, se houver), `ultimaSerie` (acha a última vez que você fez esse aparelho, pra comparação), `formatarDuracao` (formata segundos em "48 min" ou "1h 05min"). `proximaSerie` passou a contar dentro da execução (antes contava por treino+data, que não fazia mais sentido com múltiplas execuções possíveis).
+4. **Tela Academia → aba Treinos:** abrir um treino agora mostra o plano (lista só de leitura, não dá mais pra registrar série direto por ali) + botão "Começar treino". Isso é a parte literal de "separar": enquanto não existe uma execução ativa, você só vê o que foi planejado, não registra nada.
+5. **Componente novo `PainelExecucao`:** aparece só quando o treino aberto tem uma execução em andamento. Mostra cronômetro ao vivo (atualiza a cada segundo), a lista de aparelhos daquela execução (que pode já ter sido editada), um botão "+ Adicionar exercício" (escolhe entre os aparelhos do catálogo que ainda não estão na execução), um "x" pra remover aparelho da execução, e "Finalizar treino" (pede confirmação, calcula e salva a duração). Tocar num aparelho abre a ficha de série de sempre (`FolhaSerie`), agora mostrando "Última vez: Xkg × Y (série Z)" acima dos campos, pra você comparar com o treino anterior nesse mesmo aparelho.
+6. **Histórico:** quando não há execução ativa, a tela mostra as execuções já finalizadas daquele treino (data + duração).
+
+**Por que isso não quebra nada:** `treinosAcademia` (o "montado") nunca é alterado por essas ações — só li o `aparelhoIds` dele pra criar a cópia inicial da execução. Séries e execuções antigas continuam existindo mesmo sem `execucaoId`; `ultimaSerie` ainda as enxerga normalmente.
+
+**Como validar:**
+1. Academia → Treinos → abrir um treino → confirmar que a lista aparece só pra leitura (sem o ícone de "+" de antes) e tem um botão "Começar treino".
+2. Tocar "Começar treino" → ver o cronômetro rodando, a lista de aparelhos virar clicável de novo, e os botões "+ Adicionar exercício"/"Finalizar treino".
+3. Tocar "+ Adicionar exercício" → escolher um aparelho que não estava no treino → confirmar que ele aparece na lista da execução (mas não no treino salvo, feche e abra de novo o treino sem execução ativa pra conferir).
+4. Tocar o "x" de um aparelho → confirmar que ele some da execução daquele dia.
+5. Registrar uma série de um aparelho que você já tinha feito antes → conferir que aparece "Última vez: ..." na ficha.
+6. Tocar "Finalizar treino" → confirmar → voltar pro treino: deve mostrar de novo o plano (sem execução ativa) + a execução recém-terminada no "Histórico de execuções", com a duração certa.
+
+**Arquivos novos:** `src/components/academia/painel-execucao.tsx`.
+**Arquivos alterados:** `src/types/index.ts`, `src/lib/academia.ts`, `src/lib/academia.test.ts`, `src/lib/storage.ts`, `src/lib/backup.ts`, `src/lib/backup-completo.test.ts`, `src/stores/useFinanceStore.ts`, `src/components/academia/tela-academia.tsx`, `src/components/academia/folha-serie.tsx`.
+
+- [ ] Pendente: rodar `vitest` e `npx tsc --noEmit` (só depois que você confirmar que terminei tudo) e testar esse fluxo no app de verdade.

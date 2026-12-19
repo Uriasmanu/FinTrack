@@ -4,9 +4,11 @@ import {
   eixosDoTipo,
   eixosFinalizacoes,
   eixosGeral,
+  fadigaJiujitsuPorGrupo,
   incluirTecnica,
   mediaPorTipo,
   nomeDuplicado,
+  registrarSessao,
   removerTecnica,
   ROTULOS_TIPO_TECNICA,
   somarContador,
@@ -15,7 +17,7 @@ import {
   tecnicasDoTipo,
   trocaApagaContadores,
 } from "@/lib/jiujitsu";
-import type { Tecnica, TipoTecnica } from "@/types";
+import type { SessaoJiujitsu, Tecnica, TipoTecnica } from "@/types";
 
 function tec(id: string, nome: string, tipo: TipoTecnica, confianca = 5, extras: Partial<Tecnica> = {}): Tecnica {
   return { id, nome, tipo, confianca, ...extras };
@@ -194,5 +196,36 @@ describe("eixos do radar", () => {
     expect(onze.eixos.map((x) => x.rotulo)).toEqual(Array.from({ length: 10 }, (_, i) => `T${String(i + 1).padStart(2, "0")}`));
     const empate = eixosDoTipo(g(11, () => 5, 1), "guarda")!;
     expect(empate.eixos.map((x) => x.rotulo)).toEqual(Array.from({ length: 10 }, (_, i) => `T${String(i + 1).padStart(2, "0")}`));
+  });
+});
+
+describe("registrarSessao", () => {
+  it("cria a sessão do dia", () => {
+    const r = registrarSessao([], ["t1"], ["abdomen"], "2026-12-19", "sj1");
+    expect(r).toEqual([{ id: "sj1", data: "2026-12-19", tecnicaIds: ["t1"], gruposMusculares: ["abdomen"] }]);
+  });
+
+  it("substitui a sessão existente do mesmo dia (upsert por data)", () => {
+    const sessoes: SessaoJiujitsu[] = [{ id: "sj1", data: "2026-12-19", tecnicaIds: ["t1"], gruposMusculares: ["abdomen"] }];
+    const r = registrarSessao(sessoes, ["t1", "t2"], ["abdomen", "quadriceps"], "2026-12-19", "sj2");
+    expect(r).toEqual([{ id: "sj2", data: "2026-12-19", tecnicaIds: ["t1", "t2"], gruposMusculares: ["abdomen", "quadriceps"] }]);
+  });
+
+  it("remove a sessão do dia quando nenhuma técnica é marcada", () => {
+    const sessoes: SessaoJiujitsu[] = [{ id: "sj1", data: "2026-12-19", tecnicaIds: ["t1"], gruposMusculares: ["abdomen"] }];
+    expect(registrarSessao(sessoes, [], [], "2026-12-19", "sj2")).toEqual([]);
+  });
+});
+
+describe("fadigaJiujitsuPorGrupo", () => {
+  it("marca fadiga média nos grupos de sessões dentro da janela de dias", () => {
+    const sessoes: SessaoJiujitsu[] = [
+      { id: "sj1", data: "2026-12-19", tecnicaIds: ["t1"], gruposMusculares: ["abdomen"] },
+      { id: "sj2", data: "2026-12-16", tecnicaIds: ["t2"], gruposMusculares: ["quadriceps"] },
+    ];
+    const r = fadigaJiujitsuPorGrupo(sessoes, "2026-12-19");
+    expect(r.abdomen).toBe(2);
+    expect(r.quadriceps).toBe(0);
+    expect(r.costas).toBe(0);
   });
 });

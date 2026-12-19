@@ -5,18 +5,18 @@ import { BarraInferiorAbas } from "@/components/barra-inferior-abas";
 import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
 import { CorpoAcademia } from "@/components/academia/corpo-academia";
-import { FolhaSerie } from "@/components/academia/folha-serie";
 import { FolhaTreino } from "@/components/academia/folha-treino";
 import { IMAGENS_APARELHOS } from "@/components/academia/imagens-aparelhos";
+import { PainelExecucao } from "@/components/academia/painel-execucao";
 import { Segmento } from "@/components/segmento";
 import {
   CATALOGO_APARELHOS,
   JANELA_FADIGA_DIAS,
   ROTULOS_GRUPO,
   aparelhoPorId,
+  execucaoAtivaDoTreino,
   fadigaPorGrupo,
-  proximaSerie,
-  type AparelhoAcademia,
+  formatarDuracao,
 } from "@/lib/academia";
 import { combinarFadiga, GRUPOS_MUSCULARES, type NivelFadiga } from "@/lib/corpo";
 import { hojeISO } from "@/lib/datas";
@@ -51,29 +51,32 @@ export function TelaAcademia() {
   const criarTreinoAcademia = useFinanceStore((s) => s.criarTreinoAcademia);
   const editarTreinoAcademia = useFinanceStore((s) => s.editarTreinoAcademia);
   const excluirTreinoAcademia = useFinanceStore((s) => s.excluirTreinoAcademia);
-  const registrarSerieAcademia = useFinanceStore((s) => s.registrarSerieAcademia);
+  const iniciarExecucaoTreino = useFinanceStore((s) => s.iniciarExecucaoTreino);
 
   const [aba, setAba] = useState<AbaAcademia>("visao");
   const [lado, setLado] = useState<"front" | "back">("front");
   const [treinoAbertoId, setTreinoAbertoId] = useState<string | null>(null);
   const [folhaTreino, setFolhaTreino] = useState<{ treino?: TreinoAcademia } | null>(null);
-  const [folhaSerie, setFolhaSerie] = useState<{ aparelho: AparelhoAcademia; treinoId: string } | null>(null);
   const [aparelhoAberto, setAparelhoAberto] = useState<string | null>(null);
   const cores = useCores();
 
   const treinos = dados?.treinosAcademia;
   const series = dados?.seriesAcademia;
-  const tecnicas = dados?.tecnicas;
+  const execucoes = dados?.execucoesTreino;
   const sessoesJiujitsu = dados?.sessoesJiujitsu;
   const hoje = hojeISO();
   const fadiga = useMemo(() => {
-    if (!series || !tecnicas || !sessoesJiujitsu) return null;
-    return combinarFadiga(fadigaPorGrupo(series, hoje), fadigaJiujitsuPorGrupo(sessoesJiujitsu, tecnicas, hoje));
-  }, [series, tecnicas, sessoesJiujitsu, hoje]);
+    if (!series || !sessoesJiujitsu) return null;
+    return combinarFadiga(fadigaPorGrupo(series, hoje), fadigaJiujitsuPorGrupo(sessoesJiujitsu, hoje));
+  }, [series, sessoesJiujitsu, hoje]);
 
-  if (!dados || !treinos || !series || !fadiga) return null;
+  if (!dados || !treinos || !series || !execucoes || !fadiga) return null;
 
   const treinoAberto = treinoAbertoId ? treinos.find((t) => t.id === treinoAbertoId) ?? null : null;
+  const execucaoAberta = treinoAberto ? execucaoAtivaDoTreino(execucoes, treinoAberto.id) : undefined;
+  const execucoesPassadas = treinoAberto
+    ? execucoes.filter((e) => e.treinoId === treinoAberto.id && e.fim).sort((a, b) => b.inicio.localeCompare(a.inicio))
+    : [];
 
   function mudarAba(v: AbaAcademia) {
     setAba(v);
@@ -141,33 +144,41 @@ export function TelaAcademia() {
             <Cartao>
               <View className="flex-row items-center justify-between pb-1">
                 <Text className="text-base font-semibold text-texto">{treinoAberto.nome}</Text>
-                <Pressable onPress={() => setFolhaTreino({ treino: treinoAberto })} className="p-1 active:opacity-70">
-                  <Ionicons name="pencil" size={18} color={cores.suave} />
-                </Pressable>
-              </View>
-              {treinoAberto.aparelhoIds.map((id) => {
-                const aparelho = aparelhoPorId(id);
-                if (!aparelho) return null;
-                const hojeNoAparelho = series.filter(
-                  (s) => s.treinoId === treinoAberto.id && s.aparelhoId === id && s.data === hoje
-                ).length;
-                return (
-                  <Pressable
-                    key={id}
-                    onPress={() => setFolhaSerie({ aparelho, treinoId: treinoAberto.id })}
-                    className="flex-row items-center justify-between py-2.5 active:opacity-70"
-                  >
-                    <View className="flex-1">
-                      <Text className="text-base text-texto">{aparelho.nome}</Text>
-                      <Text className="text-xs text-suave">
-                        {ROTULOS_GRUPO[aparelho.grupo]} · {hojeNoAparelho > 0 ? `${hojeNoAparelho} séries hoje` : "nenhuma série hoje"}
-                      </Text>
-                    </View>
-                    <Ionicons name="add-circle-outline" size={22} color={cores.marca} />
+                {!execucaoAberta ? (
+                  <Pressable onPress={() => setFolhaTreino({ treino: treinoAberto })} className="p-1 active:opacity-70">
+                    <Ionicons name="pencil" size={18} color={cores.suave} />
                   </Pressable>
-                );
-              })}
+                ) : null}
+              </View>
+              {!execucaoAberta
+                ? treinoAberto.aparelhoIds.map((id, i) => {
+                    const aparelho = aparelhoPorId(id);
+                    if (!aparelho) return null;
+                    return (
+                      <View key={id} className={`py-2 ${i > 0 ? "border-t border-borda" : ""}`}>
+                        <Text className="text-base text-texto">{aparelho.nome}</Text>
+                        <Text className="text-xs text-suave">{ROTULOS_GRUPO[aparelho.grupo]}</Text>
+                      </View>
+                    );
+                  })
+                : null}
             </Cartao>
+
+            {!execucaoAberta ? <Botao titulo="Começar treino" onPress={() => void iniciarExecucaoTreino(treinoAberto.id)} /> : null}
+
+            {execucaoAberta ? <PainelExecucao execucao={execucaoAberta} series={series} /> : null}
+
+            {!execucaoAberta && execucoesPassadas.length > 0 ? (
+              <Cartao>
+                <Text className="pb-1 text-sm font-semibold text-suave">Histórico de execuções</Text>
+                {execucoesPassadas.map((e, i) => (
+                  <View key={e.id} className={`flex-row items-center justify-between py-2 ${i > 0 ? "border-t border-borda" : ""}`}>
+                    <Text className="text-sm text-texto">{e.data}</Text>
+                    <Text className="text-xs text-suave">{formatarDuracao(e.duracaoSegundos ?? 0)}</Text>
+                  </View>
+                ))}
+              </Cartao>
+            ) : null}
           </>
         )
       ) : null}
@@ -231,16 +242,6 @@ export function TelaAcademia() {
                 }
               : undefined
           }
-        />
-      ) : null}
-
-      {folhaSerie ? (
-        <FolhaSerie
-          aparelho={folhaSerie.aparelho}
-          treinoId={folhaSerie.treinoId}
-          numeroSugerido={proximaSerie(series, folhaSerie.treinoId, folhaSerie.aparelho.id, hoje)}
-          onFechar={() => setFolhaSerie(null)}
-          onSalvar={registrarSerieAcademia}
         />
       ) : null}
     </View>

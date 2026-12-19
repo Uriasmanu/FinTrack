@@ -5,12 +5,14 @@ import { Campo } from "@/components/campo";
 import { ModalFormulario } from "@/components/modal-formulario";
 import { hojeISO } from "@/lib/datas";
 import type { AparelhoAcademia } from "@/lib/academia";
-import type { EntradaSerieAcademia } from "@/types";
+import type { EntradaSerieAcademia, SerieAcademia } from "@/types";
 
 type Props = {
   aparelho: AparelhoAcademia;
   treinoId: string;
   numeroSugerido: number;
+  ultimaVez?: SerieAcademia;
+  execucaoId?: string;
   onFechar: () => void;
   onSalvar: (entrada: EntradaSerieAcademia) => Promise<void>;
 };
@@ -19,7 +21,7 @@ function paraNumero(texto: string): number {
   return Number(texto.replace(",", "."));
 }
 
-export function FolhaSerie({ aparelho, treinoId, numeroSugerido, onFechar, onSalvar }: Props) {
+export function FolhaSerie({ aparelho, treinoId, numeroSugerido, ultimaVez, execucaoId, onFechar, onSalvar }: Props) {
   const [carga, setCarga] = useState("");
   const [reps, setReps] = useState("");
   const [numeroSerie, setNumeroSerie] = useState(String(numeroSugerido));
@@ -44,7 +46,15 @@ export function FolhaSerie({ aparelho, treinoId, numeroSugerido, onFechar, onSal
     }
     setSalvando(true);
     try {
-      await onSalvar({ treinoId, aparelhoId: aparelho.id, data: hojeISO(), carga: cargaNum, reps: repsNum, serie: serieNum });
+      await onSalvar({
+        treinoId,
+        aparelhoId: aparelho.id,
+        data: hojeISO(),
+        carga: cargaNum,
+        reps: repsNum,
+        serie: serieNum,
+        ...(execucaoId ? { execucaoId } : {}),
+      });
       onFechar();
     } catch {
       setErro("Não foi possível salvar a série.");
@@ -57,6 +67,11 @@ export function FolhaSerie({ aparelho, treinoId, numeroSugerido, onFechar, onSal
     <ModalFormulario onFechar={onFechar}>
       <Text className="text-2xl font-bold tracking-tight text-texto">Registrar série</Text>
       <Text className="text-base text-suave">{aparelho.nome}</Text>
+      {ultimaVez ? (
+        <Text className="text-xs text-suave">
+          Última vez ({ultimaVez.data}): {ultimaVez.carga}kg × {ultimaVez.reps} (série {ultimaVez.serie})
+        </Text>
+      ) : null}
       <Campo rotulo="Carga (kg)" valor={carga} onChangeText={setCarga} teclado="decimal-pad" placeholder="40" />
       <Campo rotulo="Repetições" valor={reps} onChangeText={setReps} teclado="number-pad" placeholder="10" />
       <Campo rotulo="Série nº" valor={numeroSerie} onChangeText={setNumeroSerie} teclado="number-pad" erro={erro} />

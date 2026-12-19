@@ -1,16 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
+  adicionarAparelhoExecucao,
   CATALOGO_APARELHOS,
   criarTreino,
   editarTreino,
+  execucaoAtivaDoTreino,
   fadigaPorGrupo,
+  finalizarExecucao,
+  formatarDuracao,
+  iniciarExecucao,
   nivelPorQuantidade,
   nomeTreinoDuplicado,
+  proximaSerie,
   registrarSerie,
+  removerAparelhoExecucao,
   removerSerie,
   removerTreino,
+  ultimaSerie,
 } from "@/lib/academia";
-import type { SerieAcademia, TreinoAcademia } from "@/types";
+import type { ExecucaoTreino, SerieAcademia, TreinoAcademia } from "@/types";
 
 const SUPINO = CATALOGO_APARELHOS.find((a) => a.id === "supino-reto")!;
 const PUXADA = CATALOGO_APARELHOS.find((a) => a.id === "puxada-frente")!;
@@ -84,18 +92,98 @@ describe("fadigaPorGrupo", () => {
       serie({ id: "d", data: "2026-12-20" }), // data futura, fora
     ];
     const r = fadigaPorGrupo(series, "2026-12-19");
-    expect(r.peito).toBe(1); // 2 séries dentro da janela -> nível baixa
+    expect(r.peitoral).toBe(1); // 2 séries dentro da janela -> nível baixa
   });
 
   it("ignora série de aparelho que não existe mais no catálogo", () => {
     const series = [serie({ aparelhoId: "nao-existe" })];
     const r = fadigaPorGrupo(series, "2026-12-19");
-    expect(r.peito).toBe(0);
+    expect(r.peitoral).toBe(0);
   });
 
   it("soma séries de aparelhos diferentes do mesmo grupo", () => {
     const series = Array.from({ length: 8 }, (_, i) => serie({ id: `s${i}`, aparelhoId: PUXADA.id, data: "2026-12-19" }));
     const r = fadigaPorGrupo(series, "2026-12-19");
     expect(r.costas).toBe(2); // 8 séries -> média
+  });
+});
+
+describe("execução de treino", () => {
+  const TREINO: TreinoAcademia = { id: "t1", nome: "Treino A", aparelhoIds: [SUPINO.id, PUXADA.id] };
+
+  it("inicia execução copiando os aparelhos do treino, sem alterar o treino", () => {
+    const r = iniciarExecucao([], TREINO, "e1", "2026-12-19T10:00:00Z", "2026-12-19");
+    expect(r).toEqual([
+      { id: "e1", treinoId: "t1", data: "2026-12-19", aparelhoIds: [SUPINO.id, PUXADA.id], inicio: "2026-12-19T10:00:00Z" },
+    ]);
+  });
+
+  it("finaliza execução calculando a duração", () => {
+    const execucoes = iniciarExecucao([], TREINO, "e1", "2026-12-19T10:00:00Z", "2026-12-19");
+    const r = finalizarExecucao(execucoes, "e1", "2026-12-19T10:48:00Z");
+    expect(r[0].fim).toBe("2026-12-19T10:48:00Z");
+    expect(r[0].duracaoSegundos).toBe(2880);
+  });
+
+  it("não refinaliza uma execução já finalizada", () => {
+    const execucoes: ExecucaoTreino[] = [
+      { id: "e1", treinoId: "t1", data: "2026-12-19", aparelhoIds: [SUPINO.id], inicio: "2026-12-19T10:00:00Z", fim: "2026-12-19T10:30:00Z", duracaoSegundos: 1800 },
+    ];
+    const r = finalizarExecucao(execucoes, "e1", "2026-12-19T11:00:00Z");
+    expect(r).toEqual(execucoes);
+  });
+
+  it("adiciona e remove aparelho só na execução, sem tocar o treino planejado", () => {
+    const execucoes = iniciarExecucao([], TREINO, "e1", "2026-12-19T10:00:00Z", "2026-12-19");
+    const comExtra = adicionarAparelhoExecucao(execucoes, "e1", "leg-press");
+    expect(comExtra[0].aparelhoIds).toEqual([SUPINO.id, PUXADA.id, "leg-press"]);
+    const semSupino = removerAparelhoExecucao(comExtra, "e1", SUPINO.id);
+    expect(semSupino[0].aparelhoIds).toEqual([PUXADA.id, "leg-press"]);
+  });
+
+  it("encontra a execução ativa (sem fim) de um treino", () => {
+    const execucoes: ExecucaoTreino[] = [
+      { id: "e1", treinoId: "t1", data: "2026-12-18", aparelhoIds: [], inicio: "x", fim: "y", duracaoSegundos: 10 },
+      { id: "e2", treinoId: "t1", data: "2026-12-19", aparelhoIds: [], inicio: "x" },
+    ];
+    expect(execucaoAtivaDoTreino(execucoes, "t1")?.id).toBe("e2");
+    expect(execucaoAtivaDoTreino(execucoes, "outro")).toBeUndefined();
+  });
+});
+
+describe("ultimaSerie", () => {
+  it("devolve a série mais recente desse aparelho", () => {
+    const series = [
+      serie({ id: "s1", aparelhoId: SUPINO.id, criadoEm: "2026-12-10T10:00:00Z" }),
+      serie({ id: "s2", aparelhoId: SUPINO.id, criadoEm: "2026-12-17T10:00:00Z" }),
+      serie({ id: "s3", aparelhoId: PUXADA.id, criadoEm: "2026-12-19T10:00:00Z" }),
+    ];
+    expect(ultimaSerie(series, SUPINO.id)?.id).toBe("s2");
+  });
+
+  it("ignora as séries da execução atual, ainda em andamento", () => {
+    const series = [
+      serie({ id: "s1", aparelhoId: SUPINO.id, criadoEm: "2026-12-10T10:00:00Z" }),
+      serie({ id: "s2", aparelhoId: SUPINO.id, criadoEm: "2026-12-19T10:00:00Z", execucaoId: "e-atual" }),
+    ];
+    expect(ultimaSerie(series, SUPINO.id, "e-atual")?.id).toBe("s1");
+  });
+});
+
+describe("proximaSerie", () => {
+  it("numera as séries dentro da mesma execução", () => {
+    const series = [serie({ id: "s1", execucaoId: "e1" }), serie({ id: "s2", execucaoId: "e1" })];
+    expect(proximaSerie(series, "e1", SUPINO.id)).toBe(3);
+    expect(proximaSerie(series, "e2", SUPINO.id)).toBe(1);
+  });
+});
+
+describe("formatarDuracao", () => {
+  it("mostra minutos abaixo de uma hora", () => {
+    expect(formatarDuracao(48 * 60)).toBe("48 min");
+  });
+
+  it("mostra horas e minutos acima de uma hora", () => {
+    expect(formatarDuracao(65 * 60)).toBe("1h 05min");
   });
 });

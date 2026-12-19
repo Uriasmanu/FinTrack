@@ -1,4 +1,4 @@
-import type { EntradaSerieAcademia, EntradaTreinoAcademia, SerieAcademia, TreinoAcademia } from "@/types";
+import type { EntradaSerieAcademia, EntradaTreinoAcademia, ExecucaoTreino, SerieAcademia, TreinoAcademia } from "@/types";
 import { normalizarTexto } from "@/lib/mercado-produtos";
 import { diasEntre, GRUPOS_MUSCULARES, JANELA_FADIGA_DIAS, nivelPorQuantidade, type GrupoMuscular, type NivelFadiga } from "@/lib/corpo";
 
@@ -78,8 +78,49 @@ export function removerSerie(series: SerieAcademia[], id: string): SerieAcademia
   return series.filter((s) => s.id !== id);
 }
 
-export function proximaSerie(series: SerieAcademia[], treinoId: string, aparelhoId: string, data: string): number {
-  return series.filter((s) => s.treinoId === treinoId && s.aparelhoId === aparelhoId && s.data === data).length + 1;
+export function proximaSerie(series: SerieAcademia[], execucaoId: string, aparelhoId: string): number {
+  return series.filter((s) => s.execucaoId === execucaoId && s.aparelhoId === aparelhoId).length + 1;
+}
+
+/** Última série registrada desse aparelho, pra comparar progresso; ignora a execução atual (ainda em andamento). */
+export function ultimaSerie(series: SerieAcademia[], aparelhoId: string, ignorarExecucaoId?: string): SerieAcademia | undefined {
+  return [...series]
+    .filter((s) => s.aparelhoId === aparelhoId && (!ignorarExecucaoId || s.execucaoId !== ignorarExecucaoId))
+    .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))[0];
+}
+
+/** Treino montado (TreinoAcademia) nunca muda aqui; a execução guarda sua própria cópia de aparelhos, editável só para o dia. */
+export function iniciarExecucao(execucoes: ExecucaoTreino[], treino: TreinoAcademia, id: string, agora: string, hoje: string): ExecucaoTreino[] {
+  return [...execucoes, { id, treinoId: treino.id, data: hoje, aparelhoIds: [...treino.aparelhoIds], inicio: agora }];
+}
+
+export function finalizarExecucao(execucoes: ExecucaoTreino[], id: string, agora: string): ExecucaoTreino[] {
+  return execucoes.map((e) => {
+    if (e.id !== id || e.fim) return e;
+    const duracaoSegundos = Math.max(0, Math.round((new Date(agora).getTime() - new Date(e.inicio).getTime()) / 1000));
+    return { ...e, fim: agora, duracaoSegundos };
+  });
+}
+
+export function adicionarAparelhoExecucao(execucoes: ExecucaoTreino[], id: string, aparelhoId: string): ExecucaoTreino[] {
+  return execucoes.map((e) => (e.id === id && !e.aparelhoIds.includes(aparelhoId) ? { ...e, aparelhoIds: [...e.aparelhoIds, aparelhoId] } : e));
+}
+
+export function removerAparelhoExecucao(execucoes: ExecucaoTreino[], id: string, aparelhoId: string): ExecucaoTreino[] {
+  return execucoes.map((e) => (e.id === id ? { ...e, aparelhoIds: e.aparelhoIds.filter((a) => a !== aparelhoId) } : e));
+}
+
+/** Execução do dia ainda em andamento (sem fim) desse treino, se houver. */
+export function execucaoAtivaDoTreino(execucoes: ExecucaoTreino[], treinoId: string): ExecucaoTreino | undefined {
+  return execucoes.find((e) => e.treinoId === treinoId && !e.fim);
+}
+
+export function formatarDuracao(segundos: number): string {
+  const minutos = Math.round(segundos / 60);
+  if (minutos < 60) return `${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  return `${horas}h ${String(resto).padStart(2, "0")}min`;
 }
 
 /** Conta séries dos últimos JANELA_FADIGA_DIAS dias (hoje incluso) por grupo muscular. */

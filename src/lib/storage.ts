@@ -24,6 +24,7 @@ function criarDadosNovos(): DadosApp {
     sessoesJiujitsu: [],
     treinosAcademia: [],
     seriesAcademia: [],
+    execucoesTreino: [],
     config: {
       salario: 0,
       tema: Appearance.getColorScheme() === "dark" ? "escuro" : "claro",

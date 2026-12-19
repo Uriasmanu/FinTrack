@@ -74,17 +74,16 @@ export interface Tecnica {
   /** Contadores só existem em técnica do Tipo Finalização. */
   finalizei?: number;
   finalizaram?: number;
-  /** Grupos musculares que esta técnica fadiga, definidos pelo próprio usuário. */
-  gruposMusculares?: GrupoMuscular[];
 }
 
 export type EntradaTecnica = Omit<Tecnica, "id">;
 
-/** Sessão de Jiu-jitsu: técnicas treinadas num dia, para contar fadiga muscular. */
+/** Sessão de Jiu-jitsu: técnicas treinadas num dia, e os grupos musculares sentidos naquele treino. */
 export interface SessaoJiujitsu {
   id: string;
   data: string;
   tecnicaIds: string[];
+  gruposMusculares: GrupoMuscular[];
 }
 
 export type EntradaSessaoJiujitsu = Omit<SessaoJiujitsu, "id">;
@@ -284,9 +283,23 @@ export interface SerieAcademia {
   reps: number;
   serie: number;
   criadoEm: string;
+  /** Execução em que a série foi registrada; ausente em séries de antes dessa funcionalidade. */
+  execucaoId?: string;
 }
 
 export type EntradaSerieAcademia = Omit<SerieAcademia, "id" | "criadoEm">;
+
+/** Treino executado de verdade num dia: separado do treino planejado (TreinoAcademia), que não muda. */
+export interface ExecucaoTreino {
+  id: string;
+  treinoId: string;
+  data: string;
+  /** Aparelhos do treino naquele dia: começa como cópia do planejado, mas pode ganhar/perder itens só ali. */
+  aparelhoIds: string[];
+  inicio: string;
+  fim?: string;
+  duracaoSegundos?: number;
+}
 
 export interface DadosApp {
   transacoes: Transacao[];
@@ -303,4 +316,5 @@ export interface DadosApp {
   sessoesJiujitsu: SessaoJiujitsu[];
   treinosAcademia: TreinoAcademia[];
   seriesAcademia: SerieAcademia[];
+  execucoesTreino: ExecucaoTreino[];
 }

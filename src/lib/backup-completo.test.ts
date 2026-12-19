@@ -52,14 +52,17 @@ const completo: DadosApp = {
     },
   ],
   calibragens: [{ id: "cal1", data: "2026-11-20", psi: 32 }],
-  sessoesJiujitsu: [{ id: "sj1", data: "2026-12-19", tecnicaIds: ["b"] }],
+  sessoesJiujitsu: [{ id: "sj1", data: "2026-12-19", tecnicaIds: ["b"], gruposMusculares: ["abdomen", "quadriceps"] }],
   treinosAcademia: [{ id: "tr1", nome: "Treino A — Peito e tríceps", aparelhoIds: ["supino-reto", "triceps-polia"] }],
   seriesAcademia: [
-    { id: "sa1", treinoId: "tr1", aparelhoId: "supino-reto", data: "2026-12-19", carga: 40, reps: 10, serie: 1, criadoEm: "2026-12-19T10:00:00Z" },
+    { id: "sa1", treinoId: "tr1", aparelhoId: "supino-reto", data: "2026-12-19", carga: 40, reps: 10, serie: 1, criadoEm: "2026-12-19T10:00:00Z", execucaoId: "ex1" },
+  ],
+  execucoesTreino: [
+    { id: "ex1", treinoId: "tr1", data: "2026-12-19", aparelhoIds: ["supino-reto", "triceps-polia"], inicio: "2026-12-19T10:00:00Z", fim: "2026-12-19T10:48:00Z", duracaoSegundos: 2880 },
   ],
   tecnicas: [
     { id: "a", nome: "Puxada de guarda", tipo: "chamada_guarda", confianca: 4 },
-    { id: "b", nome: "Guarda fechada", tipo: "guarda", confianca: 7, contextos: { pesado: 6, azul: 4, preta: 0 }, gruposMusculares: ["abdomen", "quadriceps"] },
+    { id: "b", nome: "Guarda fechada", tipo: "guarda", confianca: 7, contextos: { pesado: 6, azul: 4, preta: 0 } },
     { id: "c", nome: "Costas", tipo: "controle", confianca: 6, defesa: 4 },
     { id: "f", nome: "Leglock", tipo: "finalizacao", confianca: 0, soDefesa: true, defesa: 3 },
     { id: "d", nome: "Queda de quadril", tipo: "queda", confianca: 3 },
