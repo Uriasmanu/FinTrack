@@ -284,4 +284,24 @@ Isso também deixou o corpo (aba Visão) mais preciso: cada grupo agora acende s
 **Arquivos alterados:** `src/components/academia/painel-execucao.tsx` (reescrito).
 **Mockups:** mantido só `mockup/academia-execucao.html` (os outros 5 foram descartados).
 
+## Ajustes 2026-12-19 (madrugada 11) — lembrete de treino esquecido em andamento
+
+**O pedido:** "o app tem que me lembrar de finalizar o treino" — se você começa um treino e esquece de apertar "Finalizar", ele fica pendurado pra sempre (sem duração salva, "em andamento" travado na tela).
+
+**Raciocínio:** o app já tem um sistema de lembretes/notificações locais pronto (usado hoje pra avisar despesa vencendo, pneu pra calibrar, produto do mercado acabando e dividendo de FII caindo) — é só um "calendário de avisos" que recalcula sempre que os dados mudam. Em vez de inventar um sistema novo, só ensinei esse calendário a também avisar sobre treino: pensa nele como um despertador que você reprograma automaticamente toda vez que algo relevante muda nos seus dados; eu só adicionei mais um tipo de evento que ele sabe colocar no despertador.
+
+**O que mudou:**
+1. `src/lib/lembretes.ts`: pra toda `ExecucaoTreino` sem `fim` (ou seja, ainda em andamento), agenda um aviso pra **2 horas depois do início** dela, com o título "Ainda treinando?" e um toque nele leva direto pra tela Academia.
+2. `src/lib/notificacoes.ts`: o recálculo automático dos lembretes agora também é disparado quando `execucoesTreino` muda (começar ou finalizar um treino), e tocar o aviso agora sabe abrir `/academia`.
+3. Esse lembrete usa a mesma chave geral "Lembretes ativos" que já existe em Configurações (hoje reaproveitada por todos os tipos de aviso) — se você desligar lembretes, esse também para.
+4. Se você finalizar o treino antes das 2 horas, o próprio recálculo automático cancela o aviso (porque a execução deixa de estar "sem fim"). Se você começar um treino novo, um aviso novo entra na lista.
+
+**Como validar:**
+1. Em Configurações, conferir que "Lembretes ativos" está ligado (e que o app já tem permissão de notificação).
+2. Academia → começar um treino → esperar a notificação chegar 2h depois (ou, pra testar mais rápido, ajustar `HORAS_LEMBRETE_TREINO` temporariamente pra um valor bem menor e depois devolver).
+3. Tocar na notificação → confirmar que abre a tela Academia.
+4. Finalizar o treino antes do horário do aviso → confirmar (no código/teste) que ele some da lista de agendados.
+
+**Arquivos alterados:** `src/lib/lembretes.ts`, `src/lib/lembretes.test.ts`, `src/lib/notificacoes.ts`.
+
 - [ ] Pendente: rodar `vitest` e `npx tsc --noEmit` (só depois que você confirmar que terminei tudo) e testar esse fluxo no app de verdade.

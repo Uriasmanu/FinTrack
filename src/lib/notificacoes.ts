@@ -78,7 +78,8 @@ export function iniciarLembretes(): () => void {
       (a.transacoes === b?.transacoes &&
         a.calibragens === b?.calibragens &&
         a.config === b?.config &&
-        a.comprasMercado === b?.comprasMercado)
+        a.comprasMercado === b?.comprasMercado &&
+        a.execucoesTreino === b?.execucoesTreino)
     ) {
       return;
     }
@@ -106,6 +107,7 @@ export function useAbrirDestinoDoLembrete(pronto: boolean): void {
     if (resposta.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
     tratada.current = resposta;
     const destino = resposta.notification.request.content.data?.destino;
-    if (destino === "/carro" || destino === "/(tabs)/transacoes" || destino === "/(tabs)/mercado") router.push(destino as never);
+    if (destino === "/carro" || destino === "/(tabs)/transacoes" || destino === "/(tabs)/mercado" || destino === "/academia")
+      router.push(destino as never);
   }, [pronto, resposta]);
 }

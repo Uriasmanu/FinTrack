@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { planejarLembretes } from "@/lib/lembretes";
 import { adicionarDias } from "@/lib/datas-serie";
-import type { Calibragem, Config, Transacao } from "@/types";
+import type { Calibragem, Config, ExecucaoTreino, Transacao } from "@/types";
 
 function despesa(id: string, data: string, campos: Partial<Transacao> = {}): Transacao {
   return {
@@ -190,5 +190,34 @@ describe("lembrete de dividendo do FII", () => {
 
   it("ativo inativo não gera lembrete", () => {
     expect(planejarLembretes({ ...dados([]), ativosFii: [ativoFii({ ativo: false })] }, AGORA)).toEqual([]);
+  });
+});
+
+const INICIO_1H_ANTES = new Date(2026, 10, 30, 7, 0).toISOString();
+
+function execucao(p: Partial<ExecucaoTreino> = {}): ExecucaoTreino {
+  return { id: "e1", treinoId: "t1", data: "2026-11-30", aparelhoIds: ["supino-reto"], inicio: INICIO_1H_ANTES, ...p };
+}
+
+describe("lembrete de treino em andamento", () => {
+  it("agenda 2h depois do início de uma execução ainda sem fim", () => {
+    const r = planejarLembretes({ ...dados([]), execucoesTreino: [execucao()] }, AGORA);
+    expect(r).toHaveLength(1);
+    expect(r[0].id).toBe("treino-e1");
+    expect(r[0].destino).toBe("/academia");
+    expect(r[0].quando).toEqual(new Date(new Date(INICIO_1H_ANTES).getTime() + 2 * 60 * 60 * 1000));
+  });
+
+  it("execução já finalizada não gera lembrete", () => {
+    const r = planejarLembretes({ ...dados([]), execucoesTreino: [execucao({ fim: new Date(2026, 10, 30, 7, 30).toISOString() })] }, AGORA);
+    expect(r).toEqual([]);
+  });
+
+  it("lembrete no passado é filtrado, como os outros tipos", () => {
+    const r = planejarLembretes(
+      { ...dados([]), execucoesTreino: [execucao({ inicio: new Date(2020, 0, 1, 8, 0).toISOString() })] },
+      AGORA
+    );
+    expect(r).toEqual([]);
   });
 });

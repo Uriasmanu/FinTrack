@@ -9,6 +9,7 @@ import { diasNoMes, navegarMes, periodoDe, primeiroDia } from "@/lib/periodo";
 export const JANELA_DIAS_PAGAMENTO = 60;
 export const DIAS_CALIBRAGEM_ATRASADA = 14;
 export const DIAS_REPOSICAO_ATRASADA = 14;
+export const HORAS_LEMBRETE_TREINO = 2;
 export const MAX_LEMBRETES = 60;
 
 export interface LembreteAgendado {
@@ -16,7 +17,7 @@ export interface LembreteAgendado {
   quando: Date;
   titulo: string;
   corpo: string;
-  destino: "/(tabs)/transacoes" | "/carro" | "/(tabs)/mercado" | "/investimentos";
+  destino: "/(tabs)/transacoes" | "/carro" | "/(tabs)/mercado" | "/investimentos" | "/academia";
 }
 
 /** Próxima ocorrência do dia do dividendo a partir de hoje; dia maior que o mês tem é limitado ao último dia dele. */
@@ -37,7 +38,7 @@ function quandoDe(data: string, hora: string): Date {
 /** Decide o que agendar a partir dos dados; só entra o que ainda vai acontecer depois de `agora`. */
 export function planejarLembretes(
   dados: Pick<DadosApp, "transacoes" | "calibragens" | "config"> &
-    Partial<Pick<DadosApp, "produtosMercado" | "comprasMercado" | "ativosFii">>,
+    Partial<Pick<DadosApp, "produtosMercado" | "comprasMercado" | "ativosFii" | "execucoesTreino">>,
   agora: Date
 ): LembreteAgendado[] {
   const { lembretesAtivos, horaLembrete, intervaloCalibragemDias } = configCarro(dados.config);
@@ -109,6 +110,17 @@ export function planejarLembretes(
       titulo: "Dividendo pode cair hoje",
       corpo: `${ativoFii.ticker} paga dividendo hoje.`,
       destino: "/investimentos",
+    });
+  }
+
+  for (const execucao of dados.execucoesTreino ?? []) {
+    if (execucao.fim) continue;
+    lembretes.push({
+      id: `treino-${execucao.id}`,
+      quando: new Date(new Date(execucao.inicio).getTime() + HORAS_LEMBRETE_TREINO * 60 * 60 * 1000),
+      titulo: "Ainda treinando?",
+      corpo: "Um treino ficou em andamento há um tempo. Não esqueça de finalizar pra guardar a duração certinha.",
+      destino: "/academia",
     });
   }
 
