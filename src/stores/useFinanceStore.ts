@@ -10,9 +10,12 @@ import type {
   AtivoFii,
   EntradaCompraMercado,
   EntradaTecnica,
+  EntradaSerieAcademia,
+  EntradaTreinoAcademia,
   ProdutoMercado,
 } from "@/types";
 import { incluirTecnica, removerTecnica, substituirTecnica } from "@/lib/jiujitsu";
+import { criarTreino, editarTreino, registrarSerie, removerSerie, removerTreino } from "@/lib/academia";
 import { storage } from "@/lib/storage";
 import { gerarId } from "@/lib/uuid";
 import { registrarCompra, type EstadoMercado } from "@/lib/mercado-compras";
@@ -131,6 +134,13 @@ interface FinanceState {
   adicionarTecnica: (entrada: EntradaTecnica) => Promise<"ok" | "duplicado">;
   editarTecnica: (id: string, entrada: EntradaTecnica) => Promise<"ok" | "duplicado">;
   excluirTecnica: (id: string) => Promise<"ok">;
+
+  // Academia
+  criarTreinoAcademia: (entrada: EntradaTreinoAcademia) => Promise<"ok" | "duplicado" | "sem_aparelhos">;
+  editarTreinoAcademia: (id: string, entrada: EntradaTreinoAcademia) => Promise<"ok" | "duplicado" | "sem_aparelhos">;
+  excluirTreinoAcademia: (id: string) => Promise<void>;
+  registrarSerieAcademia: (entrada: EntradaSerieAcademia) => Promise<void>;
+  excluirSerieAcademia: (id: string) => Promise<void>;
 }
 
 async function salvar(state: DadosApp) {
@@ -211,6 +221,21 @@ async function gravarJiujitsu(
   set: (parcial: { dados: DadosApp }) => void,
   anterior: DadosApp,
   novo: Pick<DadosApp, "tecnicas">
+) {
+  const dados: DadosApp = { ...anterior, ...novo };
+  set({ dados });
+  try {
+    await salvar(dados);
+  } catch (erro) {
+    set({ dados: anterior });
+    throw erro;
+  }
+}
+
+async function gravarAcademia(
+  set: (parcial: { dados: DadosApp }) => void,
+  anterior: DadosApp,
+  novo: Partial<Pick<DadosApp, "treinosAcademia" | "seriesAcademia">>
 ) {
   const dados: DadosApp = { ...anterior, ...novo };
   set({ dados });
@@ -1044,5 +1069,44 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (!state) return "ok";
     await gravarJiujitsu(set, state, { tecnicas: removerTecnica(state.tecnicas, id) });
     return "ok";
+  },
+
+  // ==================== Academia ====================
+
+  criarTreinoAcademia: async (entrada) => {
+    const state = get().dados;
+    if (!state) return "ok";
+    const r = criarTreino(state.treinosAcademia, entrada, gerarId());
+    if (typeof r === "string") return r;
+    await gravarAcademia(set, state, { treinosAcademia: r });
+    return "ok";
+  },
+
+  editarTreinoAcademia: async (id, entrada) => {
+    const state = get().dados;
+    if (!state) return "ok";
+    const r = editarTreino(state.treinosAcademia, id, entrada);
+    if (typeof r === "string") return r;
+    await gravarAcademia(set, state, { treinosAcademia: r });
+    return "ok";
+  },
+
+  excluirTreinoAcademia: async (id) => {
+    const state = get().dados;
+    if (!state) return;
+    await gravarAcademia(set, state, { treinosAcademia: removerTreino(state.treinosAcademia, id) });
+  },
+
+  registrarSerieAcademia: async (entrada) => {
+    const state = get().dados;
+    if (!state) return;
+    const series = registrarSerie(state.seriesAcademia, entrada, gerarId(), new Date().toISOString());
+    await gravarAcademia(set, state, { seriesAcademia: series });
+  },
+
+  excluirSerieAcademia: async (id) => {
+    const state = get().dados;
+    if (!state) return;
+    await gravarAcademia(set, state, { seriesAcademia: removerSerie(state.seriesAcademia, id) });
   },
 }));

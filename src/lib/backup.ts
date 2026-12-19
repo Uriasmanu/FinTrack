@@ -1,4 +1,4 @@
-import type { DadosApp, SegmentoFii, Tecnica, TipoTecnica, UnidadeMedida } from "@/types";
+import type { DadosApp, SegmentoFii, SerieAcademia, Tecnica, TipoTecnica, TreinoAcademia, UnidadeMedida } from "@/types";
 import { confiancaValida, contadorValido, limparContextos, TIPOS_TECNICA } from "@/lib/jiujitsu";
 import { obterConfigDefault } from "@/data/defaults";
 import { departamentoValido } from "@/lib/departamentos-mercado";
@@ -234,6 +234,30 @@ function normalizarConfigCarro(config: Partial<DadosApp["config"]>): Partial<Dad
   };
 }
 
+function normalizarTreinoAcademia(t: Objeto): TreinoAcademia | null {
+  if (typeof t.id !== "string" || typeof t.nome !== "string" || !t.nome.trim()) return null;
+  if (!Array.isArray(t.aparelhoIds) || t.aparelhoIds.length === 0 || !t.aparelhoIds.every((a) => typeof a === "string")) return null;
+  return { id: t.id, nome: t.nome, aparelhoIds: t.aparelhoIds as string[] };
+}
+
+function normalizarSerieAcademia(s: Objeto): SerieAcademia | null {
+  if (typeof s.id !== "string" || typeof s.treinoId !== "string" || typeof s.aparelhoId !== "string") return null;
+  if (typeof s.data !== "string" || !dataExiste(s.data)) return null;
+  if (!ehNumeroFinito(s.carga) || s.carga < 0) return null;
+  if (!ehNumeroFinito(s.reps) || s.reps <= 0) return null;
+  if (!Number.isInteger(s.serie) || (s.serie as number) <= 0) return null;
+  return {
+    id: s.id,
+    treinoId: s.treinoId,
+    aparelhoId: s.aparelhoId,
+    data: s.data,
+    carga: s.carga,
+    reps: s.reps,
+    serie: s.serie as number,
+    criadoEm: typeof s.criadoEm === "string" ? s.criadoEm : `${s.data}T00:00:00.000Z`,
+  };
+}
+
 /** Separa "nada armazenado" de "armazenado mas ilegível", para não apagar o segundo em silêncio. */
 export function lerArmazenado(texto: string | undefined): { dados: DadosApp | null; corrompido: boolean } {
   if (!texto) return { dados: null, corrompido: false };
@@ -280,6 +304,14 @@ export function parseBackup(json: string): DadosApp | null {
       return calibragem ? [calibragem] : [];
     }),
     tecnicas: normalizarTecnicas(bruto.tecnicas),
+    treinosAcademia: lista<Objeto>(bruto.treinosAcademia).flatMap((t) => {
+      const treino = normalizarTreinoAcademia(t);
+      return treino ? [treino] : [];
+    }),
+    seriesAcademia: lista<Objeto>(bruto.seriesAcademia).flatMap((s) => {
+      const serieNormalizada = normalizarSerieAcademia(s);
+      return serieNormalizada ? [serieNormalizada] : [];
+    }),
     config: {
       ...padrao,
       ...config,

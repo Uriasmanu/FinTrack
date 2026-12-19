@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Text } from "react-native";
-import { Cartao } from "@/components/cartao";
+import { TelaAcademia } from "@/components/academia/tela-academia";
 import { TelaJiujitsu } from "@/components/jiujitsu/tela-jiujitsu";
 import { RolagemSegura } from "@/components/pagina";
 import { Segmento } from "@/components/segmento";
@@ -20,13 +19,7 @@ export default function Treino() {
         valor={aba}
         onChange={setAba}
       />
-      {aba === "jiu" ? (
-        <TelaJiujitsu />
-      ) : (
-        <Cartao>
-          <Text className="py-2 text-sm text-suave">Academia em breve.</Text>
-        </Cartao>
-      )}
+      {aba === "jiu" ? <TelaJiujitsu /> : <TelaAcademia />}
     </RolagemSegura>
   );
 }

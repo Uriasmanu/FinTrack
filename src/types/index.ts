@@ -253,6 +253,28 @@ export interface EntradaCompraMercado {
   observacoes?: string;
 }
 
+export interface TreinoAcademia {
+  id: string;
+  nome: string;
+  /** Ids de AparelhoAcademia, do catálogo fixo em @/lib/academia. */
+  aparelhoIds: string[];
+}
+
+export type EntradaTreinoAcademia = Omit<TreinoAcademia, "id">;
+
+export interface SerieAcademia {
+  id: string;
+  treinoId: string;
+  aparelhoId: string;
+  data: string;
+  carga: number;
+  reps: number;
+  serie: number;
+  criadoEm: string;
+}
+
+export type EntradaSerieAcademia = Omit<SerieAcademia, "id" | "criadoEm">;
+
 export interface DadosApp {
   transacoes: Transacao[];
   categorias: Categoria[];
@@ -265,4 +287,6 @@ export interface DadosApp {
   comprasMercado: CompraMercado[];
   calibragens: Calibragem[];
   tecnicas: Tecnica[];
+  treinosAcademia: TreinoAcademia[];
+  seriesAcademia: SerieAcademia[];
 }

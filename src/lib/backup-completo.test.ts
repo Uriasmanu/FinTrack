@@ -52,6 +52,10 @@ const completo: DadosApp = {
     },
   ],
   calibragens: [{ id: "cal1", data: "2026-11-20", psi: 32 }],
+  treinosAcademia: [{ id: "tr1", nome: "Treino A — Peito e tríceps", aparelhoIds: ["supino-reto", "triceps-polia"] }],
+  seriesAcademia: [
+    { id: "sa1", treinoId: "tr1", aparelhoId: "supino-reto", data: "2026-12-19", carga: 40, reps: 10, serie: 1, criadoEm: "2026-12-19T10:00:00Z" },
+  ],
   tecnicas: [
     { id: "a", nome: "Puxada de guarda", tipo: "chamada_guarda", confianca: 4 },
     { id: "b", nome: "Guarda fechada", tipo: "guarda", confianca: 7, contextos: { pesado: 6, azul: 4, preta: 0 } },
