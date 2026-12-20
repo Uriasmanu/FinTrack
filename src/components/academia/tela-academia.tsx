@@ -20,7 +20,6 @@ import {
   execucaoAtivaDoTreino,
   fadigaPorGrupo,
   formatarDuracao,
-  frequenciaRecente,
   resumoHistoricoAparelho,
   rotuloUltimoTreino,
   ultimaSerie,
@@ -53,17 +52,21 @@ function BarraFadiga({ grupo, nivel }: { grupo: string; nivel: NivelFadiga }) {
   );
 }
 
-function Estatistica({ valor, rotulo, destaque, cor }: { valor: string; rotulo: string; destaque?: boolean; cor?: string }) {
+const BARRAS_FREQUENCIA = 7;
+
+type EstatisticaProps = { valor: string; rotulo: string; destaque?: boolean; cor?: string; grande?: boolean };
+
+function Estatistica({ valor, rotulo, destaque, cor, grande }: EstatisticaProps) {
   return (
-    <View className="flex-1 items-center rounded-2xl border border-borda bg-superficie px-2 py-3">
+    <View className={`flex-1 items-center rounded-2xl border border-borda bg-superficie ${grande ? "px-2.5 py-[13px]" : "px-2 py-3"}`}>
       <Text
-        className={`text-lg font-extrabold ${cor ?? (destaque ? "text-marca" : "text-texto")}`}
+        className={`${grande ? "text-[19px]" : "text-base"} font-extrabold ${cor ?? (destaque ? "text-marca" : "text-texto")}`}
         numberOfLines={1}
         adjustsFontSizeToFit
       >
         {valor}
       </Text>
-      <Text className="mt-0.5 text-center text-[9.5px] uppercase text-suave">{rotulo}</Text>
+      <Text className={`mt-0.5 text-center uppercase text-suave ${grande ? "text-[9.5px]" : "text-[9px]"}`}>{rotulo}</Text>
     </View>
   );
 }
@@ -145,9 +148,13 @@ export function TelaAcademia() {
         treinoAberto === null ? (
           <>
             <View className="flex-row gap-2.5">
-              <Estatistica valor={String(treinos.length)} rotulo="Treinos" />
-              <Estatistica valor={String(concluidas.length)} rotulo="Execuções no total" destaque />
-              <Estatistica valor={ultimaConcluida ? rotuloUltimoTreino(ultimaConcluida.data, hoje) : "—"} rotulo="Último treino" />
+              <Estatistica grande valor={String(treinos.length)} rotulo="Treinos" />
+              <Estatistica grande valor={String(concluidas.length)} rotulo="Execuções no total" destaque />
+              <Estatistica
+                grande
+                valor={ultimaConcluida ? rotuloUltimoTreino(ultimaConcluida.data, hoje) : "—"}
+                rotulo="Último treino"
+              />
             </View>
             <Text className="-mb-0.5 mt-0.5 text-xs font-bold uppercase text-suave">Seus treinos</Text>
             {treinos.map((t) => {
@@ -168,12 +175,12 @@ export function TelaAcademia() {
                       {execucoesDoTreino === 1 ? "execução" : "execuções"}
                     </Text>
                     <View className="mt-[7px] flex-row gap-0.5">
-                      {frequenciaRecente(execucoes, t.id, hoje).map((feito, i) => (
-                        <View key={i} className={`h-[5px] w-3.5 rounded-[3px] ${feito ? "bg-marca" : "bg-elevada"}`} />
+                      {Array.from({ length: BARRAS_FREQUENCIA }, (_, i) => (
+                        <View key={i} className={`h-[5px] w-3.5 rounded-[3px] ${i < execucoesDoTreino ? "bg-marca" : "bg-elevada"}`} />
                       ))}
                     </View>
                   </View>
-                  <Ionicons name="chevron-forward" size={16} color={cores.suave} />
+                  <Text className="text-[15px] text-suave">›</Text>
                 </Pressable>
               );
             })}
@@ -182,7 +189,7 @@ export function TelaAcademia() {
               onPress={() => setFolhaTreino({})}
               className="items-center rounded-[20px] border-[1.5px] border-dashed border-borda p-5 active:opacity-70"
             >
-              <Text className="text-[15px] font-bold text-marca">+ Novo treino</Text>
+              <Text className="text-[14.5px] font-bold text-marca">＋ Novo treino</Text>
             </Pressable>
           </>
         ) : (

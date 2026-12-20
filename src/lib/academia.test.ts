@@ -9,7 +9,6 @@ import {
   fadigaPorGrupo,
   finalizarExecucao,
   formatarDuracao,
-  frequenciaRecente,
   iniciarExecucao,
   nivelPorQuantidade,
   nomeTreinoDuplicado,
@@ -230,17 +229,5 @@ describe("resumoHistoricoAparelho", () => {
   });
   it("sem séries não tem recorde nem variação", () => {
     expect(resumoHistoricoAparelho([], SUPINO.id)).toEqual({ recorde: null, variacaoDesdeInicio: null, sessoes: 0 });
-  });
-});
-
-describe("frequenciaRecente", () => {
-  it("marca os dias com execução concluída, do mais antigo a hoje", () => {
-    const execucoes: ExecucaoTreino[] = [
-      { id: "e1", treinoId: "t1", data: "2026-12-19", aparelhoIds: [], inicio: "", fim: "x" },
-      { id: "e2", treinoId: "t1", data: "2026-12-14", aparelhoIds: [], inicio: "", fim: "x" },
-      { id: "e3", treinoId: "t1", data: "2026-12-18", aparelhoIds: [], inicio: "" },
-      { id: "e4", treinoId: "t2", data: "2026-12-17", aparelhoIds: [], inicio: "", fim: "x" },
-    ];
-    expect(frequenciaRecente(execucoes, "t1", "2026-12-19")).toEqual([false, true, false, false, false, false, true]);
   });
 });

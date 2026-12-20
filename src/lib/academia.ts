@@ -170,12 +170,6 @@ export function resumoHistoricoAparelho(series: SerieAcademia[], aparelhoId: str
   };
 }
 
-/** Um booleano por dia, do mais antigo a hoje: true se o treino foi concluído naquele dia. */
-export function frequenciaRecente(execucoes: ExecucaoTreino[], treinoId: string, hoje: string, dias = 7): boolean[] {
-  const diasAtras = new Set(execucoes.filter((e) => e.treinoId === treinoId && e.fim).map((e) => diasEntre(e.data, hoje)));
-  return Array.from({ length: dias }, (_, i) => diasAtras.has(dias - 1 - i));
-}
-
 /** Conta séries dos últimos JANELA_FADIGA_DIAS dias (hoje incluso) por grupo muscular. */
 export function fadigaPorGrupo(series: SerieAcademia[], hoje: string): Record<GrupoMuscular, NivelFadiga> {
   const contagem = {} as Record<GrupoMuscular, number>;
