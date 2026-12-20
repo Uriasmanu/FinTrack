@@ -280,3 +280,13 @@ Analogia: antes você precisava ler o velocímetro todo dia; agora você anota o
 **Como validar:** lance dois abastecimentos de combustível com hodômetros crescentes (ex.: 48.000 e 48.480) e litros; na tela Carro o segundo mostra o consumo (480 km / litros) e o tanque aparece em % pelos dias. O primeiro abastecimento com hodômetro não mostra consumo. A tela não tem mais "Atualizar km".
 **Atenção:** a estimativa do tanque por dias erra se você mudar o ritmo de uso (viagem, semana parada); quanto mais abastecimentos, melhor.
 Testes atualizados e novos; não rodei.
+
+
+---
+
+# Carro: removido o cartão "Tanque" abaixo da calibragem
+
+- [x] Cartão "Tanque" abaixo dos quadradinhos removido
+
+[carro.tsx](app/carro.tsx): o cartão que repetia o título "Tanque" saiu. A mensagem ("Tanque tranquilo" etc.) e a estimativa de dias passaram para dentro do quadradinho "Tanque" (o da porcentagem), para a informação não se perder. A sugestão de ajustar a repetição do combustível, que morava nesse cartão, continua, num cartão próprio que só aparece quando há sugestão.
+**Como validar:** na tela Carro existe um único "Tanque" (o quadradinho com a % e a mensagem); abaixo dos quadradinhos vem direto o cartão de Consumo. Não rodei os testes.

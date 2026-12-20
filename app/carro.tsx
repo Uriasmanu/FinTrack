@@ -126,6 +126,18 @@ export default function Carro() {
         <View className="min-w-[45%] flex-1 gap-1 rounded-2xl border border-borda bg-superficie p-3.5">
           <Text className="text-[10px] font-semibold uppercase text-suave">Tanque</Text>
           <Text className="text-lg font-extrabold text-texto">{percentualTanque}%</Text>
+          {nivel ? (
+            <>
+              <Text className={`text-xs font-semibold ${MENSAGEM_TANQUE[nivel.estado].classe}`}>
+                {MENSAGEM_TANQUE[nivel.estado].texto}
+              </Text>
+              {referenciaTanque && cicloAtual ? (
+                <Text className="text-[11px] text-suave">
+                  Faltam ~{Math.max(0, Math.round(referenciaTanque.dias - cicloAtual.dias))} dias para a reserva (estimativa)
+                </Text>
+              ) : null}
+            </>
+          ) : null}
         </View>
         <View className="min-w-[45%] flex-1 gap-1 rounded-2xl border border-borda bg-superficie p-3.5">
           <Text className="text-[10px] font-semibold uppercase text-suave">Capacidade</Text>
@@ -145,22 +157,8 @@ export default function Carro() {
         </View>
       </View>
 
-      <Cartao>
-        <Text className="text-sm font-semibold text-suave">Tanque</Text>
-        {nivel ? (
-          <>
-            <Text className={`text-base font-semibold ${MENSAGEM_TANQUE[nivel.estado].classe}`}>
-              {MENSAGEM_TANQUE[nivel.estado].texto}
-            </Text>
-            {referenciaTanque && cicloAtual ? (
-              <Text className="text-xs text-suave">
-                Estimativa pelos seus últimos abastecimentos: faltam ~
-                {Math.max(0, Math.round(referenciaTanque.dias - cicloAtual.dias))} dias para a reserva.
-              </Text>
-            ) : null}
-          </>
-        ) : null}
-        {sugestao ? (
+      {sugestao ? (
+        <Cartao>
           <View className="gap-2 rounded-2xl border border-borda bg-elevada p-3">
             <Text className="text-sm text-texto">
               Seus últimos 3 ciclos duraram ~{sugestao.sugerido} dias, mas a repetição do combustível está em {sugestao.atual}.
@@ -173,8 +171,8 @@ export default function Carro() {
               onPress={() => void atualizarConfig({ intervaloCombustivelRecusado: sugestao.sugerido })}
             />
           </View>
-        ) : null}
-      </Cartao>
+        </Cartao>
+      ) : null}
 
       <Cartao>
         <Text className="text-sm font-semibold text-suave">Consumo</Text>
