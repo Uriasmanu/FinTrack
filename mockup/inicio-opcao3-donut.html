@@ -1,0 +1,85 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Início — Opção 3 (Donut de categorias)</title><style>
+:root{--fundo:#0e0e14;--superficie:#16161e;--elevada:#1e1e28;--borda:#292935;--texto:#eeeef5;--suave:#9696a8;--marca:#a5a0ff;--marca-sobre:#17154a;--marca-clara:#25224d;--receita:#4cc58a;--despesa:#ef7b66;}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:#000;display:flex;justify-content:center;padding:24px 0}
+.phone{width:390px;min-height:844px;background:var(--fundo);border-radius:36px;border:10px solid #000;overflow:hidden;display:flex;flex-direction:column;color:var(--texto)}
+.topo{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px}
+.mes{display:flex;align-items:center;gap:10px}
+.mes .seta{color:var(--suave);font-size:16px;width:28px;height:28px;border-radius:50%;background:var(--elevada);display:flex;align-items:center;justify-content:center}
+.mes h1{font-size:16px;margin:0;font-weight:700}
+.engrenagem{width:32px;height:32px;border-radius:50%;background:var(--elevada);display:flex;align-items:center;justify-content:center;color:var(--suave)}
+.conteudo{flex:1;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px}
+.saldo{background:linear-gradient(135deg,var(--marca-clara),var(--superficie));border:1px solid var(--borda);border-radius:20px;padding:18px}
+.saldo .etiqueta{font-size:10.5px;color:var(--marca);text-transform:uppercase;font-weight:700}
+.saldo .valor{font-size:27px;font-weight:800;margin:4px 0 12px}
+.sub-cards{display:flex;gap:10px}
+.sub-card{flex:1;background:var(--elevada);border-radius:12px;padding:10px 12px}
+.sub-card .rot{font-size:10.5px;color:var(--suave);font-weight:600}
+.sub-card .val{font-size:14px;font-weight:700;margin-top:2px}
+.sub-card.receita .val{color:var(--receita)}
+.sub-card.despesa .val{color:var(--despesa)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mini{background:var(--superficie);border:1px solid var(--borda);border-radius:14px;padding:10px 8px;text-align:center}
+.mini .rot{font-size:9.5px;color:var(--suave);font-weight:600}
+.mini .val{font-size:12.5px;font-weight:700;margin-top:4px}
+.transacoes-txt{font-size:12px;color:var(--suave);text-align:center}
+.secao{background:var(--superficie);border:1px solid var(--borda);border-radius:18px;padding:16px}
+.secao-topo{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.secao-topo h2{font-size:14px;margin:0;font-weight:700}
+.link{font-size:12px;color:var(--marca);font-weight:600}
+.donut-wrap{display:flex;align-items:center;gap:18px}
+.donut-wrap svg{width:118px;height:118px;flex-shrink:0}
+.donut-centro{font-size:11px;fill:var(--suave)}
+.legenda{flex:1;display:flex;flex-direction:column;gap:9px}
+.legenda-item{display:flex;align-items:center;justify-content:space-between;font-size:12.5px}
+.legenda-item .nome{display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%}
+.legenda-item .pct{color:var(--suave);font-size:11.5px}
+.vazio{font-size:12.5px;color:var(--suave);text-align:center;padding:14px 0}
+.navbar{display:flex;align-items:center;justify-content:space-around;padding:10px 0 14px;background:var(--superficie);border-top:1px solid var(--borda)}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--suave);font-size:10px}
+.nav-item.ativo{color:var(--marca)}
+.nav-central{width:46px;height:46px;border-radius:50%;background:var(--marca);color:var(--marca-sobre);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin-top:-26px;border:5px solid var(--fundo)}
+</style></head><body><div class="phone">
+<div class="topo"><div class="mes"><span class="seta">‹</span><h1>Dezembro 2026</h1><span class="seta">›</span></div><div class="engrenagem">⚙</div></div>
+<div class="conteudo">
+<div class="saldo">
+<div class="etiqueta">Saldo em conta corrente</div>
+<div class="valor">R$ 4.382,17</div>
+<div class="sub-cards">
+<div class="sub-card receita"><div class="rot">Receitas</div><div class="val">R$ 6.200,00</div></div>
+<div class="sub-card despesa"><div class="rot">Despesas</div><div class="val">R$ 1.817,83</div></div>
+</div>
+</div>
+<div class="grid3">
+<div class="mini"><div class="rot">Média/dia</div><div class="val">R$ 60,59</div></div>
+<div class="mini"><div class="rot">Maior transação</div><div class="val">R$ 590,80</div></div>
+<div class="mini"><div class="rot">Economia</div><div class="val">70,7%</div></div>
+</div>
+<div class="transacoes-txt">9 transação(ões) efetivada(s) no mês</div>
+<div class="secao">
+<div class="secao-topo"><h2>Para onde foi o dinheiro</h2></div>
+<div class="donut-wrap">
+<svg viewBox="0 0 42 42">
+<circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#292935" stroke-width="5"></circle>
+<circle cx="21" cy="21" r="15.9" fill="transparent" stroke="#a5a0ff" stroke-width="5" stroke-dasharray="100 100" stroke-dashoffset="25"></circle>
+<text x="21" y="19.5" text-anchor="middle" class="donut-centro" style="font-weight:700;fill:#eeeef5;font-size:7px">R$ 1.817,83</text>
+<text x="21" y="26.5" text-anchor="middle" class="donut-centro" style="font-size:4.5px">total gasto</text>
+</svg>
+<div class="legenda">
+<div class="legenda-item"><span class="nome"><span class="dot" style="background:#a5a0ff"></span>Investimentos</span><span class="pct">100%</span></div>
+</div>
+</div>
+</div>
+<div class="secao">
+<div class="secao-topo"><h2>Próximas transações</h2><span class="link">Ver extrato ›</span></div>
+<div class="vazio">Nenhuma transação pendente</div>
+</div>
+</div>
+<div class="navbar">
+<div class="nav-item ativo"><span>🏠</span>Início</div>
+<div class="nav-item"><span>📄</span>Extrato</div>
+<div class="nav-central">+</div>
+<div class="nav-item"><span>📈</span>Mercado</div>
+<div class="nav-item"><span>⋯</span>Mais</div>
+</div>
+</div></body></html>

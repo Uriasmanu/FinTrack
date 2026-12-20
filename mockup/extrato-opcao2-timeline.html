@@ -1,0 +1,86 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Extrato — Opção 2 (Linha do tempo vertical)</title><style>
+:root{--fundo:#0e0e14;--superficie:#16161e;--elevada:#1e1e28;--borda:#292935;--texto:#eeeef5;--suave:#9696a8;--marca:#a5a0ff;--marca-sobre:#17154a;--receita:#4cc58a;--despesa:#ef7b66;}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:#000;display:flex;justify-content:center;padding:24px 0}
+.phone{width:390px;min-height:844px;background:var(--fundo);border-radius:36px;border:10px solid #000;overflow:hidden;display:flex;flex-direction:column;color:var(--texto)}
+.topo{padding:18px 18px 6px}
+.topo h1{font-size:22px;margin:0;font-weight:800}
+.mes{display:flex;align-items:center;justify-content:center;gap:18px;padding:8px 18px 12px}
+.mes .seta{color:var(--suave);font-size:15px;width:26px;height:26px;border-radius:50%;background:var(--elevada);display:flex;align-items:center;justify-content:center}
+.mes .label{font-size:13.5px;font-weight:700}
+.conteudo{flex:1;overflow-y:auto;padding:0 18px 16px}
+.busca{background:var(--superficie);border:1px solid var(--borda);border-radius:14px;padding:10px 13px;font-size:13px;color:var(--suave);display:flex;gap:8px;margin-bottom:10px}
+.filtros{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.chip{flex-shrink:0;background:var(--elevada);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600}
+.chip.ativo{background:var(--marca);color:var(--marca-sobre)}
+.sliders{margin-left:auto;width:32px;height:32px;border-radius:50%;background:var(--elevada);display:flex;align-items:center;justify-content:center;color:var(--suave);font-size:13px}
+.contador{font-size:11.5px;color:var(--suave);font-weight:600;margin-bottom:10px}
+.linha-tempo{position:relative;padding-left:22px}
+.trilho{position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--borda)}
+.marco{position:relative;margin-bottom:18px}
+.marco-cab{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ponto-data{position:absolute;left:-22px;top:1px;width:12px;height:12px;border-radius:50%;background:var(--marca);border:3px solid var(--fundo);box-shadow:0 0 0 1px var(--marca)}
+.data{font-size:13px;font-weight:800}
+.saldo{font-size:11px;color:var(--suave)}
+.saldo b{font-weight:800}
+.pos b{color:var(--receita)} .neg b{color:var(--despesa)}
+.evento{position:relative;display:flex;align-items:center;gap:10px;padding:8px 0 8px 2px}
+.dot{position:absolute;left:-21.5px;width:9px;height:9px;border-radius:50%;background:var(--suave)}
+.dot.receita{background:var(--receita)} .dot.despesa{background:var(--despesa)}
+.icone{width:34px;height:34px;border-radius:50%;background:var(--elevada);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.meio{flex:1;min-width:0}
+.meio .nome{font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meio .sub{font-size:11px;color:var(--suave);margin-top:1px}
+.valor{font-size:13.5px;font-weight:800;flex-shrink:0}
+.valor.receita{color:var(--receita)} .valor.despesa{color:var(--despesa)}
+.nav{display:flex;align-items:center;justify-content:space-around;padding:10px 12px 16px;border-top:1px solid var(--borda);background:var(--superficie)}
+.nav .item{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;color:var(--suave)}
+.nav .item.ativo{color:var(--marca)}
+.nav .central{width:46px;height:46px;border-radius:50%;background:var(--marca);color:var(--marca-sobre);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin-top:-26px;border:6px solid var(--superficie)}
+</style></head><body><div class="phone">
+<div class="topo"><h1>Extrato</h1></div>
+<div class="mes"><span class="seta">‹</span><span class="label">Dezembro 2026</span><span class="seta">›</span></div>
+<div class="conteudo">
+<div class="busca">🔍 Buscar por descrição</div>
+<div class="filtros">
+<div class="chip ativo">Todas</div><div class="chip">Receitas</div><div class="chip">Despesas</div>
+<div class="sliders">⚙</div>
+</div>
+<div class="contador">9 transações</div>
+
+<div class="linha-tempo">
+<div class="trilho"></div>
+
+<div class="marco">
+<div class="ponto-data"></div>
+<div class="marco-cab"><span class="data">14/12/2026</span><span class="saldo neg">· Saldo <b>− R$ 79,30</b></span></div>
+<div class="evento"><div class="dot receita"></div><div class="icone">💰</div><div class="meio"><div class="nome">Dividendo (MXRF11)</div><div class="sub">Investimentos · Rico</div></div><div class="valor receita">+ R$ 7,00</div></div>
+<div class="evento"><div class="dot receita"></div><div class="icone">💰</div><div class="meio"><div class="nome">Dividendo (VINO11)</div><div class="sub">Investimentos · Rico</div></div><div class="valor receita">+ R$ 3,20</div></div>
+<div class="evento"><div class="dot despesa"></div><div class="icone">🛒</div><div class="meio"><div class="nome">Mercado</div><div class="sub">Alimentação · Nubank</div></div><div class="valor despesa">− R$ 89,50</div></div>
+</div>
+
+<div class="marco">
+<div class="ponto-data"></div>
+<div class="marco-cab"><span class="data">13/12/2026</span><span class="saldo pos">· Saldo <b>+ R$ 3.267,50</b></span></div>
+<div class="evento"><div class="dot receita"></div><div class="icone">🏦</div><div class="meio"><div class="nome">Salário</div><div class="sub">Receita · Itaú</div></div><div class="valor receita">+ R$ 3.500,00</div></div>
+<div class="evento"><div class="dot despesa"></div><div class="icone">🛒</div><div class="meio"><div class="nome">Supermercado</div><div class="sub">Alimentação · Nubank</div></div><div class="valor despesa">− R$ 245,30</div></div>
+<div class="evento"><div class="dot receita"></div><div class="icone">💰</div><div class="meio"><div class="nome">Dividendo (KNRI11)</div><div class="sub">Investimentos · Rico</div></div><div class="valor receita">+ R$ 12,80</div></div>
+</div>
+
+<div class="marco">
+<div class="ponto-data"></div>
+<div class="marco-cab"><span class="data">10/12/2026</span><span class="saldo neg">· Saldo <b>− R$ 129,50</b></span></div>
+<div class="evento"><div class="dot despesa"></div><div class="icone">🚕</div><div class="meio"><div class="nome">Uber</div><div class="sub">Transporte · Nubank</div></div><div class="valor despesa">− R$ 18,90</div></div>
+<div class="evento"><div class="dot receita"></div><div class="icone">💰</div><div class="meio"><div class="nome">Dividendo (HGLG11)</div><div class="sub">Investimentos · Rico</div></div><div class="valor receita">+ R$ 9,40</div></div>
+<div class="evento"><div class="dot despesa"></div><div class="icone">🏋️</div><div class="meio"><div class="nome">Academia</div><div class="sub">Saúde · Itaú</div></div><div class="valor despesa">− R$ 120,00</div></div>
+</div>
+
+</div>
+</div>
+<div class="nav">
+<div class="item">🏠<span>Início</span></div>
+<div class="item ativo">📄<span>Extrato</span></div>
+<div class="central">+</div>
+<div class="item">📈<span>Mercado</span></div>
+<div class="item">☰<span>Mais</span></div>
+</div>
+</div></body></html>
