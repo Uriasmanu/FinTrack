@@ -21,3 +21,34 @@
 - quando é parcelado eu tenho que colocar o valor da parcela e ele mostra o valor total
 - transação parcelada não deveria trazer no nome a quantidade da parcela, a quantidade deve aparecer em algum no extrato
 qual o caminho que eu coloco o JSON no emulador para usar ele no import?
+
+---
+
+# Análise (nada implementado ainda, aguardando suas respostas)
+
+## Pergunta: onde colocar o JSON no emulador para importar?
+O botão "Importar backup" ([app/configuracoes.tsx](app/configuracoes.tsx)) abre o seletor de arquivos do Android (`DocumentPicker`, aceita qualquer tipo). Então o arquivo só precisa estar em algum lugar que o seletor enxergue. O caminho mais simples é a pasta **Downloads** do emulador:
+
+1. Com o emulador ligado, rode: `adb push fintrack-2026-12-16.json /sdcard/Download/`
+   (alternativa: arrastar o arquivo para a janela do emulador, ele cai em Downloads sozinho).
+2. No app: Configurações > Importar backup > menu do seletor > Downloads > escolha o arquivo.
+
+Analogia: o app é um carteiro que só sabe pedir "me mostre a caixa de correio"; o `adb push` é você colocando a carta na caixa.
+
+## Item 1 - Categoria de investimento em transação
+- Achado: a categoria "Investimentos" já existe ([categorias-default.json](src/data/categorias-default.json)), mas está como tipo `receita`. Por isso ela só aparece quando a transação é Receita, e some quando é Despesa (um aporte é uma saída de dinheiro).
+- Proposta: trocar para `ambos` (mesmo padrão de outras categorias). Só isso vale para instalações novas; para quem já tem dados salvos (você), a categoria salva continua `receita`, então precisa de um ajuste único nos dados existentes (ou você edita em Categorias, pois a tela já permite mudar o tipo).
+
+## Item 2 - Parcelado: digitar valor da parcela e ver o total
+- Achado: o formulário já rotula o campo como "Valor da parcela" quando a recorrência é Parcelado ([formulario.tsx](src/components/transacoes/formulario.tsx)), e cada parcela é gravada com o valor digitado. Falta só **mostrar o total** (parcela x quantidade de parcelas).
+- Proposta: uma linha calculada no formulário, ex: "12x de R$ 100,00 = R$ 1.200,00", que atualiza enquanto você digita.
+
+## Item 3 - Nome sem "2/10"; quantidade só no extrato
+- Achado: hoje o "N/Total" é colado na descrição ao criar ([transacoes.ts](src/lib/transacoes.ts)) e ao editar/regenerar ([edicao-transacao.ts](src/lib/edicao-transacao.ts)), que ainda usa regex para tirar e recolocar o sufixo. Os campos `parcelaAtual` e `totalParcelas` já existem em cada transação, então a informação não se perde ao tirar do nome.
+- Proposta: parar de gravar o sufixo na descrição, remover a regex de edição, e mostrar um selo "2/10" no extrato ([vistas-extrato.tsx](src/components/transacoes/vistas-extrato.tsx)), reaproveitando o componente `Meio`, que já mostra o ícone de recorrente. Dados antigos (que já têm o sufixo no nome) precisam ser limpos na migração.
+- Impacto: atualizar testes que esperam o sufixo e o requisito funcional ([REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md)), que hoje diz que a descrição recebe "N/Total".
+
+## Status
+- [ ] Item 1 - categoria de investimento
+- [ ] Item 2 - total do parcelado no formulário
+- [ ] Item 3 - parcela fora do nome, selo no extrato
