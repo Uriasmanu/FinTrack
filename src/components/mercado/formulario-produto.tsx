@@ -10,6 +10,7 @@ import type { ProdutoMercado } from "@/types";
 
 type Props = {
   titulo?: string;
+  semMarca?: boolean;
   inicial: ProdutoMercado;
   onFechar: () => void;
   onSalvar: (dados: { nome: string; marca?: string; departamentoId?: string }) => Promise<"ok" | "duplicado">;
@@ -20,7 +21,7 @@ const OPCOES_DEPARTAMENTO = [
   ...DEPARTAMENTOS_MERCADO.map((d) => ({ valor: d.id as string, texto: d.rotulo })),
 ];
 
-export function FormularioProduto({ titulo = "Editar produto", inicial, onFechar, onSalvar }: Props) {
+export function FormularioProduto({ titulo = "Editar produto", semMarca = false, inicial, onFechar, onSalvar }: Props) {
   const [nome, setNome] = useState(inicial.nome);
   const [marca, setMarca] = useState(inicial.marca ?? "");
   const [departamentoId, setDepartamentoId] = useState(inicial.departamentoId ?? "");
@@ -41,7 +42,7 @@ export function FormularioProduto({ titulo = "Editar produto", inicial, onFechar
         departamentoId: departamentoId || undefined,
       });
       if (resultado === "duplicado") {
-        setErro("Já existe um produto com esse nome e marca.");
+        setErro(semMarca ? "Já existe um produto com esse nome." : "Já existe um produto com esse nome e marca.");
         return;
       }
       onFechar();
@@ -56,7 +57,7 @@ export function FormularioProduto({ titulo = "Editar produto", inicial, onFechar
     <ModalFormulario onFechar={onFechar}>
       <Text className="text-2xl font-bold tracking-tight text-texto">{titulo}</Text>
       <Campo rotulo="Nome" valor={nome} onChangeText={setNome} erro={erro} />
-      <Campo rotulo="Marca" valor={marca} onChangeText={setMarca} placeholder="Opcional" />
+      {semMarca ? null : <Campo rotulo="Marca" valor={marca} onChangeText={setMarca} placeholder="Opcional" />}
       <Seletor rotulo="Categoria" valor={departamentoId} opcoes={OPCOES_DEPARTAMENTO} onChange={setDepartamentoId} />
       <Botao titulo={salvando ? "Salvando..." : "Salvar"} desabilitado={salvando} onPress={() => void salvar()} />
       <Botao titulo="Cancelar" variante="secundario" onPress={onFechar} />

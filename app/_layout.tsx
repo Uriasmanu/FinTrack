@@ -81,6 +81,7 @@ export default function RootLayout() {
         <Stack.Screen name="mercado/historico" options={{ title: "Compras" }} />
         <Stack.Screen name="mercado/compra" options={{ title: "Compra" }} />
         <Stack.Screen name="mercado/importar" options={{ title: "Importar compra" }} />
+        <Stack.Screen name="mercado/detalhe-produto" options={{ title: "Produto" }} />
         <Stack.Screen name="mercado/produtos" options={{ title: "Produtos" }} />
         <Stack.Screen name="categorias" options={{ title: "Categorias" }} />
         <Stack.Screen name="configuracoes" options={{ title: "Configurações" }} />

@@ -139,3 +139,47 @@ Usam o visual da sua tela e dados reais do JSON (ex.: Batata 8,99 -> 9,95/kg; Ta
 - Requisito funcional atualizado (secao 6.1).
 - Como validar: Mercado > Produtos. Batata deve mostrar "Ultima: 1,15 kg", "R$ 9,95/kg" e selo subiu ~10,7% (em verde/vermelho do tema); Amaciante e Banana mostram "Sem compra ainda"; Tapioca Terrinha mostra "5 x 500 g".
 - Pendente: typecheck e testes (aguardando voce dizer que acabou tudo) e perguntar se posso apagar `mockup/`.
+
+### Mockups da tela de detalhe do produto (ao tocar no cartao; Editar/Excluir passam para dentro)
+- `produto-detalhe-1-tela-unica.html` - resumo, embalagens e historico numa rolagem.
+- `produto-detalhe-2-abas.html` - abas Resumo / Historico / Embalagens; acoes no menu de tres pontos.
+- `produto-detalhe-3-grafico-de-preco.html` - grafico do preco por kg/L.
+- `produto-detalhe-4-foco-em-duracao.html` - duracao e "Repoe regularmente".
+- `produto-detalhe-5-linha-do-tempo.html` - compras em linha do tempo com variacao.
+
+
+### Feito: detalhe do produto ao tocar no cartao (mockup `produto-detalhe-5-linha-do-tempo`) + botao Repoe regularmente
+- Nova tela `app/mercado/detalhe-produto.tsx` (rota registrada em `app/_layout.tsx`). Recebe o `id` do produto.
+- `app/mercado/produtos.tsx`: tocar no cartao agora navega para o detalhe; a folha de acoes (Editar/Excluir) saiu da lista e foi para o detalhe.
+- Conteudo da tela: resumo (preco por kg/L, selo, preco anterior), interruptor "Repoe regularmente", linha do tempo das compras (mais recente primeiro), botoes Editar e Excluir fixos no rodape da tela, fora da rolagem (Excluir so sem compras, regra que ja existia).
+- Raciocinio (analogia): a lista e o indice de um livro; o detalhe e a pagina. A pagina le as mesmas notas fiscais, entao reaproveitei tudo que ja existia, sem funcao nova em `src/lib`:
+  - `resumirProduto` (resumo e historico) e `calcularVariacao` (variacao de cada ponto, passando o historico ate aquele ponto);
+  - `Interruptor` + `definirRepoeRegularmenteMercado` (a mesma acao da Lista de Compras);
+  - `FormularioProduto`, `renomearProdutoMercado` e `removerProdutoMercado`;
+  - formatadores de `mercado-formato.ts`.
+- Formato salvo inalterado (export e parseBackup intactos). Requisito funcional atualizado (6.1). Typecheck sem erros.
+- Como validar: Mercado > Produtos > tocar em Batata: preco R$ 9,95/kg com selo de alta, linha do tempo com 05/12 e 03/12 (primeira compra), interruptor ligado/desligado. Ligar "Repoe regularmente" e conferir que o produto aparece na Lista de Compras. Editar renomeia; Amaciante (sem compra) mostra Excluir.
+- Pendente: testes (aguardando voce dizer que acabou tudo) e apagar `mockup/`.
+
+### Mockups: item unico por nome, marca dentro do item (pasta `mockup/`)
+Cada um mostra a lista (um cartao por nome) e o detalhe (Repoe regularmente + Editar fixo no rodape).
+- `nome-1-linha-do-tempo-unica-com-marca.html` - uma linha do tempo, marca em cada compra.
+- `nome-2-blocos-por-marca.html` - blocos por marca com a mais barata, mais a linha do tempo.
+- `nome-3-abas-historico-marcas-embalagens.html` - abas Historico / Marcas / Embalagens.
+- `nome-4-ranking-de-marcas-com-barras.html` - barras comparando preco por kg/L.
+- `nome-5-filtro-por-marca.html` - chips filtram a linha do tempo por marca.
+Obs.: isso muda a regra "produto = nome + marca" na tela (agrupar por nome); o formato salvo nao precisa mudar. Aguardando escolha.
+
+
+### Feito: item unico por nome, marca dentro do item (mockup `nome-1-linha-do-tempo-unica-com-marca`)
+- Lista de Produtos (`app/mercado/produtos.tsx`): um cartao por NOME. Mostra "N marcas" (ou a marca unica), categoria, compras e a ultima compra com marca, quantidade, preco por kg/L e selo.
+- Detalhe (`app/mercado/detalhe-produto.tsx`, agora recebe `chave` = nome normalizado): resumo, cartao "Mais barata" (so com 2+ marcas comparaveis), interruptor Repoe regularmente, linha unica do tempo com a marca em cada compra, Editar/Excluir fixos no rodape.
+- Logica nova (pequena, pura, com teste): `src/lib/mercado-catalogo.ts`
+  - `montarCatalogo`: agrupa os produtos por nome (`chaveNome`), junta os pontos de preco de todas as marcas ordenados por data e calcula a variacao de cada ponto contra o anterior do item (reaproveita `pontosDoProduto`, `calcularVariacao` e `consultarPrecos` para a mais barata);
+  - `repoeRegularmenteDoItem` e `renomearItemCatalogo` (renomear todas as marcas, bloqueando colisao).
+  - Teste: `src/lib/mercado-catalogo.test.ts` (escrito, ainda NAO rodado).
+- Store: nova acao `renomearItemCatalogoMercado` (grava tudo de uma vez, para nao deixar marcas pela metade). `FormularioProduto` ganhou a opcao `semMarca`.
+- Raciocinio (analogia): antes cada marca era uma gaveta; agora a gaveta e o nome do produto e as marcas sao pastas dentro dela. O que e guardado nao mudou (cada marca continua um produto internamente), so a forma de arrumar na tela; por isso export e parseBackup nao mudam.
+- Decisoes minhas a validar: (1) ligar Repoe regularmente marca so a marca da ultima compra, para a Lista de Compras nao duplicar o item; (2) Editar muda nome e categoria de todas as marcas; para trocar a marca de uma compra, edite a compra.
+- Como validar: Mercado > Produtos: Tapioca aparece uma vez, "2 marcas", Terrinha R$ 11,98/kg com selo de queda ~20%. Tocar: cartao "Mais barata" Terrinha, linha do tempo com Terrinha (05/12) e Kinino (03/12). Editar muda o nome nas duas marcas. Typecheck sem erros.
+- Pendente: rodar testes (aguardando voce dizer que acabou tudo) e apagar `mockup/`.

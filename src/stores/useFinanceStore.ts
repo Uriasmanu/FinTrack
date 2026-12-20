@@ -69,6 +69,7 @@ import {
   removerProdutoCatalogo,
   renomearProduto,
 } from "@/lib/mercado-produtos";
+import { renomearItemCatalogo } from "@/lib/mercado-catalogo";
 import { CAT_INVESTIMENTOS } from "@/lib/categorias-ids";
 import { obterCategoriasDefault, obterConfigDefault, obterMetasDefault } from "@/data/defaults";
 import {
@@ -130,6 +131,7 @@ interface FinanceState {
   excluirCompraMercado: (id: string) => Promise<void>;
   excluirDespesaDeCompra: (transacaoId: string, excluirCompra: boolean) => Promise<void>;
   renomearProdutoMercado: (id: string, nome: string, marca?: string, departamentoId?: string) => Promise<"ok" | "duplicado">;
+  renomearItemCatalogoMercado: (ids: string[], nome: string, departamentoId?: string) => Promise<"ok" | "duplicado">;
   removerProdutoMercado: (id: string) => Promise<void>;
   adicionarProdutoCatalogoMercado: (dados: {
     nome: string;
@@ -1049,6 +1051,15 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (!state) return;
     const produtos = definirQuantidadeCostumeira(state.produtosMercado, id, quantidade);
     await gravarMercado(set, state, { produtosMercado: produtos, comprasMercado: state.comprasMercado });
+  },
+
+  renomearItemCatalogoMercado: async (ids, nome, departamentoId) => {
+    const state = get().dados;
+    if (!state) return "ok";
+    const produtos = renomearItemCatalogo(state.produtosMercado, ids, nome, departamentoId);
+    if (produtos === "duplicado") return "duplicado";
+    await gravarMercado(set, state, { produtosMercado: produtos, comprasMercado: state.comprasMercado });
+    return "ok";
   },
 
   removerProdutoMercado: async (id) => {
