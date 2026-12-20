@@ -46,8 +46,11 @@ export const CATALOGO_APARELHOS: readonly AparelhoAcademia[] = [
   { id: "rosca-polia", nome: "Rosca na polia", grupo: "biceps", execucao: "Cotovelos fixos ao lado do corpo; flexione trazendo a barra ou corda em direção ao ombro.", creditoImagem: "wger.de, CC BY-SA 4.0" },
   { id: "triceps-polia", nome: "Tríceps na polia", grupo: "triceps", execucao: "Cotovelos fixos ao lado do corpo; estenda os braços empurrando a barra ou corda para baixo.", creditoImagem: "Franpol via wger.de, CC BY-SA 4.0" },
   { id: "abdominal-maquina", nome: "Abdominal (máquina)", grupo: "abdomen", execucao: "Flexione o tronco em direção aos quadris contraindo o abdômen, sem puxar com o pescoço." },
+  { id: "agachamento-livre", nome: "Agachamento livre (barra)", grupo: "quadriceps", secundarios: ["gluteos"], gruposFadiga: ["quadriceps", "gluteos"], execucao: "Barra apoiada nas costas, pés na largura dos ombros. Desça com o tronco firme até as coxas passarem da paralela, joelhos na direção dos pés, e suba empurrando o chão." },
+  { id: "terra", nome: "Levantamento terra", grupo: "posterior-coxa", secundarios: ["gluteos", "costas"], gruposFadiga: ["posterior-coxa", "gluteos", "costas"], execucao: "Barra rente às pernas, coluna neutra. Empurre o chão estendendo quadril e joelhos juntos, mantendo a barra próxima ao corpo até ficar em pé." },
+  { id: "stiff", nome: "Stiff (barra)", grupo: "posterior-coxa", secundarios: ["gluteos"], gruposFadiga: ["posterior-coxa", "gluteos"], execucao: "Joelhos levemente flexionados e fixos. Leve o quadril para trás descendo a barra rente às pernas até sentir o posterior alongar, coluna neutra, e volte contraindo glúteos." },
   { id: "bicicleta", nome: "Bicicleta", grupo: "quadriceps", cardio: true, gruposFadiga: ["quadriceps", "posterior-coxa"], execucao: "Banco na altura do quadril, joelho quase estendido no ponto mais baixo do pedal. Mantenha cadência constante e o tronco estável." },
-  { id: "escada", nome: "Escada (stair)", grupo: "quadriceps", cardio: true, gruposFadiga: ["quadriceps", "posterior-coxa"], execucao: "Suba os degraus com o tronco ereto, apoiando o pé inteiro e sem se segurar nos corrimãos mais do que o necessário." },
+  { id: "escada", nome: "Escada (stair)", grupo: "quadriceps", cardio: true, gruposFadiga: ["quadriceps", "posterior-coxa", "gluteos"], execucao: "Suba os degraus com o tronco ereto, apoiando o pé inteiro e sem se segurar nos corrimãos mais do que o necessário." },
 ];
 
 /** Cada 10 minutos de cardio valem 1 ponto de fadiga em cada grupo envolvido. */
