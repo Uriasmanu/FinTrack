@@ -222,3 +222,49 @@ Pergunta tecnica pendente: o item abre como rota propria ou como tela cheia (mod
 - Pendente: testes (aguardando voce) e apagar `mockup/`.
 
 - Ajuste (versao final): em Despesa gerada, Conta e Cartao viraram UM seletor so, com as contas e, depois, os cartoes ("Cartao · nome"), igual ao formulario de transacao (mesmo padrao `conta:`/`cartao:`). Escolher um cartao grava o cartao e a conta que a fatura debita, e marca a despesa como efetivada (o interruptor some). Escolher uma conta limpa o cartao. O resumo mostra a conta ou o cartao escolhido. Alterado: `campos-despesa.tsx` e `compra.tsx`.
+
+## Etapa 4 - Lista de Compras (`app/mercado/lista.tsx`)
+
+Problemas que vi no print e no codigo:
+- Titulo do cabecalho aparece como "mercado/lista" (a rota nao esta registrada em `app/_layout.tsx`) e "Lista de Compras" aparece de novo dentro da tela.
+- Cada item e um cartao alto de 2 linhas so com nome e categoria (poucos itens por tela); nao mostra ultimo preco, quantidade nem duracao.
+- A secao "No carrinho" vazia ocupa o topo; o botao "Ir para a compra" so aparece no fim da rolagem, sem contagem.
+- Nao agrupa por categoria; "Provavelmente acabando" e so um texto no canto, sem prioridade.
+- "No carrinho" significa "entra na compra", nao "ja peguei no mercado" (seu fluxo real).
+
+Mockups (pasta `mockup/`):
+- `lista-1-checklist-por-categoria.html`
+- `lista-2-na-compra-e-chips.html`
+- `lista-3-sugeridos-e-quantidade.html`
+- `lista-4-modo-mercado-peguei.html`
+- `lista-5-cartoes-com-preco-e-duracao.html`
+
+Mais 5 mockups da Lista de Compras (pedido "+5"):
+- `lista-6-tres-fases-planejar-mercado-casa.html`
+- `lista-7-cartoes-expansiveis.html`
+- `lista-8-busca-filtro-e-adicionar-no-campo.html`
+- `lista-9-agrupada-por-urgencia.html`
+- `lista-10-estimativa-de-gasto.html`
+
+Mais 5 mockups da Lista de Compras (11 a 15):
+- `lista-11-marca-mais-barata-para-levar.html`
+- `lista-12-grade-de-blocos.html`
+- `lista-13-categorias-recolhiveis.html`
+- `lista-14-gestos-de-deslizar.html`
+- `lista-15-botoes-grandes-para-polegar.html`
+
+Mockup final combinado da Lista (4 + 10 + 3 + 1): `lista-final-combinado-4-10-3-1.html`, com duas fases na mesma tela (Planejar / No mercado). Aguardando aprovacao antes de implementar. Ponto de dados: precisa guardar "peguei" e o preco anotado no mercado em cada linha do rascunho (`mercado-rascunho.ts`).
+
+
+### Feito: Lista de Compras combinada (mockup `lista-final-combinado-4-10-3-1`)
+- `app/mercado/lista.tsx` refeita: seletor Planejar / No mercado; fase Planejar com estimativa de gasto, "Sugeridos agora", itens por categoria, quantidade por item; fase No mercado com progresso, "Falta pegar" por categoria, campo de preco rapido e "No carrinho" riscado. Rodape fixo com o botao. O "+" ficou ao lado do seletor.
+- Titulo do cabecalho corrigido: a rota `mercado/lista` foi registrada em `app/_layout.tsx` ("Lista de Compras") e o titulo repetido dentro da tela saiu.
+- Dados: `LinhaRascunho` ganhou o campo opcional `pego` (so a Lista usa; rascunhos antigos continuam validos). O preco anotado no mercado e gravado no `preco` da propria linha, entao aparece ja preenchido na tela de Compra.
+- Logica nova pequena e pura (com teste escrito, ainda nao rodado): em `mercado-rascunho.ts` (`definirLinhaPega`, `definirPrecoDaLinha`, `ajustarQuantidadeDaLinha`), em `mercado-linha.ts` (`estimarRodada`) e em `mercado-lista.ts` (`agruparPorDepartamento`, `textoDiasRestantes`). Teste: `mercado-lista.test.ts`.
+- Reaproveitado: `adicionarProdutoAoRascunho` + `ultimoItemComprado` (quantidade e embalagem da ultima compra), `resumirProduto` (ultimo preco e variacao), `estoqueEstimado`/`devePedirReposicao` (acabando e dias), `resumirLinha` (subtotal), `FormularioProduto`, `FolhaAcoes` (segurar o dedo continua abrindo editar, quantidade costumeira e tirar da lista), `Chips` (seletor de fase).
+- Novo componente `src/components/mercado/item-lista.tsx` (marcador, dica de preco, campo de preco, seletor de quantidade).
+- Raciocinio (analogia): a lista passa a ser uma "prancheta" com duas folhas sobre os mesmos itens. A folha do mercado nao cria dados novos: so marca o item como pego e escreve o preco na mesma linha que a compra ja usa.
+- Decisao minha: item sem historico aparece como "sem historico", fica fora da estimativa e vai para a Compra vazio (como voce pediu).
+- Como validar: Mercado > Lista de Compras: titulo "Lista de Compras" no cabecalho; em Planejar, toque em Batata (entra destacada com quantidade e subtotal) e veja a estimativa subir; troque para No mercado: o item aparece em "Falta pegar", digite um preco e toque no item para ir a "No carrinho"; veja o progresso; "Fechar compra em casa" abre a Compra com o preco preenchido. Segure o dedo num item para editar.
+- Observacao de formatacao: o projeto nao tem configuracao do Prettier; usei o Prettier padrao (80 colunas) em varios arquivos nas etapas anteriores, o que pode ter gerado diferenca de formatacao alem do conteudo. Nos arquivos desta etapa reaplicei 120 colunas, sem virgula final.
+- Pendente: testes (aguardando voce) e apagar `mockup/`.

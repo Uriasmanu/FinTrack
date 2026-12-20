@@ -87,12 +87,14 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 - O sistema deve oferecer busca de produtos por nome (prefixo tem prioridade) e sugestão de produtos com nome parecido (substring de pelo menos 3 caracteres) ao detectar um possível produto novo.
 
 ### 6.1.1 Lista de Compras (Rodada de Compra)
-- O sistema deve oferecer uma Lista de Compras que mostra os produtos marcados como "Repõe Regularmente" em duas áreas: "No carrinho" (já incluídos na rodada em andamento) e "Repõe regularmente" (ainda por escolher), ambas em ordem alfabética.
-- Tocar num produto da área "Repõe regularmente" deve incluí-lo no carrinho; tocar num produto do carrinho deve tirá-lo, sem alterar o catálogo nem a marca "Repõe Regularmente". Um produto não pode entrar duas vezes na mesma rodada.
+- O sistema deve oferecer uma Lista de Compras com duas fases, alternadas por um seletor no topo: Planejar e No mercado. Os produtos com "Repõe regularmente" e os itens já escolhidos aparecem agrupados por categoria (Sem categoria por último).
+- Na fase Planejar, o sistema deve mostrar a estimativa da compra (soma dos subtotais dos itens escolhidos, que usam o último preço comprado), o número de itens e quantos estão sem histórico (ficam fora da soma); uma seção "Sugeridos agora" com os produtos cujo estoque estimado pede reposição, dizendo em quantos dias devem acabar, com o botão Adicionar; e, em cada produto, o último preço por unidade base, o selo de variação e a etiqueta "acabando". Item escolhido fica destacado e mostra o subtotal e um seletor de quantidade (mínimo 1).
+- Na fase No mercado, o sistema deve mostrar o progresso (itens no carrinho de total e o valor anotado contra a estimativa), os itens que faltam pegar agrupados por categoria, cada um com um campo de preço rápido (grava o preço da linha da compra), e os itens já pegos, riscados, na seção "No carrinho". Tocar num item alterna entre falta pegar e no carrinho (campo "pego" da linha do rascunho).
+- Na fase Planejar, tocar num produto ainda não escolhido inclui-o na compra; tocar num item escolhido tira-o, sem alterar o catálogo nem a marca "Repõe Regularmente". Um produto não pode entrar duas vezes na mesma rodada.
 - Ao incluir um produto, a linha da compra deve vir preenchida com o último item comprado (embalagem, quantidade e preço); se ainda não houver compra, usa a quantidade costumeira do produto, quando definida, e deixa o preço em branco.
-- Produtos cujo estoque estimado pede reposição devem aparecer com o aviso "Provavelmente acabando".
+- Produtos cujo estoque estimado pede reposição devem aparecer com a etiqueta "acabando" e na seção "Sugeridos agora".
 - Segurar o dedo num produto deve abrir as ações: editar produto (nome, marca, departamento), definir a quantidade costumeira (valor e unidade) e "Tirar da lista" (remove a marca "Repõe Regularmente").
-- O botão "Ir para a compra" só deve ficar habilitado quando houver itens no carrinho, e leva ao formulário de Compra de Mercado com as linhas já montadas.
+- O botão fixo no rodapé ("Ir para a compra (N)" no Planejar e "Fechar compra em casa" no mercado) só fica habilitado com itens na compra e leva ao formulário de Compra de Mercado com as linhas já montadas.
 - O sistema deve permitir adicionar à lista um produto novo (sem compra ainda), que passa a existir no catálogo marcado como "Repõe Regularmente".
 - A rodada em andamento (rascunho da compra) deve ser guardada no aparelho enquanto o usuário monta a compra, para não se perder ao sair da tela; linhas em branco são descartadas ao incluir produtos e ao converter o rascunho em compra.
 

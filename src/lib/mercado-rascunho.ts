@@ -10,6 +10,8 @@ export interface LinhaRascunho {
   sobra?: string;
   /** Vendido por peso: a linha usa peso, preço por kg e total, com quantidade 1. */
   porPeso?: boolean;
+  /** Já está no carrinho do mercado; só a Lista de Compras usa. */
+  pego?: boolean;
   precoPorBase?: string;
   embalagemValor: string;
   unidade: UnidadeMedida;
@@ -35,11 +37,25 @@ const ORIGENS: OrigemCompra[] = ["ifood", "presencial", "outra"];
 const UNIDADES: UnidadeMedida[] = ["g", "kg", "ml", "L", "un"];
 
 export function linhaRascunhoVazia(): LinhaRascunho {
-  return { nome: "", marca: "", embalagemValor: "", unidade: "un", quantidade: "1", preco: "" };
+  return {
+    nome: "",
+    marca: "",
+    embalagemValor: "",
+    unidade: "un",
+    quantidade: "1",
+    preco: ""
+  };
 }
 
 export function rascunhoVazio(hoje: string): RascunhoCompra {
-  return { origem: "presencial", data: hoje, linhas: [linhaRascunhoVazia()], taxas: [], descontos: [], observacoes: "" };
+  return {
+    origem: "presencial",
+    data: hoje,
+    linhas: [linhaRascunhoVazia()],
+    taxas: [],
+    descontos: [],
+    observacoes: ""
+  };
 }
 
 function ehObjeto(v: unknown): v is Record<string, unknown> {
@@ -65,7 +81,11 @@ function opcional(texto: string | undefined): number | undefined {
 /** Linha por peso: deduz o que faltar entre peso, preço por kg e total; null se faltar informação. */
 export function resolverLinhaPorPeso(l: LinhaRascunho) {
   return deduzirPorPeso(
-    { peso: opcional(l.embalagemValor), precoPorBase: opcional(l.precoPorBase), total: opcional(l.preco) },
+    {
+      peso: opcional(l.embalagemValor),
+      precoPorBase: opcional(l.precoPorBase),
+      total: opcional(l.preco)
+    },
     l.unidade
   );
 }
@@ -113,7 +133,10 @@ function converterAjustes(lista: AjusteRascunho[], rotulo: string, erros: string
   return resultado;
 }
 
-export function converterRascunho(r: RascunhoCompra): { entrada: EntradaCompraMercado | null; erros: string[] } {
+export function converterRascunho(r: RascunhoCompra): {
+  entrada: EntradaCompraMercado | null;
+  erros: string[];
+} {
   const erros: string[] = [];
   const linhas: EntradaCompraMercado["linhas"] = [];
 
@@ -146,7 +169,7 @@ export function converterRascunho(r: RascunhoCompra): { entrada: EntradaCompraMe
       quantidade,
       precoPorEmbalagem: preco,
       sobra: sobra > 0 ? sobra : undefined,
-      ...(l.porPeso !== undefined ? { vendidoPorPeso: ehPorPeso(l) } : {}),
+      ...(l.porPeso !== undefined ? { vendidoPorPeso: ehPorPeso(l) } : {})
     });
   });
 
@@ -162,14 +185,17 @@ export function converterRascunho(r: RascunhoCompra): { entrada: EntradaCompraMe
       linhas,
       taxas,
       descontos,
-      observacoes: r.observacoes.trim() || undefined,
+      observacoes: r.observacoes.trim() || undefined
     },
-    erros: [],
+    erros: []
   };
 }
 
 /** Soma só o que já está preenchido certo; `completo` é falso se alguma linha ou ajuste tem erro. */
-export function totalDoRascunho(r: RascunhoCompra): { total: number; completo: boolean } {
+export function totalDoRascunho(r: RascunhoCompra): {
+  total: number;
+  completo: boolean;
+} {
   let total = 0;
   let completo = true;
   for (const l of r.linhas) {
@@ -188,7 +214,10 @@ export function totalDoRascunho(r: RascunhoCompra): { total: number; completo: b
     }
     total += quantidade * preco;
   }
-  for (const [lista, sinal] of [[r.taxas, 1], [r.descontos, -1]] as const) {
+  for (const [lista, sinal] of [
+    [r.taxas, 1],
+    [r.descontos, -1]
+  ] as const) {
     for (const a of lista) {
       if (!a.descricao.trim() && !a.valor.trim()) continue;
       const valor = parseValorMoeda(a.valor);
@@ -208,7 +237,7 @@ export function linhaRascunhoDoProduto(produto: ProdutoMercado, ultimo: ItemMerc
   const base = {
     nome: produto.nome,
     marca: produto.marca ?? "",
-    ...(produto.departamentoId ? { departamentoId: produto.departamentoId } : {}),
+    ...(produto.departamentoId ? { departamentoId: produto.departamentoId } : {})
   };
   if (ultimo) {
     return {
@@ -216,7 +245,7 @@ export function linhaRascunhoDoProduto(produto: ProdutoMercado, ultimo: ItemMerc
       embalagemValor: texto(ultimo.embalagem.valor),
       unidade: ultimo.embalagem.unidade,
       quantidade: texto(ultimo.quantidade),
-      preco: texto(ultimo.precoPorEmbalagem),
+      preco: texto(ultimo.precoPorEmbalagem)
     };
   }
   return {
@@ -224,7 +253,7 @@ export function linhaRascunhoDoProduto(produto: ProdutoMercado, ultimo: ItemMerc
     embalagemValor: "",
     unidade: produto.quantidadeCostumeira?.unidade ?? "un",
     quantidade: produto.quantidadeCostumeira?.valor ?? "1",
-    preco: "",
+    preco: ""
   };
 }
 
@@ -246,9 +275,15 @@ export function adicionarProdutoAoRascunho(
 }
 
 /** Tira o Produto da Rodada de Compra em andamento; o catálogo (Repõe Regularmente) não muda. */
-export function removerProdutoDoRascunho(r: RascunhoCompra, produto: ProdutoMercado): RascunhoCompra {
+export function removerProdutoDoRascunho(
+  r: RascunhoCompra,
+  produto: Pick<ProdutoMercado, "nome" | "marca">
+): RascunhoCompra {
   const chave = chaveProduto(produto.nome, produto.marca);
-  return { ...r, linhas: r.linhas.filter((l) => chaveProduto(l.nome, l.marca) !== chave) };
+  return {
+    ...r,
+    linhas: r.linhas.filter((l) => chaveProduto(l.nome, l.marca) !== chave)
+  };
 }
 
 export function rascunhoDeCompra(entrada: EntradaCompraMercado): RascunhoCompra {
@@ -263,10 +298,62 @@ export function rascunhoDeCompra(entrada: EntradaCompraMercado): RascunhoCompra 
       embalagemValor: texto(l.embalagem.valor),
       unidade: l.embalagem.unidade,
       quantidade: texto(l.quantidade),
-      preco: texto(l.precoPorEmbalagem),
+      preco: texto(l.precoPorEmbalagem)
     })),
-    taxas: entrada.taxas.map((t) => ({ descricao: t.descricao, valor: texto(t.valor) })),
-    descontos: entrada.descontos.map((d) => ({ descricao: d.descricao, valor: texto(d.valor) })),
-    observacoes: entrada.observacoes ?? "",
+    taxas: entrada.taxas.map((t) => ({
+      descricao: t.descricao,
+      valor: texto(t.valor)
+    })),
+    descontos: entrada.descontos.map((d) => ({
+      descricao: d.descricao,
+      valor: texto(d.valor)
+    })),
+    observacoes: entrada.observacoes ?? ""
   };
+}
+
+function mapearLinhaDoProduto(
+  r: RascunhoCompra,
+  produto: Pick<ProdutoMercado, "nome" | "marca">,
+  f: (l: LinhaRascunho) => LinhaRascunho
+): RascunhoCompra {
+  const chave = chaveProduto(produto.nome, produto.marca);
+  return {
+    ...r,
+    linhas: r.linhas.map((l) => (chaveProduto(l.nome, l.marca) === chave ? f(l) : l))
+  };
+}
+
+export function definirLinhaPega(
+  r: RascunhoCompra,
+  produto: Pick<ProdutoMercado, "nome" | "marca">,
+  pego: boolean
+): RascunhoCompra {
+  return mapearLinhaDoProduto(r, produto, (l) => {
+    const { pego: _antigo, ...resto } = l;
+    return pego ? { ...resto, pego: true } : resto;
+  });
+}
+
+export function definirPrecoDaLinha(
+  r: RascunhoCompra,
+  produto: Pick<ProdutoMercado, "nome" | "marca">,
+  preco: string
+): RascunhoCompra {
+  return mapearLinhaDoProduto(r, produto, (l) => ({ ...l, preco }));
+}
+
+/** Soma `delta` à quantidade, nunca abaixo de 1. */
+export function ajustarQuantidadeDaLinha(
+  r: RascunhoCompra,
+  produto: Pick<ProdutoMercado, "nome" | "marca">,
+  delta: number
+): RascunhoCompra {
+  return mapearLinhaDoProduto(r, produto, (l) => {
+    const atual = parseValorMoeda(l.quantidade);
+    return {
+      ...l,
+      quantidade: texto(Math.max(1, (atual > 0 ? atual : 1) + delta))
+    };
+  });
 }

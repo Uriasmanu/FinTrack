@@ -13,11 +13,11 @@ describe("mercado-linha", () => {
         embalagemValor: "500",
         unidade: "g",
         quantidade: "5",
-        preco: "5,99",
+        preco: "5,99"
       }),
       [],
       [],
-      "presencial",
+      "presencial"
     );
     expect(r.subtotal).toBeCloseTo(29.95, 2);
     expect(r.precoBase).toBeCloseTo(11.98, 2);
@@ -30,22 +30,17 @@ describe("mercado-linha", () => {
         unidade: "kg",
         embalagemValor: "1,15",
         precoPorBase: "9,95",
-        preco: "",
+        preco: ""
       }),
       [],
       [],
-      "presencial",
+      "presencial"
     );
     expect(r.porPeso).toBe(true);
     expect(r.subtotal).toBeCloseTo(11.44, 2);
   });
   it("sem preço não há subtotal nem preço por kg", () => {
-    const r = resumirLinha(
-      linha({ embalagemValor: "1", unidade: "kg" }),
-      [],
-      [],
-      "presencial",
-    );
+    const r = resumirLinha(linha({ embalagemValor: "1", unidade: "kg" }), [], [], "presencial");
     expect(r.subtotal).toBeNull();
     expect(r.precoBase).toBeNull();
   });
