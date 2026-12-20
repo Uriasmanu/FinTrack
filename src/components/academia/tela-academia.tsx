@@ -58,15 +58,15 @@ type EstatisticaProps = { valor: string; rotulo: string; destaque?: boolean; cor
 
 function Estatistica({ valor, rotulo, destaque, cor, grande }: EstatisticaProps) {
   return (
-    <View className={`flex-1 items-center rounded-2xl border border-borda bg-superficie ${grande ? "px-2.5 py-[13px]" : "px-2 py-3"}`}>
+    <View className={`flex-1 items-center rounded-2xl border border-borda bg-superficie ${grande ? "px-2.5 py-3.25" : "px-2 py-3"}`}>
       <Text
-        className={`${grande ? "text-[19px]" : "text-base"} font-extrabold ${cor ?? (destaque ? "text-marca" : "text-texto")}`}
+        className={`${grande ? "text-stat-num" : "text-base"} font-extrabold ${cor ?? (destaque ? "text-marca" : "text-texto")}`}
         numberOfLines={1}
         adjustsFontSizeToFit
       >
         {valor}
       </Text>
-      <Text className={`mt-0.5 text-center uppercase text-suave ${grande ? "text-[9.5px]" : "text-[9px]"}`}>{rotulo}</Text>
+      <Text className={`mt-0.5 text-center uppercase text-suave ${grande ? "text-stat-rotulo" : "text-stat-rotulo-sm"}`}>{rotulo}</Text>
     </View>
   );
 }
@@ -163,33 +163,33 @@ export function TelaAcademia() {
                 <Pressable
                   key={t.id}
                   onPress={() => setTreinoAbertoId(t.id)}
-                  className="flex-row items-center gap-3.5 rounded-[20px] border border-borda bg-superficie p-4 active:opacity-70"
+                  className="flex-row items-center gap-3.5 rounded-card-treino border border-borda bg-superficie p-4 active:opacity-70"
                 >
-                  <View className="h-12 w-12 items-center justify-center rounded-[14px] bg-marca-clara">
+                  <View className="h-12 w-12 items-center justify-center rounded-icone-treino bg-marca-clara">
                     <Ionicons name="barbell-outline" size={20} color={cores.marca} />
                   </View>
                   <View className="flex-1">
-                    <Text className="text-[17px] font-extrabold text-texto">{t.nome}</Text>
+                    <Text className="text-treino-nome font-extrabold text-texto">{t.nome}</Text>
                     <Text className="mt-0.5 text-xs text-suave">
                       {t.aparelhoIds.length} {t.aparelhoIds.length === 1 ? "aparelho" : "aparelhos"} · {execucoesDoTreino}{" "}
                       {execucoesDoTreino === 1 ? "execução" : "execuções"}
                     </Text>
-                    <View className="mt-[7px] flex-row gap-0.5">
+                    <View className="mt-1.75 flex-row gap-0.5">
                       {Array.from({ length: BARRAS_FREQUENCIA }, (_, i) => (
-                        <View key={i} className={`h-[5px] w-3.5 rounded-[3px] ${i < execucoesDoTreino ? "bg-marca" : "bg-elevada"}`} />
+                        <View key={i} className={`h-1.25 w-3.5 rounded-barra-freq ${i < execucoesDoTreino ? "bg-marca" : "bg-elevada"}`} />
                       ))}
                     </View>
                   </View>
-                  <Text className="text-[15px] text-suave">›</Text>
+                  <Text className="text-treino-seta text-suave">›</Text>
                 </Pressable>
               );
             })}
             {treinos.length === 0 ? <Text className="py-2 text-sm text-suave">Nenhum treino criado ainda.</Text> : null}
             <Pressable
               onPress={() => setFolhaTreino({})}
-              className="items-center rounded-[20px] border-[1.5px] border-dashed border-borda p-5 active:opacity-70"
+              className="items-center rounded-card-treino border-tracejado border-dashed border-borda p-5 active:opacity-70"
             >
-              <Text className="text-[14.5px] font-bold text-marca">＋ Novo treino</Text>
+              <Text className="text-novo-treino font-bold text-marca">＋ Novo treino</Text>
             </Pressable>
           </>
         ) : (

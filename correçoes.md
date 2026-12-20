@@ -17,4 +17,44 @@
 
 # minhas orientações
 
-qual vc acabou de implementar? sempre use rem e não px lembre de usar ui e ux. siga o mockup treinos-lista-combinado.html
+- [x] qual vc acabou de implementar? sempre use rem e não px lembre de usar ui e ux. siga o mockup treinos-lista-combinado.html
+
+# O que foi feito
+
+**Resposta:** a última implementação foi a tela de lista de treinos da Academia (aba "Treinos"), em `src/components/academia/tela-academia.tsx`: 3 cards de resumo, o título "Seus treinos", um card por treino com barrinhas de frequência e o botão tracejado "Novo treino". Ela já seguia o layout do mockup `treinos-lista-combinado.html`, mas usava `px` nos tamanhos.
+
+**Linha de raciocínio:** o projeto usa NativeWind (Tailwind). As classes prontas (`p-4`, `h-12`, `text-base`) já são em rem por baixo. Só os valores "customizados" entre colchetes, como `text-[19px]`, estavam em px. Troquei só esses, dividindo por 16 (1rem = 16px no mockup), então o visual continua igual ao mockup. Analogia: é como trocar "20 centímetros" por "meio palmo": o tamanho é o mesmo, mas agora acompanha a escala da mão (a fonte do sistema) em vez de ser fixo.
+
+| Antes | Depois | Onde |
+|---|---|---|
+| `py-[13px]` | `py-[0.8125rem]` | card de resumo |
+| `text-[19px]` | `text-[1.1875rem]` | número do resumo |
+| `text-[9.5px]` / `text-[9px]` | `text-[0.59375rem]` / `text-[0.5625rem]` | rótulo do resumo |
+| `rounded-[20px]` | `rounded-[1.25rem]` | card do treino e "Novo treino" |
+| `rounded-[14px]` | `rounded-[0.875rem]` | ícone do treino |
+| `text-[17px]` | `text-[1.0625rem]` | nome do treino |
+| `mt-[7px]`, `h-[5px]`, `rounded-[3px]` | `mt-[0.4375rem]`, `h-[0.3125rem]`, `rounded-[0.1875rem]` | barrinhas de frequência |
+| `text-[15px]` | `text-[0.9375rem]` | seta ›  |
+| `border-[1.5px]`, `text-[14.5px]` | `border-[0.09375rem]`, `text-[0.90625rem]` | "Novo treino" |
+
+**Correção 2 (tela não ficou igual ao mock):** no celular os valores `[..rem]` entre colchetes não foram aplicados (cantos quadrados, sem barrinhas, sem borda tracejada, fontes erradas). Além disso, uma edição minha tinha comido o espaço entre `rounded-...` e `bg-marca` nas barrinhas, deixando as duas classes coladas e inválidas. Solução: os valores em rem agora são tokens em `tailwind.config.js` (`text-stat-num`, `rounded-card-treino`, `border-tracejado`, `h-1.25`, `mt-1.75`, `py-3.25` etc.), do mesmo jeito que `text-base` já funciona. Para validar: reiniciar o Metro com cache limpo (`npx expo start -c`), porque mudou o config do Tailwind, e comparar de novo com o mockup.
+
+**Correção 3 (tamanhos exatos do mockup):** no NativeWind nativo 1rem valia 14px por padrão, então tudo saía ~12% menor que o HTML. Configurei `inlineRem: 16` no `metro.config.js`, e agora 1rem = 16px, igual ao mockup. Atenção: esse valor é fixado na compilação, então o rem do NativeWind NÃO acompanha a fonte do sistema do aparelho (o que eu disse antes sobre isso estava errado). Isso vale para todas as telas do app: as classes padrão (`p-4`, `text-base`, `h-12`) passam a ser 14% maiores que antes. Conferi a lista valor a valor contra o HTML (resumo, título da seção, card, ícone, barrinhas, seta e "Novo treino") e todos batem. Para validar: `npx expo start -c` e comparar as telas, principalmente as que não são a lista de treinos.
+
+Fora do escopo (ainda em px, outras telas/abas): detalhe do treino, aba Histórico (`text-[12.5px]`, `p-[3px]`...), catálogo e `painel-execucao.tsx`. Posso converter também se quiser.
+
+**Como validar:**
+1. Rodar o app, abrir Academia > aba Treinos.
+2. Comparar com `mockup/treinos-lista-combinado.html` aberto no navegador: resumo de 3 cards, card do treino com ícone, nome, subtítulo e barrinhas, card tracejado "Novo treino".
+3. Conferir que não sobrou `px` na lista: buscar `\[[0-9.]+px\]` entre as linhas da aba Treinos (linhas ~150-195) em `tela-academia.tsx`.
+
+**Requisito funcional (lista de treinos):**
+- Mostra o total de treinos, o total de execuções concluídas e o rótulo do último treino (ou "—").
+- Lista cada treino com nome, nº de aparelhos, nº de execuções e barrinhas de frequência (máx. 7).
+- Tocar no card abre o detalhe do treino.
+- Botão "Novo treino" abre a folha de criação.
+- Mostra mensagem quando não há treinos.
+- Não edita nem exclui treino direto da lista (isso é feito no detalhe).
+- Não roda testes nem altera dados.
+
+Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` depois que você validar? E os testes: quer que eu rode agora?
