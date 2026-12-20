@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
 import { ChipsMulti } from "@/components/chips-multi";
-import { EscolhaProduto } from "@/components/mercado/escolha-produto";
 import { ModalFormulario } from "@/components/modal-formulario";
 import { GRUPOS_MUSCULARES, ROTULOS_GRUPO, type GrupoMuscular } from "@/lib/corpo";
 import { diasEntre } from "@/lib/corpo";
@@ -42,7 +41,9 @@ export function FolhaSessao({
   const [lutei, setLutei] = useState(luteiHoje);
   const [salvando, setSalvando] = useState(false);
   const [adicionando, setAdicionando] = useState(false);
-  const [escolhendoCatalogo, setEscolhendoCatalogo] = useState(false);
+  const [verCatalogo, setVerCatalogo] = useState(false);
+  const [buscaCatalogo, setBuscaCatalogo] = useState("");
+  const [tiposFechados, setTiposFechados] = useState<TipoTecnica[]>([]);
   const [novoNome, setNovoNome] = useState("");
   const [novoTipo, setNovoTipo] = useState<TipoTecnica>("guarda");
   const [erroNovo, setErroNovo] = useState<string | undefined>();
@@ -107,6 +108,72 @@ export function FolhaSessao({
     }
   }
 
+  if (verCatalogo) {
+    const termo = normalizarTexto(buscaCatalogo);
+    const grupos = TIPOS_TECNICA.map((tipo) => ({
+      tipo,
+      itens: catalogo.filter((c) => c.tipo === tipo && (!termo || normalizarTexto(c.nome).includes(termo))),
+    })).filter((g) => g.itens.length > 0);
+    const aberto = (tipo: TipoTecnica) => termo.length > 0 || !tiposFechados.includes(tipo);
+    const marcadasDoTipo = (itens: typeof catalogo) =>
+      itens.filter((c) => {
+        const r = tecnicas.find((t) => t.tipo === c.tipo && normalizarTexto(t.nome) === normalizarTexto(c.nome));
+        return r ? selecionadas.includes(r.id) : false;
+      }).length;
+    return (
+      <ModalFormulario onFechar={() => setVerCatalogo(false)}>
+        <Pressable onPress={() => setVerCatalogo(false)} className="flex-row items-center gap-1 self-start py-1 active:opacity-70">
+          <Ionicons name="chevron-back" size={18} color={cores.marca} />
+          <Text className="text-sm font-semibold text-marca">Treino de hoje</Text>
+        </Pressable>
+        <Text className="text-2xl font-bold tracking-tight text-texto">Catálogo de posições</Text>
+        <TextInput
+          value={buscaCatalogo}
+          onChangeText={setBuscaCatalogo}
+          placeholder="Buscar posição"
+          placeholderTextColor={cores.suave}
+          className="rounded-2xl border border-borda bg-superficie px-4 py-3.5 text-base text-texto"
+        />
+        {grupos.map(({ tipo, itens }) => (
+          <View key={tipo} className="overflow-hidden rounded-2xl border border-borda bg-superficie">
+            <Pressable
+              onPress={() => setTiposFechados((atual) => (atual.includes(tipo) ? atual.filter((t) => t !== tipo) : [...atual, tipo]))}
+              className="flex-row items-center justify-between px-4 py-3 active:opacity-70"
+            >
+              <Text className="text-sm font-bold text-texto">{ROTULOS_TIPO_TECNICA[tipo]}</Text>
+              <View className="flex-row items-center gap-2">
+                <Text className="text-xs text-suave">
+                  {itens.length} {itens.length === 1 ? "posição" : "posições"}
+                  {marcadasDoTipo(itens) > 0 ? ` · ${marcadasDoTipo(itens)} marcada${marcadasDoTipo(itens) > 1 ? "s" : ""}` : ""}
+                </Text>
+                <Ionicons name={aberto(tipo) ? "chevron-down" : "chevron-forward"} size={16} color={cores.suave} />
+              </View>
+            </Pressable>
+            {aberto(tipo) ? itens.map((c) => {
+              const registrada = tecnicas.find((t) => t.tipo === c.tipo && normalizarTexto(t.nome) === normalizarTexto(c.nome));
+              const marcada = registrada ? selecionadas.includes(registrada.id) : false;
+              return (
+                <Pressable
+                  key={`${c.tipo}-${c.nome}`}
+                  onPress={() => (registrada ? alternar(registrada.id) : void adicionarPosicao(c.nome, c.tipo))}
+                  className="flex-row items-center gap-3 border-t border-borda px-4 py-3 active:opacity-70"
+                >
+                  <Text className="flex-1 text-sm text-texto">{c.nome}</Text>
+                  {c.propria ? <Text className="rounded-full bg-marca-clara px-2 py-0.5 text-[10px] font-bold text-marca">sua</Text> : null}
+                  <View className={`h-7 w-7 items-center justify-center rounded-full ${marcada ? "bg-receita" : "bg-marca-clara"}`}>
+                    <Ionicons name={marcada ? "checkmark" : "add"} size={16} color={marcada ? cores.fundo : cores.marca} />
+                  </View>
+                </Pressable>
+              );
+            }) : null}
+          </View>
+        ))}
+        {grupos.length === 0 ? <Text className="py-4 text-center text-sm text-suave">Nenhuma posição encontrada.</Text> : null}
+        <Botao titulo={`Voltar ao treino${selecionadas.length ? ` (${selecionadas.length} marcada${selecionadas.length > 1 ? "s" : ""})` : ""}`} onPress={() => setVerCatalogo(false)} />
+      </ModalFormulario>
+    );
+  }
+
   return (
     <ModalFormulario onFechar={onFechar}>
       <View className="flex-row items-center justify-between">
@@ -128,7 +195,7 @@ export function FolhaSessao({
           <Text className="text-sm font-bold text-marca">Adicionar posição</Text>
         </Pressable>
         <Pressable
-          onPress={() => setEscolhendoCatalogo(true)}
+          onPress={() => setVerCatalogo(true)}
           className="flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl border border-borda bg-superficie py-3 active:opacity-80"
         >
           <Ionicons name="list-outline" size={18} color={cores.texto} />
@@ -248,7 +315,7 @@ export function FolhaSessao({
           <Text className="text-center text-[12.5px] text-suave">
             Nenhuma técnica cadastrada ainda. Comece escolhendo do catálogo de técnicas comuns do BJJ.
           </Text>
-          <Pressable onPress={() => setEscolhendoCatalogo(true)} className="flex-row items-center gap-1.5 rounded-[14px] bg-marca px-4 py-[13px] active:opacity-80">
+          <Pressable onPress={() => setVerCatalogo(true)} className="flex-row items-center gap-1.5 rounded-[14px] bg-marca px-4 py-[13px] active:opacity-80">
             <Ionicons name="list-outline" size={16} color={cores.marcaSobre} />
             <Text className="text-[13.5px] font-extrabold text-marca-sobre">Ver catálogo de técnicas BJJ</Text>
           </Pressable>
@@ -257,18 +324,6 @@ export function FolhaSessao({
 
       <Botao titulo={salvando ? "Salvando..." : "Salvar"} desabilitado={salvando} onPress={() => void salvar()} />
       <Botao titulo="Cancelar" variante="secundario" onPress={onFechar} />
-
-      <EscolhaProduto
-        visivel={escolhendoCatalogo}
-        titulo="Catálogo de posições"
-        opcoes={catalogo.map((c, i) => ({ valor: String(i), texto: `${c.nome} · ${ROTULOS_TIPO_TECNICA[c.tipo]}${c.propria ? " · sua" : ""}` }))}
-        onEscolher={(valor) => {
-          const escolhida = catalogo[Number(valor)];
-          setEscolhendoCatalogo(false);
-          void adicionarPosicao(escolhida.nome, escolhida.tipo);
-        }}
-        onFechar={() => setEscolhendoCatalogo(false)}
-      />
     </ModalFormulario>
   );
 }

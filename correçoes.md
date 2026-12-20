@@ -274,3 +274,34 @@ Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` dep
 - O catálogo inclui as posições comuns do BJJ e as cadastradas pelo usuário (marcadas como "sua").
 - Escolher no catálogo marca a posição hoje, cadastrando-a se for nova.
 - Não mantém uma lista de catálogo separada das técnicas.
+
+---
+
+- [x] Jiu-jitsu: catálogo de posições exibido agrupado por tipo (opção 1 do mockup `mockup/catalogo-opcao1-agrupado-por-tipo.html`).
+
+**Raciocínio:** o popup de lista única virou uma visão dentro da própria folha do Treino de hoje (sem abrir outro modal por cima, o que já deu problema neste projeto). Ela tem botão de voltar, busca e uma seção por tipo (Guarda, Passagem, Queda, Finalização, Controle) com a contagem de posições. Cada linha mostra o nome, o selo "sua" quando foi cadastrada por você, e um botão redondo: roxo com "+" se não está marcada hoje, verde com check se está. Tocar marca ou desmarca; se a posição ainda não existe como técnica sua, ela é cadastrada e marcada. A busca esconde as seções sem resultado. As marcações feitas ali ficam ao voltar para o treino. Analogia: antes era uma lista corrida de nomes; agora é uma estante com uma prateleira por tipo.
+
+**Como validar:** Jiu-jitsu > Treino de hoje > botão "Catálogo". Deve aparecer a busca e as seções por tipo. Toque numa posição: ela fica com check verde; toque de novo: desmarca. Digite parte de um nome na busca: somem as seções sem resultado. Volte e confira o contador "N marcadas" e a posição na lista de técnicas; salve e veja a Semana.
+
+**Requisito funcional:**
+- O catálogo mostra as posições do BJJ e as cadastradas pelo usuário, agrupadas por tipo, com a contagem por tipo.
+- Busca por nome filtra as posições e oculta tipos sem resultado.
+- O selo "sua" identifica posições do usuário; o check verde indica marcada hoje.
+- Tocar marca ou desmarca; uma posição nova do catálogo é cadastrada com Confiança 0 e marcada.
+- Não salva o treino sozinho (o salvamento continua no botão Salvar) e não cria lista de catálogo separada.
+
+---
+
+- [x] Jiu-jitsu, catálogo de posições: tipos recolhíveis.
+
+**Raciocínio:** com o catálogo agrupado por tipo a lista ficava longa. Agora cada tipo é um cabeçalho que se toca para abrir ou recolher, com seta (› recolhido, v aberto). Começam todos recolhidos, e o cabeçalho mostra "N posições" e, quando há, "· M marcadas", para você saber o que já escolheu sem abrir. Quando há texto na busca, os tipos com resultado abrem sozinhos, senão o resultado ficaria escondido. O estado aberto/fechado fica só na tela (não salva nada).
+
+**Como validar:** Treino de hoje > Catálogo: os 5 tipos aparecem recolhidos. Toque em Guarda: abre; toque de novo: recolhe. Marque uma posição e recolha: o cabeçalho mostra "1 marcada". Digite na busca: os tipos com resultado abrem sozinhos.
+
+**Requisito funcional:**
+- Cada tipo do catálogo abre e recolhe ao tocar; começam recolhidos.
+- O cabeçalho mostra a quantidade de posições e quantas estão marcadas hoje.
+- Com busca preenchida, os tipos com resultado ficam abertos.
+- Não altera dados salvos.
+
+- [x] Catálogo de posições: os tipos agora começam abertos (antes começavam recolhidos). O estado guarda os tipos FECHADOS (`tiposFechados`), então o padrão é tudo aberto e você recolhe o que não quer ver. Com busca preenchida, continuam todos abertos. Para validar: Treino de hoje > Catálogo, todos os tipos abertos; toque num cabeçalho para recolher.
