@@ -143,3 +143,14 @@ Analogia: em vez de rasgar a nota e escrever outra, você corrige o número na p
 **Como validar:** Investimentos > ativo > aba Compras > lápis; mude a quantidade e salve: a posição e a despesa em Investimentos no extrato refletem a nova quantidade, sem despesa duplicada.
 **Atenção:** dividendos já registrados guardam o valor calculado na época; editar a quantidade não os recalcula (reregistre o dividendo do mês, que atualiza a receita).
 Testes novos; ainda não rodei.
+
+
+---
+
+# Preço por cota na lista de investimentos
+
+- [x] Mostrar o preço por cota em "Seus ativos"
+
+[linha-ativo-fii.tsx](src/components/investimentos/linha-ativo-fii.tsx): a linha agora mostra "70 cota(s) · R$ 8,44/cota" e, embaixo, a posição total. Reaproveitei `precoAtualCota` (preço atual digitado/da API, ou o preço médio de compra), o mesmo da tela do ativo. Analogia: a etiqueta da prateleira mostra o preço da unidade e o total do carrinho fica logo abaixo.
+Validar: abra Investimentos; cada ativo mostra o preço por cota ao lado da quantidade. Sem preço conhecido, aparece só a quantidade.
+Requisito atualizado em [REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md).

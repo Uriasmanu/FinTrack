@@ -1,12 +1,13 @@
 import { Pressable, Text, View } from "react-native";
 import { formatarMoeda } from "@/lib/calculos";
-import { quantidadeCotasAtual, valorPosicao, variacaoPrecoCota } from "@/lib/calculos-fii";
+import { precoAtualCota, quantidadeCotasAtual, valorPosicao, variacaoPrecoCota } from "@/lib/calculos-fii";
 import { rotuloSegmentoFii } from "@/lib/fii-formato";
 import type { AtivoFii } from "@/types";
 
 export function LinhaAtivoFii({ ativo, onPress }: { ativo: AtivoFii; onPress: () => void }) {
   const cotas = quantidadeCotasAtual(ativo);
   const posicao = valorPosicao(ativo);
+  const preco = precoAtualCota(ativo);
   const variacao = variacaoPrecoCota(ativo);
 
   return (
@@ -24,7 +25,7 @@ export function LinhaAtivoFii({ ativo, onPress }: { ativo: AtivoFii; onPress: ()
         ) : null}
       </View>
       <View className="items-end">
-        <Text className="text-[11.5px] text-suave">{cotas} cota(s)</Text>
+        <Text className="text-[11.5px] text-suave">{cotas} cota(s){preco === null ? "" : ` · ${formatarMoeda(preco)}/cota`}</Text>
         <Text className="text-[13px] font-bold text-receita">{posicao === null ? "—" : formatarMoeda(posicao)}</Text>
       </View>
     </Pressable>
