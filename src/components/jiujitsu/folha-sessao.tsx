@@ -84,9 +84,14 @@ export function FolhaSessao({
     setAdicionando(false);
   }
 
-  const catalogoDisponivel = CATALOGO_TECNICAS_BJJ.map((t, i) => ({ t, i })).filter(
-    ({ t }) => !tecnicas.some((x) => x.tipo === t.tipo && normalizarTexto(x.nome) === normalizarTexto(t.nome))
-  );
+  const catalogo = [
+    ...tecnicas.map((t) => ({ nome: t.nome, tipo: t.tipo, propria: true })),
+    ...CATALOGO_TECNICAS_BJJ.filter(
+      (c) => !tecnicas.some((t) => t.tipo === c.tipo && normalizarTexto(t.nome) === normalizarTexto(c.nome))
+    ).map((c) => ({ nome: c.nome, tipo: c.tipo, propria: false })),
+  ].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const termoNovo = normalizarTexto(novoNome);
+  const sugestoes = termoNovo.length >= 2 ? catalogo.filter((c) => normalizarTexto(c.nome).includes(termoNovo)).slice(0, 5) : [];
 
   function alternar(id: string) {
     setSelecionadas((atual) => (atual.includes(id) ? atual.filter((a) => a !== id) : [...atual, id]));
@@ -114,22 +119,47 @@ export function FolhaSessao({
       </View>
       <Text className="text-[13px] text-suave">Marque as posições que você treinou ou rolou hoje. Pode ser mais de uma.</Text>
 
-      <Pressable
-        onPress={() => setAdicionando((v) => !v)}
-        className="flex-row items-center justify-center gap-1.5 rounded-2xl border border-marca py-3 active:opacity-80"
-      >
-        <Ionicons name={adicionando ? "remove" : "add"} size={18} color={cores.marca} />
-        <Text className="text-sm font-bold text-marca">Adicionar posição</Text>
-      </Pressable>
+      <View className="flex-row gap-2">
+        <Pressable
+          onPress={() => setAdicionando((v) => !v)}
+          className="flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl border border-marca py-3 active:opacity-80"
+        >
+          <Ionicons name={adicionando ? "remove" : "add"} size={18} color={cores.marca} />
+          <Text className="text-sm font-bold text-marca">Adicionar posição</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setEscolhendoCatalogo(true)}
+          className="flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl border border-borda bg-superficie py-3 active:opacity-80"
+        >
+          <Ionicons name="list-outline" size={18} color={cores.texto} />
+          <Text className="text-sm font-bold text-texto">Catálogo</Text>
+        </Pressable>
+      </View>
 
       {adicionando ? (
         <View className="gap-3 rounded-2xl border border-borda bg-superficie p-3.5">
-          <Pressable onPress={() => setEscolhendoCatalogo(true)} className="flex-row items-center gap-2 active:opacity-70">
-            <Ionicons name="list-outline" size={16} color={cores.marca} />
-            <Text className="text-sm font-semibold text-marca">Escolher do catálogo de posições do BJJ</Text>
-          </Pressable>
-          <Text className="text-xs text-suave">ou crie uma nova:</Text>
-          <Campo rotulo="Nome" valor={novoNome} onChangeText={setNovoNome} erro={erroNovo} />
+          <Campo rotulo="Nome da posição" valor={novoNome} onChangeText={setNovoNome} erro={erroNovo} />
+          {sugestoes.length > 0 ? (
+            <View className="gap-1.5">
+              <Text className="text-xs text-suave">Sugestões do catálogo:</Text>
+              <View className="flex-row flex-wrap gap-1.5">
+                {sugestoes.map((c) => (
+                  <Pressable
+                    key={`${c.tipo}-${c.nome}`}
+                    onPress={() => {
+                      setNovoNome(c.nome);
+                      setNovoTipo(c.tipo);
+                    }}
+                    className="rounded-full bg-elevada px-3 py-1.5 active:opacity-70"
+                  >
+                    <Text className="text-xs text-texto">
+                      {c.nome} · {ROTULOS_TIPO_TECNICA[c.tipo]}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          ) : null}
           <Chips<TipoTecnica>
             opcoes={TIPOS_TECNICA.map((t) => ({ valor: t, texto: ROTULOS_TIPO_TECNICA[t] }))}
             valor={novoTipo}
@@ -218,7 +248,7 @@ export function FolhaSessao({
           <Text className="text-center text-[12.5px] text-suave">
             Nenhuma técnica cadastrada ainda. Comece escolhendo do catálogo de técnicas comuns do BJJ.
           </Text>
-          <Pressable onPress={() => { setAdicionando(true); setEscolhendoCatalogo(true); }} className="flex-row items-center gap-1.5 rounded-[14px] bg-marca px-4 py-[13px] active:opacity-80">
+          <Pressable onPress={() => setEscolhendoCatalogo(true)} className="flex-row items-center gap-1.5 rounded-[14px] bg-marca px-4 py-[13px] active:opacity-80">
             <Ionicons name="list-outline" size={16} color={cores.marcaSobre} />
             <Text className="text-[13.5px] font-extrabold text-marca-sobre">Ver catálogo de técnicas BJJ</Text>
           </Pressable>
@@ -230,10 +260,10 @@ export function FolhaSessao({
 
       <EscolhaProduto
         visivel={escolhendoCatalogo}
-        titulo="Posições comuns do BJJ"
-        opcoes={catalogoDisponivel.map(({ t, i }) => ({ valor: String(i), texto: `${t.nome} · ${ROTULOS_TIPO_TECNICA[t.tipo]}` }))}
+        titulo="Catálogo de posições"
+        opcoes={catalogo.map((c, i) => ({ valor: String(i), texto: `${c.nome} · ${ROTULOS_TIPO_TECNICA[c.tipo]}${c.propria ? " · sua" : ""}` }))}
         onEscolher={(valor) => {
-          const escolhida = CATALOGO_TECNICAS_BJJ[Number(valor)];
+          const escolhida = catalogo[Number(valor)];
           setEscolhendoCatalogo(false);
           void adicionarPosicao(escolhida.nome, escolhida.tipo);
         }}

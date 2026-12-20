@@ -259,3 +259,18 @@ Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` dep
 - Posição nova entra com Confiança 0 e sem notas de contexto.
 - Não duplica posição existente (mesmo nome e tipo): só marca.
 - Não permite nome vazio.
+
+---
+
+- [x] Jiu-jitsu, Treino de hoje: botão Catálogo fora do painel, sugestões ao digitar e posições próprias dentro do catálogo.
+
+**Raciocínio:** o botão "Catálogo" agora fica ao lado de "Adicionar posição", sempre visível, e abre a lista direto (sem precisar abrir o painel). Ao digitar o nome no painel, aparecem até 5 sugestões do catálogo que contêm o texto; tocar numa sugestão preenche nome e tipo (não adiciona sozinha). O "catálogo" passou a ser a união das posições comuns do BJJ com as que você já cadastrou: as suas aparecem com "· sua" e escolher uma apenas a marca hoje. Assim toda posição adicionada entra no catálogo sem criar uma segunda lista para manter, já que ela já é uma técnica salva e entra no backup. Analogia: o catálogo é a prateleira da loja; o que você cria passa a ficar na mesma prateleira.
+
+**Como validar:** Treino de hoje: o botão Catálogo aparece ao lado de Adicionar posição. Toque: a lista mostra as posições do BJJ e as suas ("· sua"). Em Adicionar posição, digite "guarda": surgem sugestões; toque numa e confira nome e tipo preenchidos. Crie uma posição nova (ex.: "Minha entrada"), e reabra o Catálogo: ela está lá com "· sua".
+
+**Requisito funcional:**
+- O botão Catálogo abre a lista de posições direto da folha do Treino de hoje.
+- Ao digitar o nome, mostra até 5 sugestões do catálogo; tocar preenche nome e tipo.
+- O catálogo inclui as posições comuns do BJJ e as cadastradas pelo usuário (marcadas como "sua").
+- Escolher no catálogo marca a posição hoje, cadastrando-a se for nova.
+- Não mantém uma lista de catálogo separada das técnicas.
