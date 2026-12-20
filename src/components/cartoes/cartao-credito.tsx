@@ -1,7 +1,8 @@
 import { Pressable, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { formatarMoeda } from "@/lib/calculos";
-import { faturaAberta, limiteDisponivel, limiteUtilizado } from "@/lib/fatura-cartao";
+import { cicloDoCartao, faturaAberta, limiteDisponivel, limiteUtilizado, vencimentoDoCiclo } from "@/lib/fatura-cartao";
+import { nomeDoMes, periodoDe } from "@/lib/periodo";
 import { useCores } from "@/tema";
 import type { Cartao, Transacao } from "@/types";
 
@@ -12,9 +13,14 @@ type Props = {
   onPress: () => void;
 };
 
+const diaMes = (data: string) => `${data.slice(8, 10)}/${data.slice(5, 7)}`;
+
 export function CartaoCredito({ cartao, transacoes, hoje, onPress }: Props) {
   const cores = useCores();
   const fatura = faturaAberta(cartao, transacoes, hoje);
+  const ciclo = cicloDoCartao(cartao, hoje);
+  const vencimento = vencimentoDoCiclo(cartao, ciclo.fim);
+  const mesFatura = periodoDe(vencimento);
   const disponivel = limiteDisponivel(cartao, transacoes);
   const percentual = cartao.limite > 0 ? Math.min((limiteUtilizado(cartao, transacoes) / cartao.limite) * 100, 100) : 0;
 
@@ -36,7 +42,9 @@ export function CartaoCredito({ cartao, transacoes, hoje, onPress }: Props) {
       </View>
       <View className="flex-row items-end justify-between">
         <View>
-          <Text className="text-xs text-suave">Fatura aberta</Text>
+          <Text className="text-xs text-suave">
+            Fatura de {nomeDoMes(mesFatura.mes)}/{mesFatura.ano} (aberta)
+          </Text>
           <Text className="text-2xl font-bold tracking-tight text-texto">{formatarMoeda(fatura)}</Text>
         </View>
         <View className="items-end">
@@ -49,8 +57,10 @@ export function CartaoCredito({ cartao, transacoes, hoje, onPress }: Props) {
         <View className="h-2 rounded-full bg-marca" style={{ width: `${percentual}%` }} />
       </View>
       <View className="flex-row justify-between">
-        <Text className="text-xs text-suave">Fechamento dia {cartao.diaFechamento}</Text>
-        <Text className="text-xs text-suave">Vencimento dia {cartao.diaVencimento}</Text>
+        <Text className="text-xs text-suave">
+          Ciclo {diaMes(ciclo.inicio)} a {diaMes(ciclo.fim)}
+        </Text>
+        <Text className="text-xs text-suave">Vence {diaMes(vencimento)}</Text>
       </View>
     </Pressable>
   );

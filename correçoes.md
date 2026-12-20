@@ -85,3 +85,43 @@ Aproveitei `cicloDoCartao`, `vencimentoDoCiclo` e `montarPagamentoFatura`. Requi
 **Correção:** [fatura-cartao.ts](src/lib/fatura-cartao.ts) ganhou `limiteUtilizado` e `limiteDisponivel`. O limite usado é a soma de todas as compras do cartão (inclusive as parcelas futuras) cuja fatura ainda não foi efetivada; ao efetivar a fatura, o valor volta ao limite. O [cartao-credito.tsx](src/components/cartoes/cartao-credito.tsx) mostra "Limite disponível" (vermelho se negativo) com "de R$ limite", e a barra mede o limite usado. Analogia: o limite é o saldo de um vale-compras; cada compra parcelada tira o valor inteiro de uma vez, e cada fatura paga devolve a parte dela.
 **Como validar:** cartão com limite 2.000, compra de 100 em 3x: o disponível deve cair para R$ 1.700 de uma vez. Efetive a fatura do primeiro mês: sobe para R$ 1.800.
 Requisito adicionado em [REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md); testes novos, ainda não rodados.
+
+
+---
+
+# Efetivar a fatura não funcionava
+
+- [x] Efetivar a fatura pela tela inicial
+
+**Causa (erro meu, da sincronização de faturas):** a fatura era reconhecida pela data. Ao efetivar, a folha sugere a data de hoje; a fatura paga passava a ter outra data, a sincronização achava que o vencimento estava sem fatura e criava uma nova pendente. Para você parecia que o Efetivar não tinha feito nada (o item continuava em "Próximas"). Isso também afetaria o limite do cartão.
+
+**Correção:** [fatura-cartao.ts](src/lib/fatura-cartao.ts) agora grava `vencimentoFatura` na fatura ([types](src/types/index.ts)) e passa a identificá-la por ele, não pela data. Faturas antigas ganham o campo automaticamente, ligadas ao vencimento mais próximo da data de pagamento. Analogia: o boleto ganhou um número de documento que não muda, mesmo que você pague em outro dia.
+
+**Verifiquei outros lugares:** o Efetivar da tela inicial ([proximas.tsx](src/components/dashboard/proximas.tsx)), do Extrato e do Carro usam o mesmo `useEfetivar`/`editarTransacao`, então o conserto vale para todos. A sincronização só roda depois dessas operações e não altera transação que não seja fatura de cartão. O novo campo é opcional e vai no backup junto com a transação.
+**Como validar:** na tela inicial, efetive "Fatura <cartão>" com uma data diferente do vencimento: ela sai de Próximas, o saldo da conta cai, não surge outra fatura pendente e o limite do cartão sobe. Teste também efetivar uma despesa comum.
+Testes novos cobrem o caso; ainda não rodei.
+
+
+---
+
+# Fatura continuava pendente depois de efetivar
+
+- [x] Fatura efetivada que ainda aparecia pendente
+
+**Causa:** a primeira versão da sincronização (antes do campo `vencimentoFatura`) já tinha criado, nos seus dados, uma segunda fatura pendente no vencimento quando você efetivou a primeira em outra data. A correção anterior evitava novas duplicatas, mas não removia a que já estava gravada: o saldo caiu (a fatura paga existe) e a pendente repetida continuou na lista.
+
+**Correção:** em [fatura-cartao.ts](src/lib/fatura-cartao.ts), `semFaturasRepetidas` descarta fatura pendente quando já existe outra do mesmo cartão e vencimento (a paga tem prioridade). Roda sozinha ao abrir o app e a cada alteração de transação. Analogia: dois boletos iguais do mesmo mês; o já pago fica e o repetido vai para o lixo.
+**Como validar:** reabra o app; a fatura pendente repetida deve sumir de Próximas e do Extrato, e a paga continua. O saldo não muda (a pendente nunca descontou). Efetive outra fatura e confirme que não reaparece pendente.
+Teste novo adicionado; ainda não rodei.
+
+
+---
+
+# Mês da fatura no cartão
+
+- [x] Cartão mostra de qual mês é a fatura
+
+**Causa:** o cartão mostrava só "Fatura aberta". Ela está certa (com fechamento dia 15, em 20/12 o ciclo aberto é 16/12 a 15/01, porque o dia 15 já passou e uma nova fatura começou), mas a tela não dizia qual era.
+**Correção:** [cartao-credito.tsx](src/components/cartoes/cartao-credito.tsx) agora mostra "Fatura de Fevereiro/2027 (aberta)", o ciclo ("Ciclo 16/12 a 15/01") e quando vence ("Vence 05/02"). O mês segue o vencimento, como nos apps de banco. Reaproveitei `cicloDoCartao`, `vencimentoDoCiclo` e `nomeDoMes`/`periodoDe`; nenhuma lógica nova. Analogia: o cartão é uma caixa de correspondência com a etiqueta "fatura de tal mês", em vez de só "fatura".
+**Como validar:** cartão com fechamento dia 15 e vencimento dia 5, hoje 20/12: deve aparecer "Fatura de Fevereiro/2027 (aberta)", "Ciclo 16/12 a 15/01" e "Vence 05/02".
+Requisito atualizado em [REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md).

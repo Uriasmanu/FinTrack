@@ -51,7 +51,9 @@ export function faturaAberta(cartao: Cartao, transacoes: Transacao[], hoje: stri
 /** Compras (inclusive parcelas futuras) cuja fatura ainda não foi efetivada consomem o limite. */
 export function limiteUtilizado(cartao: Cartao, transacoes: Transacao[]): number {
   const pagos = new Set(
-    transacoes.filter((t) => t.pagamentoFaturaCartaoId === cartao.id && t.confirmada).map((t) => t.data)
+    transacoes
+      .filter((t) => t.pagamentoFaturaCartaoId === cartao.id && t.confirmada)
+      .map((t) => t.vencimentoFatura ?? t.data)
   );
   return transacoes
     .filter((t) => t.cartaoId === cartao.id && t.tipo === "despesa")
@@ -80,6 +82,7 @@ export function montarPagamentoFatura(cartao: Cartao, valor: number, vencimento:
     intervaloDias: null,
     confirmada: false,
     pagamentoFaturaCartaoId: cartao.id,
+    vencimentoFatura: vencimento,
   };
 }
 
@@ -95,6 +98,37 @@ function totaisPorVencimento(cartao: Cartao, transacoes: Transacao[]): Map<strin
   return totais;
 }
 
+function vencimentoMaisProximo(vencimentos: string[], data: string): string {
+  const alvo = Date.parse(data);
+  return vencimentos.reduce((melhor, v) =>
+    Math.abs(Date.parse(v) - alvo) < Math.abs(Date.parse(melhor) - alvo) ? v : melhor
+  );
+}
+
+/** Faturas antigas não guardavam o vencimento; as pagas em outra data são ligadas ao vencimento mais próximo. */
+function comVencimentoFatura(cartao: Cartao, transacoes: Transacao[], vencimentos: string[]): Transacao[] {
+  const semCampo = (t: Transacao) => t.pagamentoFaturaCartaoId === cartao.id && !t.vencimentoFatura;
+  if (!transacoes.some(semCampo)) return transacoes;
+  return transacoes.map((t) =>
+    semCampo(t)
+      ? { ...t, vencimentoFatura: t.confirmada && vencimentos.length ? vencimentoMaisProximo(vencimentos, t.data) : t.data }
+      : t
+  );
+}
+
+/** Uma fatura por vencimento: se já foi paga, pendentes repetidas (geradas por versão anterior) são descartadas. */
+function semFaturasRepetidas(cartao: Cartao, transacoes: Transacao[]): Transacao[] {
+  const vistos = new Map<string, Transacao>();
+  const descartar = new Set<string>();
+  const doCartao = transacoes.filter((t) => t.pagamentoFaturaCartaoId === cartao.id);
+  for (const t of [...doCartao.filter((x) => x.confirmada), ...doCartao.filter((x) => !x.confirmada)]) {
+    const chave = t.vencimentoFatura ?? t.data;
+    if (vistos.has(chave) && !t.confirmada) descartar.add(t.id);
+    else if (!vistos.has(chave)) vistos.set(chave, t);
+  }
+  return descartar.size ? transacoes.filter((t) => !descartar.has(t.id)) : transacoes;
+}
+
 /** Mantém uma despesa de fatura por vencimento com compras; só mexe nas pendentes, nunca nas já pagas. */
 export function sincronizarPagamentosFaturas(
   cartoes: Cartao[],
@@ -104,18 +138,19 @@ export function sincronizarPagamentosFaturas(
   let resultado = transacoes;
   for (const cartao of cartoes) {
     const totais = totaisPorVencimento(cartao, resultado);
+    resultado = semFaturasRepetidas(cartao, comVencimentoFatura(cartao, resultado, [...totais.keys()]));
     const ehDoCartao = (t: Transacao) => t.pagamentoFaturaCartaoId === cartao.id;
     const novas: Transacao[] = [];
     for (const [vencimento, total] of totais) {
       const valor = arredondar(total);
-      const existente = resultado.find((t) => ehDoCartao(t) && t.data === vencimento);
+      const existente = resultado.find((t) => ehDoCartao(t) && t.vencimentoFatura === vencimento);
       if (!existente) {
         novas.push({ ...montarPagamentoFatura(cartao, valor, vencimento), id: ids.novoId(), criadoEm: ids.agora });
       } else if (!existente.confirmada && existente.valor !== valor) {
         resultado = resultado.map((t) => (t.id === existente.id ? { ...t, valor } : t));
       }
     }
-    const obsoleta = (t: Transacao) => ehDoCartao(t) && !t.confirmada && !totais.has(t.data);
+    const obsoleta = (t: Transacao) => ehDoCartao(t) && !t.confirmada && !totais.has(t.vencimentoFatura ?? t.data);
     if (resultado.some(obsoleta)) resultado = resultado.filter((t) => !obsoleta(t));
     if (novas.length) resultado = [...resultado, ...novas];
   }

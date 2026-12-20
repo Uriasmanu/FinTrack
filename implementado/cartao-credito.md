@@ -22,7 +22,7 @@ Cartão de crédito vinculado a uma conta, com fatura que acumula as compras e s
 
 ## Limitação conhecida
 
-Se você mudar a data de uma fatura pendente, a sincronização não a reconhece mais (ela casa por data de vencimento) e cria outra no vencimento correto.
+Faturas criadas antes do campo `vencimentoFatura` são ligadas ao vencimento mais próximo da data em que foram pagas.
 
 ## Só verificado em código/testes
 

@@ -37,6 +37,8 @@ export interface Transacao {
   compraMercadoId?: string;
   /** Marca a transação gerada no vencimento da fatura; ausente nas compras normais do cartão. */
   pagamentoFaturaCartaoId?: string | null;
+  /** Vencimento do ciclo que esta fatura paga; fica fixo mesmo se a data for alterada ao efetivar. */
+  vencimentoFatura?: string;
   compraFiiId?: string | null;
   dividendoFiiId?: string | null;
   /** Mesmo id nas duas pernas (despesa na origem, receita no destino) de uma Transferência. */

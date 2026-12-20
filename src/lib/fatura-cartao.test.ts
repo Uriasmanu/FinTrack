@@ -98,7 +98,7 @@ describe("montarPagamentoFatura", () => {
 describe("sincronizarPagamentosFaturas", () => {
   const ids = { novoId: () => "novo-id", agora: "2026-12-05T00:00:00.000Z" };
   const pagamento = (p: Partial<Transacao>) =>
-    tx({ cartaoId: null, pagamentoFaturaCartaoId: "cartao-1", data: "2026-12-10", valor: 100, confirmada: false, ...p });
+    tx({ cartaoId: null, pagamentoFaturaCartaoId: "cartao-1", data: "2026-12-10", vencimentoFatura: "2026-12-10", valor: 100, confirmada: false, ...p });
 
   it("cria a despesa da fatura pendente no vencimento, mesmo antes dele chegar", () => {
     const r = sincronizarPagamentosFaturas([cartao], [tx({ valor: 100, data: "2026-11-10" })], ids);
@@ -131,6 +131,26 @@ describe("sincronizarPagamentosFaturas", () => {
     expect(r).toHaveLength(2);
   });
 
+  it("efetivar em outra data não gera uma nova fatura pendente", () => {
+    const lista = [tx({ valor: 100, data: "2026-11-10" }), pagamento({ id: "p", confirmada: true, data: "2026-12-20" })];
+    expect(sincronizarPagamentosFaturas([cartao], lista, ids)).toBe(lista);
+  });
+
+  it("fatura antiga paga em outra data, sem vencimento gravado, também não duplica", () => {
+    const antiga = pagamento({ id: "p", confirmada: true, data: "2026-12-20", vencimentoFatura: undefined });
+    const r = sincronizarPagamentosFaturas([cartao], [tx({ valor: 100, data: "2026-11-10" }), antiga], ids);
+    expect(r).toHaveLength(2);
+    expect(r.find((t) => t.id === "p")!.vencimentoFatura).toBe("2026-12-10");
+  });
+
+  it("descarta fatura pendente repetida quando o vencimento já foi pago", () => {
+    const paga = pagamento({ id: "paga", confirmada: true, data: "2026-12-20", vencimentoFatura: undefined });
+    const repetida = pagamento({ id: "repetida" });
+    const r = sincronizarPagamentosFaturas([cartao], [tx({ valor: 100, data: "2026-11-10" }), paga, repetida], ids);
+    expect(r.map((x) => x.id)).not.toContain("repetida");
+    expect(r.map((x) => x.id)).toContain("paga");
+  });
+
   it("remove a fatura pendente quando não sobra compra no ciclo", () => {
     const r = sincronizarPagamentosFaturas([cartao], [pagamento({ id: "p" })], ids);
     expect(r).toEqual([]);
@@ -155,7 +175,7 @@ describe("limite do cartão", () => {
   });
 
   it("devolve o limite das parcelas cuja fatura já foi efetivada", () => {
-    const paga = tx({ id: "p", cartaoId: null, pagamentoFaturaCartaoId: "cartao-1", data: "2026-12-10", valor: 100 });
+    const paga = tx({ id: "p", cartaoId: null, pagamentoFaturaCartaoId: "cartao-1", data: "2026-12-20", vencimentoFatura: "2026-12-10", valor: 100 });
     expect(limiteDisponivel(cartao, [...parcelas, paga])).toBe(1800);
   });
 
