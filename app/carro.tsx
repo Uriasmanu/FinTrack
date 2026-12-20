@@ -17,6 +17,7 @@ import {
   ciclosDoTanque,
   configCarro,
   formatarConsumo,
+  nivelDoTanque,
   referenciaDoTanque,
   resumirCarro,
   statusCalibragem,
@@ -61,6 +62,31 @@ export default function Carro() {
   const autonomia = autonomiaEstimada(resumo.mediaGeral);
   const recentes = [...dados.calibragens].sort((a, b) => b.data.localeCompare(a.data)).slice(0, ULTIMAS_CALIBRAGENS);
 
+  const nivel = referenciaTanque && cicloAtual ? nivelDoTanque(referenciaTanque, cicloAtual) : null;
+  const percentualTanque = Math.round((1 - Math.min(Math.max(nivel?.fracao ?? 0, 0), 1)) * 100);
+  const eventos = [
+    ...resumo.grafico.map((a) => ({
+      data: a.data,
+      titulo: "Abastecimento",
+      detalhe: `${formatarConsumo(a.consumo)} · ${formatarMoeda(a.valor)}`,
+    })),
+    ...dados.calibragens.map((c) => ({
+      data: c.data,
+      titulo: "Calibragem",
+      detalhe: c.psi ? `${String(c.psi).replace(".", ",")} PSI` : "Registrada",
+    })),
+  ]
+    .sort((a, b) => b.data.localeCompare(a.data))
+    .slice(0, 8);
+  const textoCalibragem =
+    status.tipo === "sem-registro"
+      ? "—"
+      : status.tipo === "em-dia"
+        ? status.diasRestantes === 0
+          ? "Vence hoje"
+          : `${status.diasRestantes}d`
+        : `Atrasada`;
+
   async function remover(id: string) {
     const ok = await confirmar("Excluir calibragem", "Tem certeza? Esta ação não pode ser desfeita.", "Excluir");
     if (!ok) return;
@@ -90,6 +116,29 @@ export default function Carro() {
           </View>
         ) : null}
       </Cartao>
+
+      <View className="flex-row flex-wrap gap-2.5">
+        <View className="min-w-[45%] flex-1 gap-1 rounded-2xl border border-borda bg-superficie p-3.5">
+          <Text className="text-[10px] font-semibold uppercase text-suave">Tanque</Text>
+          <Text className="text-lg font-extrabold text-texto">{percentualTanque}%</Text>
+        </View>
+        <View className="min-w-[45%] flex-1 gap-1 rounded-2xl border border-borda bg-superficie p-3.5">
+          <Text className="text-[10px] font-semibold uppercase text-suave">Capacidade</Text>
+          <Text className="text-lg font-extrabold text-texto">{CAPACIDADE_TANQUE_LITROS}L</Text>
+        </View>
+        <View className="min-w-[45%] flex-1 gap-1 rounded-2xl border border-borda bg-superficie p-3.5">
+          <Text className="text-[10px] font-semibold uppercase text-suave">Calibragem</Text>
+          <Text className={`text-lg font-extrabold ${status.tipo === "atrasada" ? "text-despesa" : "text-texto"}`}>
+            {textoCalibragem}
+          </Text>
+        </View>
+        <View className="min-w-[45%] flex-1 gap-1 rounded-2xl border border-borda bg-superficie p-3.5">
+          <Text className="text-[10px] font-semibold uppercase text-suave">Consumo médio</Text>
+          <Text className="text-lg font-extrabold text-texto">
+            {resumo.mediaGeral !== null ? formatarConsumo(resumo.mediaGeral) : "—"}
+          </Text>
+        </View>
+      </View>
 
       <Cartao>
         <Text className="text-sm font-semibold text-suave">Tanque</Text>
@@ -140,6 +189,28 @@ export default function Carro() {
         <Text className="text-sm font-semibold text-suave">Últimos abastecimentos</Text>
         <GraficoConsumo pontos={resumo.grafico} media={resumo.mediaGeral} />
       </Cartao>
+
+      {eventos.length > 0 ? (
+        <Cartao>
+          <Text className="text-sm font-semibold text-suave">Linha do tempo</Text>
+          <View className="gap-3 pl-1 pt-1">
+            {eventos.map((e, i) => (
+              <View key={`${e.data}-${e.titulo}-${i}`} className="flex-row gap-3">
+                <View className="items-center">
+                  <View className="h-2.5 w-2.5 rounded-full bg-marca" />
+                  {i < eventos.length - 1 ? <View className="w-px flex-1 bg-borda" /> : null}
+                </View>
+                <View className="flex-1 pb-1">
+                  <Text className="text-sm font-semibold text-texto">{e.titulo}</Text>
+                  <Text className="text-xs text-suave">
+                    {formatarData(e.data)} · {e.detalhe}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        </Cartao>
+      ) : null}
 
       <Cartao>
         <Text className="text-sm font-semibold text-suave">Calibragem dos pneus</Text>

@@ -1,0 +1,25 @@
+=== contas-opcao1-refinado.html
+['0x1f4b3']
+[]
+['0x1f4bc']
+['0x1f45b']
+=== contas-opcao2-grid.html
+['0x1f4b3']
+[]
+['0x1f4bc']
+['0x1f45b']
+=== contas-opcao3-sparkline.html
+['0x1f4b3']
+['0x1f4c8']
+['0x1f4bc']
+['0x1f45b']
+=== contas-opcao4-carrossel.html
+['0x1f4b3']
+['0x1f4c8']
+['0x1f4bc']
+['0x1f45b']
+=== contas-opcao5-progresso.html
+['0x1f4b3']
+['0x1f4c8']
+['0x1f4bc']
+['0x1f45b']
