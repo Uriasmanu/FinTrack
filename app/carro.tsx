@@ -4,7 +4,6 @@ import { Botao } from "@/components/botao";
 import { FolhaCalibragem } from "@/components/carro/folha-calibragem";
 import { FolhaKm } from "@/components/carro/folha-km";
 import { FolhaPlaca } from "@/components/carro/folha-placa";
-import { TanqueAnimado } from "@/components/carro/tanque-animado";
 import { GraficoConsumo } from "@/components/carro/grafico-consumo";
 import { Cartao } from "@/components/cartao";
 import { alertar, confirmar } from "@/components/confirmacao";
@@ -28,6 +27,12 @@ import { intervaloSugerido } from "@/lib/serie-por-dias";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 
 const ULTIMAS_CALIBRAGENS = 5;
+
+const MENSAGEM_TANQUE = {
+  normal: { texto: "Tanque tranquilo", classe: "text-receita" },
+  atencao: { texto: "Chegando perto da reserva", classe: "text-alerta" },
+  reserva: { texto: "Hora de abastecer", classe: "text-despesa" },
+} as const;
 
 function textoTendencia(t: TendenciaConsumo): { texto: string; classe: string } | null {
   if (t.tipo === "sem-base") return null;
@@ -142,7 +147,20 @@ export default function Carro() {
 
       <Cartao>
         <Text className="text-sm font-semibold text-suave">Tanque</Text>
-        <TanqueAnimado referencia={referenciaTanque} atual={cicloAtual} onAtualizarKm={() => setAtualizandoKm(true)} />
+        {nivel ? (
+          <>
+            <Text className={`text-base font-semibold ${MENSAGEM_TANQUE[nivel.estado].classe}`}>
+              {MENSAGEM_TANQUE[nivel.estado].texto}
+            </Text>
+            {referenciaTanque && cicloAtual ? (
+              <Text className="text-xs text-suave">
+                Faltam ~{Math.max(0, Math.round(referenciaTanque.dias - cicloAtual.dias))} dias ou ~
+                {Math.max(0, Math.round(referenciaTanque.km - cicloAtual.km))} km, o que vier primeiro.
+              </Text>
+            ) : null}
+          </>
+        ) : null}
+        <Botao titulo="Atualizar km" variante="secundario" onPress={() => setAtualizandoKm(true)} />
         {sugestao ? (
           <View className="gap-2 rounded-2xl border border-borda bg-elevada p-3">
             <Text className="text-sm text-texto">
