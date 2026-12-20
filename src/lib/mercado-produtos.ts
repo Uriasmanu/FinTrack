@@ -89,23 +89,6 @@ export function renomearProduto(
   return produtos.map((p) => (p.id === id ? { ...p, nome: nome.trim(), marca: marcaLimpa(marca), departamentoId } : p));
 }
 
-export function mesclarProdutos(
-  produtos: ProdutoMercado[],
-  compras: CompraMercado[],
-  manterId: string,
-  absorverId: string
-): { produtos: ProdutoMercado[]; compras: CompraMercado[] } {
-  const existem = produtos.some((p) => p.id === manterId) && produtos.some((p) => p.id === absorverId);
-  if (manterId === absorverId || !existem) return { produtos, compras };
-  return {
-    produtos: produtos.filter((p) => p.id !== absorverId),
-    compras: compras.map((c) => ({
-      ...c,
-      itens: c.itens.map((i) => (i.produtoId === absorverId ? { ...i, produtoId: manterId } : i)),
-    })),
-  };
-}
-
 export function removerProdutosSemCompra(produtos: ProdutoMercado[], compras: CompraMercado[]): ProdutoMercado[] {
   const usados = new Set(compras.flatMap((c) => c.itens.map((i) => i.produtoId)));
   return produtos.filter((p) => usados.has(p.id) || p.repoeRegularmente === true);

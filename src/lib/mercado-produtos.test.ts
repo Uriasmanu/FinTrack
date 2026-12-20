@@ -6,7 +6,6 @@ import {
   chaveProduto,
   definirQuantidadeCostumeira,
   definirRepoeRegularmente,
-  mesclarProdutos,
   normalizarTexto,
   removerProdutosSemCompra,
   renomearProduto,
@@ -66,19 +65,6 @@ describe("mercado-produtos", () => {
   it("renomear mantém o id e troca nome e marca", () => {
     const r = renomearProduto([CAFE], "p1", " Café torrado ", "3 Corações");
     expect(r).toEqual([{ id: "p1", nome: "Café torrado", marca: "3 Corações" }]);
-  });
-  it("mesclar aponta os itens do absorvido para o mantido e remove o absorvido", () => {
-    const outro: ProdutoMercado = { id: "p2", nome: "Cafe", marca: "Pilao" };
-    const compras = [compra("c1", "2026-01-01", [item("a", "p1")]), compra("c2", "2026-02-01", [item("b", "p2")])];
-    const r = mesclarProdutos([CAFE, outro], compras, "p1", "p2");
-    expect(r.produtos.map((p) => p.id)).toEqual(["p1"]);
-    expect(r.compras.flatMap((c) => c.itens).map((i) => i.produtoId)).toEqual(["p1", "p1"]);
-  });
-  it("mesclar um Produto com ele mesmo ou com id inexistente não muda nada", () => {
-    const compras = [compra("c1", "2026-01-01", [item("a", "p1")])];
-    expect(mesclarProdutos([CAFE], compras, "p1", "p1")).toEqual({ produtos: [CAFE], compras });
-    expect(mesclarProdutos([CAFE], compras, "p1", "zzz")).toEqual({ produtos: [CAFE], compras });
-    expect(mesclarProdutos([CAFE], compras, "zzz", "p1")).toEqual({ produtos: [CAFE], compras });
   });
   it("removerProdutosSemCompra tira o Produto que nenhuma compra usa", () => {
     const outro: ProdutoMercado = { id: "p2", nome: "Leite" };

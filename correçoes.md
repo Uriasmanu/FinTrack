@@ -34,7 +34,7 @@ Status dos itens:
 - [ ] Lista de compras (ticar no carrinho + preco no mercado)
 - [ ] Fechar compra em casa (preco um por um)
 - [ ] Historico de compras
-- [ ] Catalogo de produtos
+- [ ] Catalogo de produtos (remocao da mesclagem feita; tela nova aguardando escolha do mockup)
 - [ ] Indicadores: preco subiu/desceu, marca mais barata, onde, categoria que mais gasta, duracao
 - [ ] Requisito funcional atualizado (docs/REQUISITOS-FUNCIONAIS.md, secao 6)
 
@@ -79,3 +79,42 @@ Cada arquivo mostra 3 telas: (1) lista no mercado, (2) fechar a compra em casa, 
 ### Proximos passos apos suas respostas
 
 Implementar (reaproveitando o que foi citado), atualizar o requisito funcional, registrar aqui o que foi feito e como validar, marcar os itens e so entao perguntar se posso rodar os testes e apagar os mockups.
+
+
+## Etapa 2 - Catalogo de produtos (logica de produtos primeiro)
+
+Pedido: o catalogo deve mostrar produto, marca, quantidades e embalagem/quantidade ja comprada.
+
+### Mockups do catalogo (5 opcoes, pasta `mockup/`)
+- `catalogo-1-acordeao-nome-marca-embalagem.html` - produto > marcas > embalagens, expansivel.
+- `catalogo-2-cartao-com-chips-de-embalagem.html` - cartao com marcas e chips de embalagem.
+- `catalogo-3-tabela-comparativa.html` - tabela marca x embalagem com preco por kg/L.
+- `catalogo-4-lista-simples-e-folha-de-detalhe.html` - lista enxuta + folha de detalhe.
+- `catalogo-5-detalhe-com-abas.html` - detalhe com abas Marcas / Embalagens.
+
+### Proposta de reaproveitamento (aguardando seu OK)
+Analogia: o catalogo e uma "prateleira organizada por nome"; hoje o app guarda cada marca numa gaveta separada. A ideia e so mudar como a gente ARRUMA os dados na tela, sem mudar como eles sao guardados.
+
+Reaproveitar sem mudar:
+- `chaveNome` / `normalizarTexto` (`mercado-produtos.ts`) para agrupar produtos por nome.
+- `resumirProduto` e `pontosDoProduto` (`mercado-consulta.ts`) para ultimo preco, menor/maior e marca mais barata.
+- `ultimoItemComprado`, `calcularPrecoPorUnidadeBase` (`mercado-precos.ts`).
+- Acoes que ja existem em `produtos.tsx`: editar, mesclar, excluir.
+- Nenhuma mudanca no formato salvo (`produtosMercado`, `comprasMercado`), entao export e `parseBackup` nao mudam.
+
+Logica nova (pequena, funcao pura em `src/lib/mercado-catalogo.ts`, com teste):
+- `montarCatalogo(produtos, compras)`: agrupa por nome; para cada marca lista as embalagens distintas ja compradas (tamanho + unidade), quantas vezes comprou, ultimo preco, e preco por kg/L; marca mais barata.
+- Produto sem compra aparece com "sem compra ainda".
+
+Tela: troca `app/mercado/produtos.tsx` (hoje so nome/marca/contagem) pelo layout escolhido, mantendo as acoes atuais.
+
+
+### Feito: remocao da funcao de mesclar produtos
+- Removido `mesclarProdutos` (`src/lib/mercado-produtos.ts`) e seus 2 testes.
+- Removida a acao `mesclarProdutosMercado` da store (`useFinanceStore.ts`), no tipo e na implementacao.
+- `app/mercado/produtos.tsx`: tirados o botao "Mesclar com outro", o dialogo de confirmacao e a escolha do produto absorvido.
+- `formulario-produto.tsx`: a mensagem de duplicado nao manda mais "usar Mesclar".
+- `docs/REQUISITOS-FUNCIONAIS.md` (secao 6.1): regra de mesclar trocada por "nao oferece mesclar".
+- Mantido `EscolhaProduto`, porque Academia e Jiu-Jitsu usam.
+- Raciocinio: removi de baixo para cima (lib, store, tela) para nao deixar import ou funcao sem uso. Os specs e o ADR antigos ficam como historico.
+- Como validar: abrir Mercado > Produtos, tocar num produto; o menu deve ter so Editar (e Excluir quando nao ha compra). Renomear para um nome+marca existente mostra "Ja existe um produto com esse nome e marca.". Typecheck e testes so depois que voce disser que acabou tudo.

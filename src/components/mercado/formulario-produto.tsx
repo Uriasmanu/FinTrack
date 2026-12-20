@@ -41,7 +41,7 @@ export function FormularioProduto({ titulo = "Editar produto", inicial, onFechar
         departamentoId: departamentoId || undefined,
       });
       if (resultado === "duplicado") {
-        setErro("Já existe um produto com esse nome e marca. Use \"Mesclar com outro\" para juntar.");
+        setErro("Já existe um produto com esse nome e marca.");
         return;
       }
       onFechar();

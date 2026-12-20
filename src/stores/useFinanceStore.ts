@@ -66,7 +66,6 @@ import {
   adicionarProdutoCatalogo,
   definirQuantidadeCostumeira,
   definirRepoeRegularmente,
-  mesclarProdutos,
   removerProdutoCatalogo,
   renomearProduto,
 } from "@/lib/mercado-produtos";
@@ -131,7 +130,6 @@ interface FinanceState {
   excluirCompraMercado: (id: string) => Promise<void>;
   excluirDespesaDeCompra: (transacaoId: string, excluirCompra: boolean) => Promise<void>;
   renomearProdutoMercado: (id: string, nome: string, marca?: string, departamentoId?: string) => Promise<"ok" | "duplicado">;
-  mesclarProdutosMercado: (manterId: string, absorverId: string) => Promise<void>;
   removerProdutoMercado: (id: string) => Promise<void>;
   adicionarProdutoCatalogoMercado: (dados: {
     nome: string;
@@ -1051,13 +1049,6 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (!state) return;
     const produtos = definirQuantidadeCostumeira(state.produtosMercado, id, quantidade);
     await gravarMercado(set, state, { produtosMercado: produtos, comprasMercado: state.comprasMercado });
-  },
-
-  mesclarProdutosMercado: async (manterId, absorverId) => {
-    const state = get().dados;
-    if (!state) return;
-    const { produtos, compras } = mesclarProdutos(state.produtosMercado, state.comprasMercado, manterId, absorverId);
-    await gravarMercado(set, state, { produtosMercado: produtos, comprasMercado: compras });
   },
 
   removerProdutoMercado: async (id) => {

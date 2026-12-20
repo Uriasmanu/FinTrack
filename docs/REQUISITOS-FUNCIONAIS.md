@@ -78,7 +78,7 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 - O sistema deve identificar um Produto pela combinação normalizada de nome + marca (sem diferenciar maiúsculas, acentos ou espaços); duas linhas com o mesmo nome e marca sempre resolvem para o mesmo Produto.
 - O sistema deve criar produtos automaticamente a partir dos itens de uma Compra de Mercado registrada, e também permitir cadastrar um Produto manualmente (sem nenhuma compra ainda) marcado como "Repõe Regularmente".
 - Um Produto marcado como "Repõe Regularmente" deve entrar como candidato toda vez que o usuário monta uma nova Rodada de Compra, independente de já ter marca, embalagem ou preço definidos.
-- O sistema deve permitir mesclar dois produtos (um absorve o outro), migrando todas as compras do absorvido para o mantido, e impedir mesclar um produto com ele mesmo ou com um id inexistente.
+- O sistema não oferece mesclar produtos; um produto duplicado se corrige renomeando (ou excluindo, se não tiver compra).
 - O sistema não deve permitir excluir do catálogo um produto que já aparece em alguma compra registrada; produtos sem nenhuma compra e sem a marca "Repõe Regularmente" devem ser removidos automaticamente do catálogo quando deixarem de ser referenciados.
 - O sistema deve impedir renomear/recadastrar um produto para um nome+marca que já exista em outro produto (duplicado).
 - O sistema deve oferecer busca de produtos por nome (prefixo tem prioridade) e sugestão de produtos com nome parecido (substring de pelo menos 3 caracteres) ao detectar um possível produto novo.
