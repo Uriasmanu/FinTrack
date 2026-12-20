@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Investimentos — Combinado (cards + filtro + dividendo + ranking DY)</title><style>
+:root{--fundo:#0e0e14;--superficie:#16161e;--elevada:#1e1e28;--borda:#292935;--texto:#eeeef5;--suave:#9696a8;--marca:#a5a0ff;--marca-sobre:#17154a;--marca-clara:#25224d;--receita:#4cc58a;--despesa:#ef7b66;}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:#000;display:flex;justify-content:center;padding:24px 0}
+.phone{width:390px;min-height:844px;background:var(--fundo);border-radius:36px;border:10px solid #000;overflow:hidden;display:flex;flex-direction:column;color:var(--texto)}
+.topo{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 10px}
+.topo h1{font-size:19px;margin:0;font-weight:700}
+.voltar{color:var(--suave);font-size:20px}
+.engrenagem{width:32px;height:32px;border-radius:50%;background:var(--elevada);display:flex;align-items:center;justify-content:center;color:var(--suave)}
+.conteudo{flex:1;overflow-y:auto;padding:0 16px 16px;display:flex;flex-direction:column;gap:12px}
+.btn-novo{background:var(--marca);color:var(--marca-sobre);border:none;border-radius:14px;padding:13px;font-weight:800;font-size:14px}
+.destaque{background:linear-gradient(135deg,var(--marca-clara),var(--superficie));border:1px solid var(--borda);border-radius:20px;padding:16px}
+.destaque .etiqueta{font-size:10.5px;color:var(--marca);text-transform:uppercase;font-weight:700}
+.destaque .valor{font-size:24px;font-weight:800;color:var(--receita);margin:4px 0}
+.destaque .sub{font-size:12px;color:var(--suave)}
+.filtros{display:flex;gap:8px;overflow-x:auto}
+.chip{flex-shrink:0;background:var(--elevada);border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:600}
+.chip.ativo{background:var(--marca);color:var(--marca-sobre)}
+.titulo{font-size:12px;font-weight:700;color:var(--suave);text-transform:uppercase}
+.ativo{display:flex;align-items:center;justify-content:space-between;background:var(--superficie);border:1px solid var(--borda);border-radius:14px;padding:11px 14px}
+.esq{display:flex;align-items:center;gap:10px}
+.tick{font-size:13.5px;font-weight:800}
+.tag{font-size:9px;background:var(--elevada);color:var(--suave);padding:3px 8px;border-radius:999px}
+.dir{text-align:right}
+.dir .cotas{font-size:11.5px;color:var(--suave)}
+.dir .posicao{font-size:13px;font-weight:700;color:var(--receita)}
+.variacao{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+.variacao.up{color:var(--receita);background:rgba(76,197,138,.12)}
+.variacao.down{color:var(--despesa);background:rgba(239,123,102,.12)}
+.rank{display:flex;align-items:center;gap:12px;background:var(--superficie);border:1px solid var(--borda);border-radius:14px;padding:11px 14px}
+.pos{width:18px;font-weight:800;color:var(--suave);font-size:12.5px}
+.rtick{flex:1;font-weight:700;font-size:13px}
+.barra{flex:1.6;height:7px;border-radius:4px;background:var(--elevada);overflow:hidden}
+.barra .fill{height:100%;background:var(--marca)}
+.dy{width:44px;text-align:right;font-size:12px;font-weight:700;color:var(--receita)}
+</style></head><body><div class="phone">
+<div class="topo"><span class="voltar">←</span><h1>Investimentos</h1><div class="engrenagem">⚙</div></div>
+<div class="conteudo">
+<button class="btn-novo">Novo ativo</button>
+<div class="destaque"><div class="etiqueta">Dividendo esperado este mês</div><div class="valor">R$ 15,64</div><div class="sub">Maior: MXRF11 (R$ 7,00) · DY médio 12,4%</div></div>
+<div class="filtros"><div class="chip ativo">Todos</div><div class="chip">Tijolo</div><div class="chip">Papel</div><div class="chip">Híbrido</div></div>
+<div class="titulo">Seus ativos</div>
+<div class="ativo"><div class="esq"><span class="tick">MXRF11</span><span class="tag">TIJOLO</span><span class="variacao up">▲</span></div><div class="dir"><div class="cotas">70 cotas</div><div class="posicao">R$ 590,80</div></div></div>
+<div class="ativo"><div class="esq"><span class="tick">VINO11</span><span class="tag">TIJOLO</span><span class="variacao down">▼</span></div><div class="dir"><div class="cotas">10 cotas</div><div class="posicao">R$ 37,60</div></div></div>
+<div class="ativo"><div class="esq"><span class="tick">KNRI11</span><span class="tag">TIJOLO</span><span class="variacao up">▲</span></div><div class="dir"><div class="cotas">2 cotas</div><div class="posicao">R$ 292,20</div></div></div>
+<div class="titulo">Ranking por DY</div>
+<div class="rank"><span class="pos">1</span><span class="rtick">KNRI11</span><div class="barra"><div class="fill" style="width:95%"></div></div><span class="dy">15.1%</span></div>
+<div class="rank"><span class="pos">2</span><span class="rtick">MXRF11</span><div class="barra"><div class="fill" style="width:80%"></div></div><span class="dy">12.8%</span></div>
+<div class="rank"><span class="pos">3</span><span class="rtick">VINO11</span><div class="barra"><div class="fill" style="width:60%"></div></div><span class="dy">9.4%</span></div>
+</div>
+</div></body></html>
