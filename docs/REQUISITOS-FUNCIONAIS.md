@@ -81,6 +81,7 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 - O sistema não oferece mesclar produtos; um produto duplicado se corrige renomeando (ou excluindo, se não tiver compra).
 - O sistema não deve permitir excluir do catálogo um produto que já aparece em alguma compra registrada; produtos sem nenhuma compra e sem a marca "Repõe Regularmente" devem ser removidos automaticamente do catálogo quando deixarem de ser referenciados.
 - O sistema deve impedir renomear/recadastrar um produto para um nome+marca que já exista em outro produto (duplicado).
+- A tela de Produtos deve listar, em cada produto, nome, marca, categoria e número de compras, e mostrar a última embalagem comprada, o preço por unidade base (kg, L ou un) e o selo de variação (subiu/desceu/estável); produto sem compra mostra "Sem compra ainda".
 - O sistema deve oferecer busca de produtos por nome (prefixo tem prioridade) e sugestão de produtos com nome parecido (substring de pelo menos 3 caracteres) ao detectar um possível produto novo.
 
 ### 6.1.1 Lista de Compras (Rodada de Compra)

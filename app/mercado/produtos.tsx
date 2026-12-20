@@ -4,8 +4,11 @@ import { Cartao } from "@/components/cartao";
 import { confirmar } from "@/components/confirmacao";
 import { FolhaAcoes } from "@/components/folha-acoes";
 import { FormularioProduto } from "@/components/mercado/formulario-produto";
+import { SeloVariacao } from "@/components/mercado/selo-variacao";
 import { RolagemSegura } from "@/components/pagina";
 import { rotuloDepartamento } from "@/lib/departamentos-mercado";
+import { resumirProduto } from "@/lib/mercado-consulta";
+import { textoPrecoBase, textoQuantidadeComprada } from "@/lib/mercado-formato";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import type { ProdutoMercado } from "@/types";
 
@@ -45,19 +48,37 @@ export default function GerenciarProdutos() {
       {produtos.length === 0 ? (
         <Text className="py-6 text-center text-suave">Nenhum produto ainda.</Text>
       ) : (
-        produtos.map((p) => (
-          <Pressable key={p.id} onPress={() => setSelecionado(p)} className="active:opacity-80">
-            <Cartao>
-              <Text className="text-base font-semibold text-texto">{p.nome}</Text>
-              <View className="flex-row justify-between">
+        produtos.map((p) => {
+          const resumo = resumirProduto(p, dados.comprasMercado, "todas");
+          return (
+            <Pressable key={p.id} onPress={() => setSelecionado(p)} className="active:opacity-80">
+              <Cartao>
+                <View className="flex-row justify-between">
+                  <Text className="text-base font-semibold text-texto">{p.nome}</Text>
+                  <Text className="text-sm text-suave">{compras(p.id)} compra(s)</Text>
+                </View>
                 <Text className="text-sm text-suave">
                   {p.marca ?? "Sem marca"} · {rotuloDepartamento(p.departamentoId)}
                 </Text>
-                <Text className="text-sm text-suave">{compras(p.id)} compra(s)</Text>
-              </View>
-            </Cartao>
-          </Pressable>
-        ))
+                {resumo ? (
+                  <View className="mt-1 flex-row items-center justify-between">
+                    <Text className="text-sm text-suave">
+                      Última: {textoQuantidadeComprada(p, resumo.ultimo)}
+                    </Text>
+                    <View className="flex-row items-center gap-2">
+                      <Text className="text-sm font-semibold text-texto">
+                        {textoPrecoBase(resumo.ultimo.precoPorUnidadeBase, resumo.unidadeBase)}
+                      </Text>
+                      {resumo.variacao.tipo !== "primeira" ? <SeloVariacao variacao={resumo.variacao} /> : null}
+                    </View>
+                  </View>
+                ) : (
+                  <Text className="mt-1 text-sm text-suave">Sem compra ainda</Text>
+                )}
+              </Cartao>
+            </Pressable>
+          );
+        })
       )}
       <FolhaAcoes visivel={selecionado !== null} acoes={acoes} onFechar={() => setSelecionado(null)} />
       {renomeando ? (

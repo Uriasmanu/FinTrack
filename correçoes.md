@@ -34,7 +34,7 @@ Status dos itens:
 - [ ] Lista de compras (ticar no carrinho + preco no mercado)
 - [ ] Fechar compra em casa (preco um por um)
 - [ ] Historico de compras
-- [ ] Catalogo de produtos (remocao da mesclagem feita; tela nova aguardando escolha do mockup)
+- [ ] Catalogo de produtos (mesclagem removida; tela Produtos refeita conforme mockup 1)
 - [ ] Indicadores: preco subiu/desceu, marca mais barata, onde, categoria que mais gasta, duracao
 - [ ] Requisito funcional atualizado (docs/REQUISITOS-FUNCIONAIS.md, secao 6)
 
@@ -118,3 +118,24 @@ Tela: troca `app/mercado/produtos.tsx` (hoje so nome/marca/contagem) pelo layout
 - Mantido `EscolhaProduto`, porque Academia e Jiu-Jitsu usam.
 - Raciocinio: removi de baixo para cima (lib, store, tela) para nao deixar import ou funcao sem uso. Os specs e o ADR antigos ficam como historico.
 - Como validar: abrir Mercado > Produtos, tocar num produto; o menu deve ter so Editar (e Excluir quando nao ha compra). Renomear para um nome+marca existente mostra "Ja existe um produto com esse nome e marca.". Typecheck e testes so depois que voce disser que acabou tudo.
+
+### Mockups da tela de Produtos (refeitos a partir do seu print, pasta `mockup/`)
+Usam o visual da sua tela e dados reais do JSON (ex.: Batata 8,99 -> 9,95/kg; Tapioca Terrinha R$ 11,98/kg x Kinino R$ 14,98/kg).
+- `produtos-1-lista-com-ultima-embalagem-e-preco.html` - mesma lista, com ultima embalagem, preco por kg/L e variacao.
+- `produtos-2-agrupada-por-categoria.html` - agrupada por categoria, cartoes compactos.
+- `produtos-3-chips-de-embalagem.html` - agrupada por nome, chips de marca e embalagem ja comprada.
+- `produtos-4-busca-filtro-e-folha-de-detalhe.html` - busca, filtro por categoria e folha de detalhe.
+- `produtos-5-resumo-e-marcas-aninhadas.html` - resumo no topo e marcas lado a lado com a mais barata.
+
+
+### Feito: tela de Produtos conforme mockup 1 (`produtos-1-...`)
+- Alterado so `app/mercado/produtos.tsx`. Nenhuma funcao nova em `src/lib`.
+- Raciocinio (analogia): a informacao ja estava guardada nas compras, como notas fiscais numa gaveta; so faltava abrir a gaveta na tela. Entao reaproveitei o que ja le essa gaveta:
+  - `resumirProduto` (`mercado-consulta.ts`): devolve ultima compra, preco por kg/L e variacao;
+  - `textoQuantidadeComprada` e `textoPrecoBase` (`mercado-formato.ts`): formatam "1,15 kg" e "R$ 9,95/kg";
+  - `SeloVariacao`: o selo de subiu/desceu que ja existe na tela Mercado.
+- Cada cartao agora mostra: nome + numero de compras; marca e categoria; "Ultima: embalagem" + preco por kg/L + selo. Selo some na primeira compra. Produto sem compra mostra "Sem compra ainda".
+- Formato salvo nao mudou (export e parseBackup intactos).
+- Requisito funcional atualizado (secao 6.1).
+- Como validar: Mercado > Produtos. Batata deve mostrar "Ultima: 1,15 kg", "R$ 9,95/kg" e selo subiu ~10,7% (em verde/vermelho do tema); Amaciante e Banana mostram "Sem compra ainda"; Tapioca Terrinha mostra "5 x 500 g".
+- Pendente: typecheck e testes (aguardando voce dizer que acabou tudo) e perguntar se posso apagar `mockup/`.
