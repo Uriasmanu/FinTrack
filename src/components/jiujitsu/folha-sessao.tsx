@@ -90,6 +90,16 @@ export function FolhaSessao({
         </View>
       ) : null}
 
+      <View className="gap-2 rounded-2xl border border-borda bg-superficie p-3.5">
+        <Text className="text-sm font-semibold text-texto">Onde você sentiu fadiga hoje?</Text>
+        <Text className="text-xs text-suave">Marque os grupos musculares afetados. Só é salvo se houver técnica marcada.</Text>
+        <ChipsMulti<GrupoMuscular>
+          opcoes={GRUPOS_MUSCULARES.map((g) => ({ valor: g, texto: ROTULOS_GRUPO[g] }))}
+          valores={gruposMusculares}
+          onChange={setGruposMusculares}
+        />
+      </View>
+
       {TIPOS_TECNICA.map((tipo) => {
         const doTipo = tecnicasDoTipo(tecnicas, tipo);
         if (doTipo.length === 0) return null;
@@ -126,17 +136,6 @@ export function FolhaSessao({
             <Ionicons name="list-outline" size={16} color={cores.marcaSobre} />
             <Text className="text-[13.5px] font-extrabold text-marca-sobre">Ver catálogo de técnicas BJJ</Text>
           </Pressable>
-        </View>
-      ) : null}
-
-      {selecionadas.length > 0 ? (
-        <View className="gap-2">
-          <Text className="text-sm font-semibold text-suave">Grupos musculares que você sentiu afetados hoje</Text>
-          <ChipsMulti<GrupoMuscular>
-            opcoes={GRUPOS_MUSCULARES.map((g) => ({ valor: g, texto: ROTULOS_GRUPO[g] }))}
-            valores={gruposMusculares}
-            onChange={setGruposMusculares}
-          />
         </View>
       ) : null}
 

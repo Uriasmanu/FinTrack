@@ -143,3 +143,19 @@ Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` dep
 - Abre já no primeiro aparelho com histórico.
 - Sem histórico algum, mostra mensagem orientando a registrar séries.
 - Não altera o Catálogo nem os dados.
+
+---
+
+- [x] Jiu-jitsu, Treino de hoje: não aparecia a opção da parte do corpo que fadigou.
+
+**Causa:** o seletor de grupos musculares só aparecia depois de marcar uma técnica e ficava no fim da folha, abaixo de toda a lista, então passava despercebido.
+
+**Raciocínio:** o seletor passou a ficar sempre visível, em um cartão logo acima da lista de técnicas ("Onde você sentiu fadiga hoje?"). A regra de salvar não mudou: sem técnica marcada, os grupos não são salvos (`selecionadas.length ? gruposMusculares : []`), e o cartão avisa isso. Analogia: antes o campo "onde doeu" ficava no verso da ficha; agora está na frente.
+
+**Como validar:** Jiu-jitsu > Treino de hoje. O cartão "Onde você sentiu fadiga hoje?" deve aparecer de imediato, com chips de grupos. Marque uma técnica e um grupo, salve, abra Academia > Visão e confira o grupo com fadiga. Reabrir o treino do dia deve manter os grupos marcados.
+
+**Requisito funcional:**
+- A folha Treino de hoje mostra sempre a escolha de grupos musculares com fadiga.
+- Os grupos só são salvos se ao menos uma técnica estiver marcada.
+- Os grupos salvos alimentam a fadiga exibida na aba Visão da Academia.
+- Não cria grupos por técnica; a escolha é por treino.
