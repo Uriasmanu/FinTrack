@@ -88,6 +88,11 @@ describe("completarSeriesMensais", () => {
     expect(r[12].data).toBe("2027-11-01");
     expect(r.slice(1).every((t) => !t.confirmada && t.grupoParcelaId === "g")).toBe(true);
   });
+  it("ocorrências de série no cartão nascem efetivadas", () => {
+    const r = completarSeriesMensais([tx({ data: "2026-11-01", cartaoId: "k", confirmada: true })], "2026-11-01");
+    expect(r.length).toBeGreaterThan(1);
+    expect(r.every((t) => t.confirmada)).toBe(true);
+  });
   it("não mexe em série sem pendente quando não foi pedida", () => {
     const lista = [tx({ confirmada: true })];
     expect(completarSeriesMensais(lista, "2026-11-01")).toEqual(lista);

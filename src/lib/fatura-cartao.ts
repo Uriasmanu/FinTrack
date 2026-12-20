@@ -35,9 +35,14 @@ export function vencimentoDoCiclo(cartao: Pick<Cartao, "diaFechamento" | "diaVen
     : diaDoMes(ano, mes + 1, cartao.diaVencimento);
 }
 
+/** Compra no cartão já nasce efetivada no cartão: não passa pelo ciclo pendente/efetivado do extrato. */
+export function compraNoCartaoEfetivada(t: Pick<Transacao, "cartaoId" | "confirmada">): boolean {
+  return t.confirmada || !!t.cartaoId;
+}
+
 export function totalComprasNoCiclo(cartaoId: string, transacoes: Transacao[], ciclo: Ciclo): number {
   return transacoes
-    .filter((t) => t.cartaoId === cartaoId && t.tipo === "despesa" && t.confirmada && t.data >= ciclo.inicio && t.data <= ciclo.fim)
+    .filter((t) => t.cartaoId === cartaoId && t.tipo === "despesa" && t.data >= ciclo.inicio && t.data <= ciclo.fim)
     .reduce((acc, t) => acc + t.valor, 0);
 }
 

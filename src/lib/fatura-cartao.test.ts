@@ -56,17 +56,17 @@ describe("vencimentoDoCiclo", () => {
 });
 
 describe("totalComprasNoCiclo", () => {
-  it("soma só despesas confirmadas do cartão dentro do ciclo", () => {
+  it("soma só despesas do cartão dentro do ciclo, efetivadas ou não", () => {
     const ciclo = { inicio: "2026-11-02", fim: "2026-12-01" };
     const ts = [
       tx({ valor: 100, data: "2026-11-10" }),
       tx({ valor: 200, data: "2026-12-01" }),
       tx({ valor: 999, data: "2026-12-02" }),
-      tx({ valor: 999, confirmada: false, data: "2026-11-15" }),
+      tx({ valor: 50, confirmada: false, data: "2026-11-15" }),
       tx({ valor: 999, cartaoId: "outro-cartao", data: "2026-11-15" }),
       tx({ valor: 999, tipo: "receita", data: "2026-11-15" }),
     ];
-    expect(totalComprasNoCiclo(cartao.id, ts, ciclo)).toBe(300);
+    expect(totalComprasNoCiclo(cartao.id, ts, ciclo)).toBe(350);
   });
 });
 

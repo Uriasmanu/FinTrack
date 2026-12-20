@@ -2,6 +2,7 @@ import { Pressable, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { BolinhaCategoria } from "@/components/icone-categoria";
 import { formatarData, formatarMoeda, formatarParcela } from "@/lib/calculos";
+import { compraNoCartaoEfetivada } from "@/lib/fatura-cartao";
 import { semSufixoParcela } from "@/lib/transacoes";
 import { agruparPorCategoria, type DiaExtrato } from "@/lib/extrato";
 import { iconeCategoria } from "@/lib/icones-categoria";
@@ -26,7 +27,7 @@ function Valor({ t }: { t: Transacao }) {
         {t.valor === 0 ? "" : receita ? "+ " : "− "}
         {formatarMoeda(t.valor)}
       </Text>
-      {t.confirmada ? null : (
+      {compraNoCartaoEfetivada(t) ? null : (
         <View className="rounded-full bg-alerta/15 px-2 py-0.5">
           <Text className="text-[10px] font-bold text-alerta">Pendente</Text>
         </View>
@@ -61,11 +62,10 @@ function Meio({ t, detalhe }: { t: Transacao; detalhe: string }) {
 
 export function VistaPorDia({ dias, hoje, categorias, contas, onPress }: Base & { dias: DiaExtrato[]; hoje: string }) {
   const cores = useCores();
-  const ordenados = [...dias].reverse();
   return (
     <View className="relative pl-[22px]">
       <View className="absolute bottom-1.5 left-[5px] top-1.5 w-0.5 bg-borda" />
-      {ordenados.map((dia) => {
+      {dias.map((dia) => {
         const liquido = dia.itens.reduce((s, { transacao: t }) => s + (t.tipo === "receita" ? t.valor : -t.valor), 0);
         const positivo = Math.round(liquido * 100) >= 0;
         return (
@@ -94,7 +94,7 @@ export function VistaPorDia({ dias, hoje, categorias, contas, onPress }: Base & 
                 <Pressable
                   key={t.id}
                   onPress={() => onPress(t)}
-                  className={`relative flex-row items-center gap-2.5 py-2 pl-0.5 active:opacity-70`}
+                  className={`relative flex-row items-center gap-2.5 py-2 pl-0.5 active:opacity-70 ${compraNoCartaoEfetivada(t) ? "opacity-60" : ""}`}
                 >
                   <View
                     className={`absolute -left-[21.5px] h-[9px] w-[9px] rounded-full ${t.tipo === "receita" ? "bg-receita" : "bg-despesa"}`}
@@ -141,7 +141,7 @@ export function VistaPorCategoria({ transacoes, categorias, contas, onPress }: B
                 <Pressable
                   key={t.id}
                   onPress={() => onPress(t)}
-                  className="flex-row items-center gap-3 rounded-[14px] border border-borda bg-superficie px-3.5 py-[11px] active:bg-elevada"
+                  className={`flex-row items-center gap-3 rounded-[14px] border border-borda bg-superficie px-3.5 py-[11px] active:bg-elevada ${compraNoCartaoEfetivada(t) ? "opacity-60" : ""}`}
                 >
                   <BolinhaCategoria cor={categoria?.cor ?? "#6B7280"} icone={categoria?.icone} tamanho={34} />
                   <Meio t={t} detalhe={detalhe} />

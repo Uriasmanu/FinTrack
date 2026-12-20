@@ -88,7 +88,7 @@ function propagarParaSeguintes(
   const deslocamento = novo.data !== original.data ? diasEntre(original.data, novo.data) : 0;
   return transacoes.map((t) => {
     if (t.id === original.id) return comoEditada(original, novo);
-    if (!ehSeguinte(t, original) || t.confirmada) return t;
+    if (!ehSeguinte(t, original) || (t.confirmada && !t.cartaoId)) return t;
     return semCamposDoCarro({
       ...t,
       valor: novo.valor,

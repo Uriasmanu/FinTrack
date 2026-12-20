@@ -117,6 +117,6 @@ export function agruparPorCategoria(transacoes: Transacao[]): GrupoCategoria[] {
     grupos.set(t.categoriaId, grupo);
   }
   return [...grupos.values()]
-    .map((g) => ({ ...g, transacoes: [...g.transacoes].sort((a, b) => b.data.localeCompare(a.data)) }))
+    .map((g) => ({ ...g, transacoes: [...g.transacoes].sort((a, b) => a.data.localeCompare(b.data)) }))
     .sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
 }

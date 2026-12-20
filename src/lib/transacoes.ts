@@ -53,7 +53,7 @@ export function criarTransacoesRecorrentes({
       grupoParcelaId: grupoId,
       intervaloDias: null,
       criadoEm: new Date().toISOString(),
-      confirmada: false,
+      confirmada: cartaoId !== null,
       ...campos,
     };
   }
@@ -100,7 +100,7 @@ function maisRecente(lista: Transacao[]): Transacao {
 
 function clonarMensal(modelo: Transacao, data: string): Transacao {
   const { litros: _l, kmRodados: _k, precoPorLitro: _p, foraDaReserva: _f, ...resto } = modelo;
-  return { ...resto, id: gerarId(), data, confirmada: false, criadoEm: new Date().toISOString() };
+  return { ...resto, id: gerarId(), data, confirmada: !!modelo.cartaoId, criadoEm: new Date().toISOString() };
 }
 
 /** Mantém sempre 12 meses de ocorrências geradas à frente de hoje. Sem grupoIds, só séries que ainda têm pendente. */
@@ -114,7 +114,7 @@ export function completarSeriesMensais(transacoes: Transacao[], hoje: string, gr
   }
   const novas: Transacao[] = [];
   for (const [id, membros] of grupos) {
-    const pedida = grupoIds ? grupoIds.includes(id) : membros.some((t) => !t.confirmada);
+    const pedida = grupoIds ? grupoIds.includes(id) : membros.some((t) => !t.confirmada || !!t.cartaoId);
     if (!pedida) continue;
     const ultima = maisRecente(membros);
     for (let data = adicionarMeses(ultima.data, 1); data <= limite; data = adicionarMeses(data, 1)) {

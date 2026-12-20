@@ -17,54 +17,32 @@
 
 # minhas orientações
 
-- adicione a categoria de investimento em transação
-- quando é parcelado eu tenho que colocar o valor da parcela e ele mostra o valor total
-- transação parcelada não deveria trazer no nome a quantidade da parcela, a quantidade deve aparecer em algum no extrato
-qual o caminho que eu coloco o JSON no emulador para usar ele no import?
+- o extrato tem que trocar a ordenação
+- o extrato perdeu o esmaecido da transação ja efetivada
+- quando eu cadastrar uma despesa no cartão de credito o valor total tem que ser descontado na hora do cartão, sem o ciclo de pendente efetivado. quando tiver despesas no cartão gere uma despesa da fatura no extrato no dia do vencimento, do jeito que esta hoje não sei como é feito para pagar a fatura
 
 ---
 
-# Análise (nada implementado ainda, aguardando suas respostas)
+# Feito nesta rodada
 
-## Pergunta: onde colocar o JSON no emulador para importar?
-O botão "Importar backup" ([app/configuracoes.tsx](app/configuracoes.tsx)) abre o seletor de arquivos do Android (`DocumentPicker`, aceita qualquer tipo). Então o arquivo só precisa estar em algum lugar que o seletor enxergue. O caminho mais simples é a pasta **Downloads** do emulador:
+- [x] Extrato com a ordenação trocada
+- [x] Extrato esmaece o que já foi efetivado
+- [x] Despesa no cartão já nasce efetivada no cartão
 
-1. Com o emulador ligado, rode: `adb push fintrack-2026-12-16.json /sdcard/Download/`
-   (alternativa: arrastar o arquivo para a janela do emulador, ele cai em Downloads sozinho).
-2. No app: Configurações > Importar backup > menu do seletor > Downloads > escolha o arquivo.
+## 1. Ordenação
+[vistas-extrato.tsx](src/components/transacoes/vistas-extrato.tsx) e [extrato.ts](src/lib/extrato.ts): "Por dia" agora vai do dia mais antigo ao mais recente (como extrato de banco) e "Por categoria" também. Raciocínio: a lista já vinha ordenada do mais antigo ao mais recente, a tela é que invertia com `reverse()`; bastou remover a inversão.
+Validar: abra o Extrato e confira que o primeiro dia do mês está no topo e o saldo acumulado cresce de cima para baixo.
 
-Analogia: o app é um carteiro que só sabe pedir "me mostre a caixa de correio"; o `adb push` é você colocando a carta na caixa.
+## 2. Esmaecido
+Lançamento efetivado (ou compra no cartão) fica com opacidade reduzida, e o selo "Pendente" aparece só no que ainda não foi efetivado. Analogia: conta já riscada na lista de pagamentos fica clarinha; o que falta pagar continua forte.
+Validar: efetive uma transação e veja ela esmaecer; uma pendente continua com cor cheia.
 
-## Item 1 - Categoria de investimento em transação
-- Achado: a categoria "Investimentos" já existe ([categorias-default.json](src/data/categorias-default.json)), mas está como tipo `receita`. Por isso ela só aparece quando a transação é Receita, e some quando é Despesa (um aporte é uma saída de dinheiro).
-- Proposta: trocar para `ambos` (mesmo padrão de outras categorias). Só isso vale para instalações novas; para quem já tem dados salvos (você), a categoria salva continua `receita`, então precisa de um ajuste único nos dados existentes (ou você edita em Categorias, pois a tela já permite mudar o tipo).
+## 3. Cartão
+- Causa: o formulário mandava `confirmada: true`, mas ao criar séries (parcelado/recorrente) essa informação se perdia e cada parcela nascia pendente. Como a fatura só somava compras confirmadas, parcelas futuras ficavam de fora e apareciam como "Pendente" no extrato.
+- Correção em [transacoes.ts](src/lib/transacoes.ts): toda ocorrência com cartão nasce efetivada, inclusive as geradas depois pelo preenchimento mensal. Em [fatura-cartao.ts](src/lib/fatura-cartao.ts) a fatura soma todas as compras do cartão no ciclo (dados antigos que estavam pendentes passam a contar sem migração). Em [edicao-transacao.ts](src/lib/edicao-transacao.ts) "Todas as seguintes" continua propagando para parcelas de cartão.
+- Reaproveitado: `confirmada: true` já existente, `cicloDoCartao`/`vencimentoDoCiclo` e a geração automática da fatura; só criei o helper `compraNoCartaoEfetivada`.
+- **Como pagar a fatura (como já funciona):** no dia do vencimento aparece no Extrato a despesa "Fatura <cartão>" pendente. Toque nela e use Efetivar (ou efetive pelo painel inicial, em "Próximas"), confirmando valor e data. Só aí o saldo da conta cai. A geração roda ao abrir o app.
+- Validar: lance uma despesa parcelada no cartão: todas as parcelas aparecem esmaecidas, sem "Pendente", e a fatura do ciclo soma a parcela daquele ciclo. No vencimento, "Fatura <cartão>" surge pendente no extrato.
+- Não feito: limite disponível do cartão (precisaria de lógica nova; me diga se quer).
 
-## Item 2 - Parcelado: digitar valor da parcela e ver o total
-- Achado: o formulário já rotula o campo como "Valor da parcela" quando a recorrência é Parcelado ([formulario.tsx](src/components/transacoes/formulario.tsx)), e cada parcela é gravada com o valor digitado. Falta só **mostrar o total** (parcela x quantidade de parcelas).
-- Proposta: uma linha calculada no formulário, ex: "12x de R$ 100,00 = R$ 1.200,00", que atualiza enquanto você digita.
-
-## Item 3 - Nome sem "2/10"; quantidade só no extrato
-- Achado: hoje o "N/Total" é colado na descrição ao criar ([transacoes.ts](src/lib/transacoes.ts)) e ao editar/regenerar ([edicao-transacao.ts](src/lib/edicao-transacao.ts)), que ainda usa regex para tirar e recolocar o sufixo. Os campos `parcelaAtual` e `totalParcelas` já existem em cada transação, então a informação não se perde ao tirar do nome.
-- Proposta: parar de gravar o sufixo na descrição, remover a regex de edição, e mostrar um selo "2/10" no extrato ([vistas-extrato.tsx](src/components/transacoes/vistas-extrato.tsx)), reaproveitando o componente `Meio`, que já mostra o ícone de recorrente. Dados antigos (que já têm o sufixo no nome) precisam ser limpos na migração.
-- Impacto: atualizar testes que esperam o sufixo e o requisito funcional ([REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md)), que hoje diz que a descrição recebe "N/Total".
-
-## Status
-- [ ] Item 1 - categoria de investimento
-- [ ] Item 2 - total do parcelado no formulário
-- [ ] Item 3 - parcela fora do nome, selo no extrato
-
----
-
-# Item 3 - feito: parcelado no extrato
-
-- [x] Item 3 - parcela fora do nome, selo no extrato (sem mock, a pedido)
-
-**O que foi feito**
-- [transacoes.ts](src/lib/transacoes.ts): parcelas novas são gravadas só com o nome ("Sofá"), sem "1/4". Criei `semSufixoParcela` para limpar nomes antigos.
-- [edicao-transacao.ts](src/lib/edicao-transacao.ts): editar/regenerar parcelas não cola mais o sufixo no nome.
-- [vistas-extrato.tsx](src/components/transacoes/vistas-extrato.tsx): o extrato (por dia e por categoria) mostra um selo "2/4" ao lado do nome, reaproveitando `formatarParcela` e o componente `Meio`. Nomes antigos com sufixo aparecem limpos, então não precisei de migração dos dados.
-- Testes e [REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md) atualizados.
-
-**Raciocínio (analogia):** o nome é a etiqueta da caixa e "2/4" é o carimbo de "caixa 2 de 4". Antes o carimbo era escrito em cima da etiqueta; agora ele é um adesivo separado, desenhado na hora a partir dos campos `parcelaAtual` e `totalParcelas`.
-
-**Como validar:** crie uma despesa Parcelada (ex: "Sofá", 4 parcelas) e abra o Extrato: cada lançamento mostra "Sofá" com o selo 1/4, 2/4... Em transações antigas ("Sofá 2/4") o nome aparece sem o sufixo e com o selo. Editar uma parcela não deve recolocar "N/Total" no nome. Os testes ainda não foram rodados.
+Requisitos funcionais atualizados em [REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md). Testes ajustados, ainda não rodados.
