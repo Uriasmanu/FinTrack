@@ -18,7 +18,7 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 - O sistema deve impedir salvar uma transação sem descrição, sem valor maior que R$ 0,01, sem data, sem categoria ou sem conta.
 - Uma transação pode ser do tipo de recorrência: única, recorrente (mensal, fixa), recorrente personalizada (intervalo de dias definido pelo usuário) ou parcelada (número fixo de parcelas).
   - Recorrente: o sistema deve gerar automaticamente 12 meses de ocorrências futuras a partir da data inicial, sempre mantendo essa janela de 12 meses à frente de hoje conforme o tempo passa (preenchimento incremental, sem duplicar).
-  - Parcelada: o sistema deve gerar uma transação por parcela, com a descrição recebendo o sufixo "N/Total", ligadas pelo mesmo `grupoParcelaId`; deve ser possível recalcular o número total de parcelas de um grupo já existente, refazendo as parcelas a partir da primeira.
+  - Parcelada: o sistema deve gerar uma transação por parcela, com a descrição sem sufixo de parcela (o "N/Total" aparece como selo no Extrato), ligadas pelo mesmo `grupoParcelaId`; deve ser possível recalcular o número total de parcelas de um grupo já existente, refazendo as parcelas a partir da primeira.
   - Recorrente personalizada: o sistema deve gerar ocorrências a cada N dias (mínimo 1) por um horizonte de meses fixo, a partir da data inicial.
   - O sistema deve permitir excluir só as parcelas futuras de um grupo (a partir de uma data limite), preservando as passadas.
 - Uma transação tem o estado Confirmada (já aconteceu, entra no saldo) ou Próxima/Pendente (ainda não aconteceu).

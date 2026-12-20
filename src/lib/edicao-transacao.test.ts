@@ -110,10 +110,11 @@ describe("aplicarEdicao", () => {
     const r = aplicarEdicao(s, s[1], formDe(s[1], { valor: 150 }), "so_esta");
     expect(r.map((t) => t.valor)).toEqual([100, 150, 100, 100]);
   });
-  it("só esta numa parcelada reescreve o sufixo ao mudar a parcela", () => {
+  it("só esta numa parcelada nunca grava o sufixo na descrição", () => {
     const s = serie();
     const r = aplicarEdicao(s, s[1], formDe(s[1], { descricao: "Sofá 2/4", parcelaAtual: 3 }), "so_esta");
-    expect(r[1].descricao).toBe("Sofá 3/4");
+    expect(r[1].descricao).toBe("Sofá");
+    expect(r[1].parcelaAtual).toBe(3);
     expect(r[1].totalParcelas).toBe(4);
   });
   it("seguintes propaga valor e categoria só dali em diante", () => {
@@ -138,9 +139,9 @@ describe("aplicarEdicao", () => {
   });
   it("seguintes aplica o formulário inteiro à ocorrência editada", () => {
     const s = serie();
-    const r = aplicarEdicao(s, s[1], formDe(s[1], { descricao: "Sofá novo 2/4", valor: 150 }), "seguintes");
-    expect(r[1].descricao).toBe("Sofá novo 2/4");
-    expect(r[2].descricao).toBe("Sofá 3/4");
+    const r = aplicarEdicao(s, s[1], formDe(s[1], { descricao: "Sofá novo", valor: 150 }), "seguintes");
+    expect(r[1].descricao).toBe("Sofá novo");
+    expect(r[2].descricao).toBe("Sofá");
   });
   it("seguintes trocando a parcela atual regenera dali em diante", () => {
     const s = serie();
@@ -150,7 +151,7 @@ describe("aplicarEdicao", () => {
     expect(antigos.map((t) => t.parcelaAtual)).toEqual([1, 2]);
     const novos = r.filter((t) => t.grupoParcelaId && t.grupoParcelaId !== s[0].grupoParcelaId);
     expect(novos.map((t) => t.parcelaAtual)).toEqual([3, 4]);
-    expect(novos.map((t) => t.descricao)).toEqual(["Sofá 3/4", "Sofá 4/4"]);
+    expect(novos.map((t) => t.descricao)).toEqual(["Sofá", "Sofá"]);
     expect(novos.map((t) => t.data)).toEqual(["2026-03-15", "2026-04-15"]);
     expect(novos.every((t) => t.valor === 120 && t.confirmada === false)).toBe(true);
     expect(novos.every((t) => t.contaId === "c1" && t.cartaoId === "cartao1")).toBe(true);
@@ -159,7 +160,7 @@ describe("aplicarEdicao", () => {
   it("sem mudança de escopo afeta só a editada, mesmo pedindo seguintes", () => {
     const s = serie();
     const r = aplicarEdicao(s, s[1], formDe(s[1], { descricao: "Sofá X", confirmada: true }), "seguintes");
-    expect(r.map((t) => t.descricao)).toEqual(["Sofá 1/4", "Sofá X", "Sofá 3/4", "Sofá 4/4"]);
+    expect(r.map((t) => t.descricao)).toEqual(["Sofá", "Sofá X", "Sofá", "Sofá"]);
     expect(r.map((t) => t.confirmada)).toEqual([false, true, false, false]);
   });
   it("preserva o cartaoId da original", () => {
@@ -214,7 +215,7 @@ describe("edição de parcelas no mesmo dia e mudança de total", () => {
     const s = serie();
     const r = aplicarEdicao(s, s[1], formDe(s[1], { totalParcelas: 6 }), "seguintes");
     expect(r).toHaveLength(6);
-    expect(r.map((t) => t.descricao)).toEqual(["Sofá 1/6", "Sofá 2/6", "Sofá 3/6", "Sofá 4/6", "Sofá 5/6", "Sofá 6/6"]);
+    expect(r.map((t) => t.descricao)).toEqual(["Sofá", "Sofá", "Sofá", "Sofá", "Sofá", "Sofá"]);
     expect(r.map((t) => t.totalParcelas)).toEqual([6, 6, 6, 6, 6, 6]);
     expect(r.map((t) => t.data)).toEqual([
       "2026-01-15", "2026-02-15", "2026-03-15", "2026-04-15", "2026-05-15", "2026-06-15",

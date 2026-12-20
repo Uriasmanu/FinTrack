@@ -2,13 +2,12 @@ import type { TipoRecorrencia, Transacao } from "@/types";
 import { adicionarDias, adicionarMeses, diasEntre } from "@/lib/datas-serie";
 import { CATEGORIA_TRANSFERENCIA } from "@/lib/categorias-ids";
 import { ehDespesaDeCombustivel } from "@/lib/carro";
-import { criarTransacoesRecorrentes } from "@/lib/transacoes";
+import { criarTransacoesRecorrentes, semSufixoParcela } from "@/lib/transacoes";
 
 export type DadosFormTransacao = Omit<Transacao, "id" | "criadoEm" | "grupoParcelaId">;
 export type EscopoEdicao = "so_esta" | "seguintes";
 
 const TIPOS_SERIE: TipoRecorrencia[] = ["recorrente", "recorrente_personalizado", "parcelado"];
-const SUFIXO_PARCELA = /\s\d+\/\d+$/;
 
 export function exigeEscopo(original: Transacao, novo: DadosFormTransacao): boolean {
   if (!TIPOS_SERIE.includes(original.tipoRecorrencia) || novo.tipoRecorrencia === "unica") return false;
@@ -46,12 +45,7 @@ function trocar(transacoes: Transacao[], editada: Transacao): Transacao[] {
 
 function soEsta(transacoes: Transacao[], original: Transacao, novo: DadosFormTransacao): Transacao[] {
   const editada = comoEditada(original, novo);
-  const mudouParcela =
-    original.tipoRecorrencia === "parcelado" &&
-    (original.parcelaAtual !== novo.parcelaAtual || original.totalParcelas !== novo.totalParcelas);
-  if (mudouParcela) {
-    editada.descricao = `${novo.descricao.replace(SUFIXO_PARCELA, "")} ${novo.parcelaAtual}/${novo.totalParcelas}`;
-  }
+  editada.descricao = semSufixoParcela(editada.descricao);
   return trocar(transacoes, editada);
 }
 
@@ -60,13 +54,13 @@ function regenerarParcelas(
   original: Transacao,
   novo: DadosFormTransacao
 ): Transacao[] {
-  const descricaoBase = original.descricao.replace(SUFIXO_PARCELA, "");
+  const descricaoBase = semSufixoParcela(original.descricao);
   const mudouTotal = original.totalParcelas !== novo.totalParcelas;
   const mantidas = transacoes
     .filter((t) => t.grupoParcelaId !== original.grupoParcelaId || t.parcelaAtual < novo.parcelaAtual)
     .map((t) =>
       mudouTotal && t.grupoParcelaId === original.grupoParcelaId
-        ? { ...t, totalParcelas: novo.totalParcelas, descricao: `${descricaoBase} ${t.parcelaAtual}/${novo.totalParcelas}` }
+        ? { ...t, totalParcelas: novo.totalParcelas, descricao: descricaoBase }
         : t
     );
   const novas = criarTransacoesRecorrentes({

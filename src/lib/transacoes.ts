@@ -67,7 +67,6 @@ export function criarTransacoesRecorrentes({
     return Array.from({ length: Math.max(qtdParcelas, 0) }, (_, i) => {
       const numParcela = parcelaAtual + i;
       return montar({
-        descricao: `${descricao} ${numParcela}/${totalParcelas}`,
         data: adicionarMeses(dataInicio, i),
         parcelaAtual: numParcela,
         totalParcelas,
@@ -136,6 +135,12 @@ export function excluirParcelasFuturas(
   });
 }
 
+export const SUFIXO_PARCELA = /\s\d+\/\d+$/;
+
+export function semSufixoParcela(descricao: string): string {
+  return descricao.replace(SUFIXO_PARCELA, "");
+}
+
 export function recalcularParcelas(
   transacoes: Transacao[],
   grupoParcelaId: string,
@@ -153,7 +158,7 @@ export function recalcularParcelas(
 
   const novasParcelas = criarTransacoesRecorrentes({
     tipo: primeiraParcela.tipo,
-    descricao: primeiraParcela.descricao.replace(/\s\d+\/\d+$/, ""),
+    descricao: semSufixoParcela(primeiraParcela.descricao),
     valor: primeiraParcela.valor,
     dataInicio: primeiraParcela.data,
     categoriaId: primeiraParcela.categoriaId,

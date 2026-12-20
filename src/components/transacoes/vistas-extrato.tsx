@@ -1,7 +1,8 @@
 import { Pressable, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { BolinhaCategoria } from "@/components/icone-categoria";
-import { formatarData, formatarMoeda } from "@/lib/calculos";
+import { formatarData, formatarMoeda, formatarParcela } from "@/lib/calculos";
+import { semSufixoParcela } from "@/lib/transacoes";
 import { agruparPorCategoria, type DiaExtrato } from "@/lib/extrato";
 import { iconeCategoria } from "@/lib/icones-categoria";
 import { useCores } from "@/tema";
@@ -36,14 +37,20 @@ function Valor({ t }: { t: Transacao }) {
 
 function Meio({ t, detalhe }: { t: Transacao; detalhe: string }) {
   const cores = useCores();
+  const parcelado = t.tipoRecorrencia === "parcelado";
   const recorrente = t.tipoRecorrencia === "recorrente" || t.tipoRecorrencia === "recorrente_personalizado";
   return (
     <View className="min-w-0 flex-1">
       <Text className="text-[13.5px] font-bold text-texto" numberOfLines={1}>
-        {t.descricao}
+        {semSufixoParcela(t.descricao)}
       </Text>
       <View className="mt-px flex-row items-center gap-1">
         {recorrente ? <Ionicons name="repeat-outline" size={11} color={cores.suave} /> : null}
+        {parcelado ? (
+          <View className="rounded-full bg-marca-clara px-1.5 py-px">
+            <Text className="text-[10px] font-bold text-marca">{formatarParcela(t.parcelaAtual, t.totalParcelas)}</Text>
+          </View>
+        ) : null}
         <Text className="flex-1 text-[11px] text-suave" numberOfLines={1}>
           {detalhe}
         </Text>

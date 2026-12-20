@@ -52,3 +52,19 @@ Analogia: o app é um carteiro que só sabe pedir "me mostre a caixa de correio"
 - [ ] Item 1 - categoria de investimento
 - [ ] Item 2 - total do parcelado no formulário
 - [ ] Item 3 - parcela fora do nome, selo no extrato
+
+---
+
+# Item 3 - feito: parcelado no extrato
+
+- [x] Item 3 - parcela fora do nome, selo no extrato (sem mock, a pedido)
+
+**O que foi feito**
+- [transacoes.ts](src/lib/transacoes.ts): parcelas novas são gravadas só com o nome ("Sofá"), sem "1/4". Criei `semSufixoParcela` para limpar nomes antigos.
+- [edicao-transacao.ts](src/lib/edicao-transacao.ts): editar/regenerar parcelas não cola mais o sufixo no nome.
+- [vistas-extrato.tsx](src/components/transacoes/vistas-extrato.tsx): o extrato (por dia e por categoria) mostra um selo "2/4" ao lado do nome, reaproveitando `formatarParcela` e o componente `Meio`. Nomes antigos com sufixo aparecem limpos, então não precisei de migração dos dados.
+- Testes e [REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md) atualizados.
+
+**Raciocínio (analogia):** o nome é a etiqueta da caixa e "2/4" é o carimbo de "caixa 2 de 4". Antes o carimbo era escrito em cima da etiqueta; agora ele é um adesivo separado, desenhado na hora a partir dos campos `parcelaAtual` e `totalParcelas`.
+
+**Como validar:** crie uma despesa Parcelada (ex: "Sofá", 4 parcelas) e abra o Extrato: cada lançamento mostra "Sofá" com o selo 1/4, 2/4... Em transações antigas ("Sofá 2/4") o nome aparece sem o sufixo e com o selo. Editar uma parcela não deve recolocar "N/Total" no nome. Os testes ainda não foram rodados.
