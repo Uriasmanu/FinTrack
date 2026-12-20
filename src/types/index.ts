@@ -31,6 +31,8 @@ export interface Transacao {
   confirmada: boolean;
   litros?: number;
   kmRodados?: number;
+  /** Km total do hodômetro no abastecimento; os km rodados vêm da diferença para o abastecimento anterior. */
+  kmHodometro?: number;
   precoPorLitro?: number;
   /** Abastecimento feito longe da reserva; o ciclo que ele fecha não entra na média do tanque. */
   foraDaReserva?: boolean;

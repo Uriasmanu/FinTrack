@@ -26,7 +26,7 @@ export function FolhaConfirmar({ transacao, onFechar, onConfirmar }: Props) {
   const [valor, setValor] = useState(texto(transacao.valor));
   const [data, setData] = useState(hojeISO());
   const [litros, setLitros] = useState(texto(transacao.litros));
-  const [km, setKm] = useState(texto(transacao.kmRodados));
+  const [km, setKm] = useState(texto(transacao.kmHodometro));
   const [precoLitro, setPrecoLitro] = useState(texto(transacao.precoPorLitro));
   const [foraDaReserva, setForaDaReserva] = useState(transacao.foraDaReserva ?? false);
   const [erro, setErro] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export function FolhaConfirmar({ transacao, onFechar, onConfirmar }: Props) {
     const invalido = (n: number | undefined) => n !== undefined && !(n > 0);
     const camposOpcionaisInvalidos = combustivel && (invalido(novosLitros) || invalido(novoKm) || invalido(novoPreco));
     if (!entradaConfirmacaoValida({ valor: novoValor, data }) || camposOpcionaisInvalidos) {
-      setErro("Confira o valor, a data e, no combustível, os litros, o preço por litro e o Km.");
+      setErro("Confira o valor, a data e, no combustível, os litros, o preço por litro e o km do hodômetro.");
       return;
     }
     onConfirmar(
@@ -48,7 +48,7 @@ export function FolhaConfirmar({ transacao, onFechar, onConfirmar }: Props) {
         valor: novoValor,
         data,
         litros: novosLitros,
-        kmRodados: novoKm,
+        kmHodometro: novoKm,
         precoPorLitro: novoPreco,
         foraDaReserva,
       })
@@ -75,7 +75,7 @@ export function FolhaConfirmar({ transacao, onFechar, onConfirmar }: Props) {
               <Campo rotulo="Preço por litro" valor={precoLitro} onChangeText={setPrecoLitro} teclado="decimal-pad" placeholder="Opcional" />
             </View>
           </View>
-          <Campo rotulo="Km rodados" valor={km} onChangeText={setKm} teclado="decimal-pad" placeholder="Opcional" />
+          <Campo rotulo="Km do hodômetro" valor={km} onChangeText={setKm} teclado="decimal-pad" placeholder="Opcional" />
           <Interruptor rotulo="Não foi perto da reserva" valor={foraDaReserva} onChange={setForaDaReserva} />
         </View>
       ) : null}

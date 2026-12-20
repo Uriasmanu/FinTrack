@@ -20,10 +20,10 @@ describe("montarConfirmacao", () => {
   });
   it("inclui litros e km só em despesa de combustível", () => {
     const comb = tx({ categoriaId: CATEGORIA_COMBUSTIVEL });
-    expect(montarConfirmacao(comb, { valor: 200, data: "2026-12-01", litros: 30, kmRodados: 400 })).toEqual({
-      confirmada: true, valor: 200, data: "2026-12-01", litros: 30, kmRodados: 400, precoPorLitro: 6.667,
+    expect(montarConfirmacao(comb, { valor: 200, data: "2026-12-01", litros: 30, kmHodometro: 48400 })).toEqual({
+      confirmada: true, valor: 200, data: "2026-12-01", litros: 30, kmHodometro: 48400, precoPorLitro: 6.667,
     });
-    expect(montarConfirmacao(tx({}), { valor: 200, data: "2026-12-01", litros: 30, kmRodados: 400 })).not.toHaveProperty("litros");
+    expect(montarConfirmacao(tx({}), { valor: 200, data: "2026-12-01", litros: 30, kmHodometro: 48400 })).not.toHaveProperty("litros");
   });
   it("combustível sem litros ou km não grava os campos", () => {
     const comb = tx({ categoriaId: CATEGORIA_COMBUSTIVEL });

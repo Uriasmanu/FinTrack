@@ -202,3 +202,81 @@ Teste novo para a leitura da faixa; ainda não rodei. Mocks ainda não apagados.
 **Categorias:** "Investimentos" existia só como receita (por isso não aparecia ao lançar despesa) e "Depósito" não existia. Em [categorias-default.json](src/data/categorias-default.json), Investimentos passou a "ambos" e foi criada "Deposito" (ambos, ícone de dinheiro). O app já adicionava categorias padrão novas ao abrir; em [useFinanceStore.ts](src/stores/useFinanceStore.ts) incluí um ajuste único que muda a sua categoria Investimentos de receita para ambos. Se você tinha deixado receita de propósito, edite em Categorias.
 **Como validar:** reabra o app; ao lançar uma Despesa aparecem Investimentos e Deposito (e também em Receita). Crie uma transferência e exclua a despesa pelo Extrato: a receita some junto.
 Não rodei os testes ainda.
+
+
+---
+
+# Mockups da tela Nova transação
+
+5 opções em [mockup/](mockup/) para encurtar a tela (hoje a grade de categorias empurra data, conta, cartão e recorrência para baixo): `transacao-1-categorias-em-carrossel`, `-2-categoria-como-seletor`, `-3-detalhes-recolhidos`, `-4-em-passos` e `-5-recentes-e-busca`. Aguardando sua escolha; a tela não foi alterada.
+
+**Mais 5 mockups da Nova transação (6 a 10)**, tela inteira, com nomes completos e acentuados: `transacao-6-categoria-em-folha`, `-7-secoes-em-cartoes`, `-8-categorias-em-lista`, `-9-valor-com-teclado` e `-10-barra-fixa-inferior`. A tela segue como está até você escolher (de 1 a 10).
+
+**Mais 5 mockups da Nova transação (11 a 15), sem scroll horizontal e sem emoji:** `transacao-11-mais-usadas-e-expandir`, `-12-categorias-em-abas`, `-13-seletor-em-tela-cheia`, `-14-categoria-recolhe-ao-escolher` e `-15-abas-basico-e-detalhes`. Também troquei os emojis dos mockups 1 a 10 por um ponto simples. Preferências salvas: nada de scroll horizontal nem emoji.
+
+
+---
+
+# Nova transação: seletor de categoria em tela cheia (opção 13)
+
+- [x] Categoria abre tela cheia com busca e lista vertical (só a lógica de categoria, como pedido)
+
+**O que foi feito:** a grade de categorias do formulário foi trocada por um campo único. Ao tocar, abre uma tela cheia com botão de voltar, busca e uma lista vertical com ícone, nome completo e marcação da categoria atual; escolher fecha a tela e volta ao formulário.
+- [seletor-categoria.tsx](src/components/transacoes/seletor-categoria.tsx): componente novo; reaproveita `ModalFormulario` (a tela cheia que já usamos em Investimentos), `Campo` (busca) e `BolinhaCategoria`.
+- [busca-categoria.ts](src/lib/busca-categoria.ts): `filtrarCategoriasPorNome`, que ignora acento e maiúscula (digitar "saude" acha "Saúde"). Teste em `busca-categoria.test.ts`.
+- [formulario.tsx](src/components/transacoes/formulario.tsx): o bloco da grade virou `<SeletorCategoria>`; o resto da tela não mudou (a regra de categorias por tipo e o subtipo de Alimentação continuam iguais).
+Analogia: em vez de espalhar todo o cardápio na mesa, você vê só o prato escolhido e, se quiser trocar, abre o cardápio completo com busca.
+**Como validar:** Nova transação: a categoria aparece como um campo; toque, busque "invest", escolha e confira que voltou ao formulário com a categoria certa. Troque Despesa/Receita e veja que a lista muda conforme o tipo. Salvar sem categoria mostra o erro embaixo do campo.
+Requisito atualizado em [REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md); teste novo, ainda não rodado. Mocks ainda não apagados.
+
+
+---
+
+# Cartão como opção de Conta
+
+- [x] Cartão entra como uma das opções do seletor de Conta
+
+**O que foi feito:** em [formulario.tsx](src/components/transacoes/formulario.tsx) o seletor "Cartão (opcional)" foi removido. O seletor "Conta" agora lista as contas e, em despesa, os cartões ("Cartão · Nubank"). Escolher um cartão grava a compra no cartão e liga à conta que a fatura debita (a regra que já existia em `mudarCartao`); escolher uma conta limpa o cartão. Em receita, só aparecem contas. Reaproveitei `Seletor` e `mudarCartao`; internamente os valores levam o prefixo `conta:` ou `cartao:` para distinguir os dois tipos.
+Analogia: em vez de dois guichês (um para conta, outro para cartão), um guichê só com as duas formas de pagar.
+**Como validar:** Nova despesa: o seletor Conta mostra suas contas e os cartões; escolha um cartão, salve e confira que a compra aparece esmaecida no Extrato e entra na fatura. Troque para Receita: os cartões somem da lista. Edite uma compra no cartão: o seletor já vem com "Cartão · nome" selecionado.
+Requisito atualizado em [REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md); sem teste novo (é só a tela). Não rodei os testes.
+
+
+---
+
+# Mockups da recorrência
+
+5 opções em [mockup/](mockup/) (sem scroll horizontal, sem emoji): `recorrencia-1-cartoes-com-descricao`, `-2-interruptor-repetir`, `-3-seletor-em-tela-cheia`, `-4-parcelas-com-previa` e `-5-frase-interativa`. Hoje a Recorrência é uma fila de 4 chips quebrada em duas linhas ("Recorrente (personalizado)" é longo), sem explicar a diferença entre eles; parcelada pede "parcela atual" e "total" sem prévia. Aguardando sua escolha; a tela não foi alterada.
+
+
+---
+
+# Recorrência: interruptor "Repetir" (opção 2, só a lógica)
+
+- [x] Recorrência com interruptor Repetir e resumo em frase
+
+**O que foi feito:** em [formulario.tsx](src/components/transacoes/formulario.tsx) a fila de 4 chips virou:
+1. Interruptor "Repetir esta transação" (desligado = única; ligar começa em "Todo mês").
+2. Ligado: 3 chips curtos, "Todo mês", "Parcelada" e "A cada N dias", e os campos de cada tipo que já existiam (parcela atual/total, intervalo em dias).
+3. Uma caixa com o resumo em frase, por exemplo "Repete 12 vez(es), uma por mês, sempre no dia 20. Termina em 20/11/2027", que muda ao digitar.
+- [resumo-recorrencia.ts](src/lib/resumo-recorrencia.ts): função pura que monta a frase (reaproveita `adicionarMeses` e `formatarData`), com teste em `resumo-recorrencia.test.ts`. Sem frase quando os números são inválidos.
+- Não mudou o que é gravado: os mesmos quatro tipos de recorrência (`unica`, `recorrente`, `parcelado`, `recorrente_personalizado`), então edição, geração de ocorrências e backup seguem iguais. Só a tela de escolha mudou. Visual do mockup (cores, caixa) só aproximado; ajusto se quiser.
+Analogia: o interruptor é a pergunta "isso se repete?"; só quem responde sim vê as perguntas seguintes.
+**Como validar:** Nova transação: o interruptor vem desligado; ligue e veja "Todo mês" com a frase; escolha Parcelada com 12 parcelas e veja a data final; "A cada N dias" pede o intervalo. Edite uma transação parcelada existente: o interruptor já vem ligado em "Parcelada".
+Requisito atualizado; teste novo, ainda não rodei.
+
+
+---
+
+# Carro: abastecer informando só o hodômetro; fim do "Atualizar km"
+
+- [x] Abastecimento pede o km do hodômetro; o app calcula km rodados, eficiência e estima o tanque
+
+**O que foi feito:**
+- Novo campo `kmHodometro` na transação ([types](src/types/index.ts)), digitado em "Km do hodômetro" no formulário de combustível e na folha de Efetivar ([formulario.tsx](src/components/transacoes/formulario.tsx), [folha-confirmar.tsx](src/components/transacoes/folha-confirmar.tsx), [confirmacao.ts](src/lib/confirmacao.ts)). Entra no backup ([backup.ts](src/lib/backup.ts)).
+- [carro.ts](src/lib/carro.ts): `listarAbastecimentosBase` calcula os km rodados pela diferença para o hodômetro do abastecimento anterior (ou usa o "km rodados" antigo se for dado antigo). `listarAbastecimentos` (consumo, custo por km, gráfico) segue igual para quem consome, só com os que têm km rodados. Hodômetro menor que o anterior é ignorado em vez de dar km negativo.
+- Tanque: sem pedir km, o nível é a razão entre os dias desde o último abastecimento e a média dos 3 últimos ciclos (você abastece na reserva, então cada ciclo é um tanque). A mensagem agora diz "faltam ~N dias". Removi o botão e a folha "Atualizar km" ([carro.tsx](app/carro.tsx)); `leituraKm` ficou só como campo antigo na configuração, sem uso.
+Analogia: antes você precisava ler o velocímetro todo dia; agora você anota o odômetro só na bomba, e o app subtrai as duas anotações para saber quanto você andou com aquele tanque.
+**Como validar:** lance dois abastecimentos de combustível com hodômetros crescentes (ex.: 48.000 e 48.480) e litros; na tela Carro o segundo mostra o consumo (480 km / litros) e o tanque aparece em % pelos dias. O primeiro abastecimento com hodômetro não mostra consumo. A tela não tem mais "Atualizar km".
+**Atenção:** a estimativa do tanque por dias erra se você mudar o ritmo de uso (viagem, semana parada); quanto mais abastecimentos, melhor.
+Testes atualizados e novos; não rodei.

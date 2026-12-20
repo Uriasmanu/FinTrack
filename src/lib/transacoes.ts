@@ -99,7 +99,7 @@ function maisRecente(lista: Transacao[]): Transacao {
 }
 
 function clonarMensal(modelo: Transacao, data: string): Transacao {
-  const { litros: _l, kmRodados: _k, precoPorLitro: _p, foraDaReserva: _f, ...resto } = modelo;
+  const { litros: _l, kmRodados: _k, kmHodometro: _h, precoPorLitro: _p, foraDaReserva: _f, ...resto } = modelo;
   return { ...resto, id: gerarId(), data, confirmada: !!modelo.cartaoId, criadoEm: new Date().toISOString() };
 }
 

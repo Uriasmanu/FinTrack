@@ -7,7 +7,7 @@ export type EntradaConfirmacao = {
   valor: number;
   data: string;
   litros?: number;
-  kmRodados?: number;
+  kmHodometro?: number;
   precoPorLitro?: number;
   foraDaReserva?: boolean;
 };
@@ -27,7 +27,7 @@ export function montarConfirmacao(t: Transacao, e: EntradaConfirmacao): Partial<
     valor: e.valor,
     data: e.data,
     ...(abastecimento ? { litros: abastecimento.litros, precoPorLitro: abastecimento.precoPorLitro } : {}),
-    ...(combustivel && e.kmRodados && e.kmRodados > 0 ? { kmRodados: e.kmRodados } : {}),
+    ...(combustivel && e.kmHodometro && e.kmHodometro > 0 ? { kmHodometro: e.kmHodometro } : {}),
     ...(combustivel && e.foraDaReserva !== undefined ? { foraDaReserva: e.foraDaReserva || undefined } : {}),
   };
 }

@@ -217,12 +217,13 @@ function normalizarTecnicas(bruto: unknown): Tecnica[] {
 }
 
 function normalizarTransacao(t: Objeto): Objeto {
-  const { litros, kmRodados, precoPorLitro, foraDaReserva, ...resto } = t;
+  const { litros, kmRodados, kmHodometro, precoPorLitro, foraDaReserva, ...resto } = t;
   return {
     ...resto,
     ...(foraDaReserva === true ? { foraDaReserva } : {}),
     ...(ehNumeroFinito(litros) && litros > 0 ? { litros } : {}),
     ...(ehNumeroFinito(kmRodados) && kmRodados > 0 ? { kmRodados } : {}),
+    ...(ehNumeroFinito(kmHodometro) && kmHodometro > 0 ? { kmHodometro } : {}),
     ...(ehNumeroFinito(precoPorLitro) && precoPorLitro > 0 ? { precoPorLitro } : {}),
   };
 }

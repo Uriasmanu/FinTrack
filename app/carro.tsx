@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { FolhaCalibragem } from "@/components/carro/folha-calibragem";
-import { FolhaKm } from "@/components/carro/folha-km";
 import { FolhaPlaca } from "@/components/carro/folha-placa";
 import { GraficoConsumo } from "@/components/carro/grafico-consumo";
 import { Cartao } from "@/components/cartao";
@@ -14,6 +13,7 @@ import {
   CAPACIDADE_TANQUE_LITROS,
   cicloAtualDoTanque,
   ciclosDoTanque,
+  listarAbastecimentosBase,
   configCarro,
   formatarConsumo,
   nivelDoTanque,
@@ -49,7 +49,6 @@ export default function Carro() {
   const atualizarConfig = useFinanceStore((s) => s.atualizarConfig);
   const aplicarIntervaloCombustivel = useFinanceStore((s) => s.aplicarIntervaloCombustivel);
   const [registrando, setRegistrando] = useState(false);
-  const [atualizandoKm, setAtualizandoKm] = useState(false);
   const [editandoPlaca, setEditandoPlaca] = useState(false);
 
   const resumo = useMemo(() => (dados ? resumirCarro(dados.transacoes) : null), [dados]);
@@ -60,7 +59,8 @@ export default function Carro() {
   );
   if (!dados || !resumo) return null;
 
-  const cicloAtual = cicloAtualDoTanque(resumo.ultimo?.data ?? null, dados.config.leituraKm, hojeISO());
+  const abastecimentos = listarAbastecimentosBase(dados.transacoes);
+  const cicloAtual = cicloAtualDoTanque(abastecimentos[abastecimentos.length - 1]?.data ?? null, hojeISO());
   const { intervaloCalibragemDias } = configCarro(dados.config);
   const status = statusCalibragem(dados.calibragens, intervaloCalibragemDias, hojeISO());
   const tendencia = textoTendencia(resumo.tendencia);
@@ -154,13 +154,12 @@ export default function Carro() {
             </Text>
             {referenciaTanque && cicloAtual ? (
               <Text className="text-xs text-suave">
-                Faltam ~{Math.max(0, Math.round(referenciaTanque.dias - cicloAtual.dias))} dias ou ~
-                {Math.max(0, Math.round(referenciaTanque.km - cicloAtual.km))} km, o que vier primeiro.
+                Estimativa pelos seus últimos abastecimentos: faltam ~
+                {Math.max(0, Math.round(referenciaTanque.dias - cicloAtual.dias))} dias para a reserva.
               </Text>
             ) : null}
           </>
         ) : null}
-        <Botao titulo="Atualizar km" variante="secundario" onPress={() => setAtualizandoKm(true)} />
         {sugestao ? (
           <View className="gap-2 rounded-2xl border border-borda bg-elevada p-3">
             <Text className="text-sm text-texto">
@@ -261,13 +260,6 @@ export default function Carro() {
         ))}
       </Cartao>
 
-      {atualizandoKm ? (
-        <FolhaKm
-          kmAtual={cicloAtual?.km}
-          onFechar={() => setAtualizandoKm(false)}
-          onSalvar={(km) => atualizarConfig({ leituraKm: { data: hojeISO(), km } })}
-        />
-      ) : null}
       {registrando ? <FolhaCalibragem onFechar={() => setRegistrando(false)} onSalvar={adicionarCalibragem} /> : null}
       {editandoPlaca ? (
         <FolhaPlaca

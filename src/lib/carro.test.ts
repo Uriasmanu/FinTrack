@@ -215,14 +215,36 @@ describe("nivelDoTanque", () => {
 });
 
 describe("cicloAtualDoTanque", () => {
-  it("dias desde o último abastecimento e km da leitura posterior a ele", () => {
-    expect(cicloAtualDoTanque("2026-11-20", { data: "2026-11-25", km: 70 }, "2026-11-30")).toEqual({ dias: 10, km: 70 });
-  });
-  it("leitura anterior ao abastecimento ou ausente conta 0 km", () => {
-    expect(cicloAtualDoTanque("2026-11-20", { data: "2026-11-10", km: 300 }, "2026-11-30")).toEqual({ dias: 10, km: 0 });
-    expect(cicloAtualDoTanque("2026-11-20", undefined, "2026-11-30")).toEqual({ dias: 10, km: 0 });
+  it("conta os dias desde o último abastecimento", () => {
+    expect(cicloAtualDoTanque("2026-11-20", "2026-11-30")).toEqual({ dias: 10 });
   });
   it("sem abastecimento devolve null", () => {
-    expect(cicloAtualDoTanque(null, undefined, "2026-11-30")).toBeNull();
+    expect(cicloAtualDoTanque(null, "2026-11-30")).toBeNull();
+  });
+});
+
+describe("hodômetro no abastecimento", () => {
+  const hod = (id: string, data: string, km: number, extras: Partial<Transacao> = {}) =>
+    abast(id, data, { kmRodados: undefined, kmHodometro: km, ...extras });
+
+  it("os km rodados são a diferença para o hodômetro do abastecimento anterior", () => {
+    const lista = listarAbastecimentos([hod("a", "2026-11-01", 48000), hod("b", "2026-11-16", 48480), hod("c", "2026-12-01", 48920, { litros: 40 })]);
+    expect(lista.map((a) => a.transacaoId)).toEqual(["b", "c"]);
+    expect(lista.map((a) => a.kmRodados)).toEqual([480, 440]);
+    expect(lista[0].consumo).toBe(12);
+    expect(lista[1].consumo).toBe(11);
+  });
+  it("o primeiro abastecimento com hodômetro não tem consumo, mas fecha o ciclo do tanque seguinte", () => {
+    const transacoes = [hod("a", "2026-11-01", 48000), hod("b", "2026-11-15", 48400)];
+    expect(listarAbastecimentos(transacoes).map((a) => a.transacaoId)).toEqual(["b"]);
+    expect(ciclosDoTanque(transacoes)).toEqual([{ data: "2026-11-15", dias: 14, km: 400, ignorado: false }]);
+  });
+  it("hodômetro menor que o anterior (erro de digitação) não gera km negativo", () => {
+    const lista = listarAbastecimentos([hod("a", "2026-11-01", 48000), hod("b", "2026-11-16", 47000)]);
+    expect(lista).toEqual([]);
+  });
+  it("abastecimento antigo com km rodados continua valendo", () => {
+    const lista = listarAbastecimentos([abast("a", "2026-11-01"), hod("b", "2026-11-16", 48000)]);
+    expect(lista.map((a) => a.transacaoId)).toEqual(["a"]);
   });
 });

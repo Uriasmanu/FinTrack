@@ -23,7 +23,7 @@ function ehPorDias(t: Transacao): boolean {
 }
 
 function clonar(modelo: Transacao, data: string, dias: number): Transacao {
-  const { litros: _l, kmRodados: _k, precoPorLitro: _p, foraDaReserva: _f, ...resto } = modelo;
+  const { litros: _l, kmRodados: _k, kmHodometro: _h, precoPorLitro: _p, foraDaReserva: _f, ...resto } = modelo;
   return { ...resto, id: gerarId(), data, intervaloDias: dias, confirmada: false, criadoEm: new Date().toISOString() };
 }
 

@@ -42,29 +42,36 @@ export function ehDespesaDeCombustivel(t: Pick<Transacao, "tipo" | "categoriaId"
   return t.tipo === "despesa" && t.categoriaId === CATEGORIA_COMBUSTIVEL;
 }
 
-/** Despesas confirmadas de Combustível com Litros e Km, da mais antiga para a mais nova. */
-export function listarAbastecimentos(transacoes: Transacao[]): Abastecimento[] {
-  return transacoes
+/** Combustível confirmado com litros e algum km (hodômetro ou km rodados antigos), do mais antigo ao mais novo. */
+export function listarAbastecimentosBase(transacoes: Transacao[]): Abastecimento[] {
+  const fontes = transacoes
     .filter(
       (t) =>
-        ehDespesaDeCombustivel(t) && t.confirmada && (t.litros ?? 0) > 0 && (t.kmRodados ?? 0) > 0
+        ehDespesaDeCombustivel(t) && t.confirmada && (t.litros ?? 0) > 0 && ((t.kmHodometro ?? 0) > 0 || (t.kmRodados ?? 0) > 0)
     )
-    .sort((a, b) => a.data.localeCompare(b.data) || a.criadoEm.localeCompare(b.criadoEm))
-    .map((t) => {
-      const litros = t.litros as number;
-      const kmRodados = t.kmRodados as number;
-      return {
-        transacaoId: t.id,
-        data: t.data,
-        valor: t.valor,
-        litros,
-        kmRodados,
-        consumo: kmRodados / litros,
-        precoPorLitro: t.precoPorLitro ?? t.valor / litros,
-        custoPorKm: t.valor / kmRodados,
-        ...(t.foraDaReserva ? { foraDaReserva: true } : {}),
-      };
-    });
+    .sort((a, b) => a.data.localeCompare(b.data) || a.criadoEm.localeCompare(b.criadoEm));
+  return fontes.map((t, i) => {
+    const litros = t.litros as number;
+    const anterior = (i > 0 ? fontes[i - 1].kmHodometro : undefined) ?? 0;
+    const diferenca = (t.kmHodometro ?? 0) > anterior && anterior > 0 ? (t.kmHodometro as number) - anterior : 0;
+    const kmRodados = diferenca > 0 ? diferenca : (t.kmRodados ?? 0);
+    return {
+      transacaoId: t.id,
+      data: t.data,
+      valor: t.valor,
+      litros,
+      kmRodados,
+      consumo: kmRodados > 0 ? kmRodados / litros : 0,
+      precoPorLitro: t.precoPorLitro ?? t.valor / litros,
+      custoPorKm: kmRodados > 0 ? t.valor / kmRodados : 0,
+      ...(t.foraDaReserva ? { foraDaReserva: true } : {}),
+    };
+  });
+}
+
+/** Só os abastecimentos com km rodados conhecidos, que servem para consumo e custo por Km. */
+export function listarAbastecimentos(transacoes: Transacao[]): Abastecimento[] {
+  return listarAbastecimentosBase(transacoes).filter((a) => a.kmRodados > 0);
 }
 
 export function mediaPonderada(lista: Abastecimento[]): number | null {
@@ -112,7 +119,7 @@ export interface NivelTanque {
 
 /** Um ciclo por abastecimento a partir do segundo: dias desde o anterior e km rodados nele. */
 export function ciclosDoTanque(transacoes: Transacao[]): CicloTanque[] {
-  const lista = listarAbastecimentos(transacoes);
+  const lista = listarAbastecimentosBase(transacoes);
   const ciclos: CicloTanque[] = [];
   for (let i = 1; i < lista.length; i++) {
     const dias = diasEntre(lista[i - 1].data, lista[i].data);
@@ -131,26 +138,19 @@ export function referenciaDoTanque(ciclos: CicloTanque[]): { dias: number; km: n
 }
 
 /** O que chegar primeiro, dias ou km, define o quanto do ciclo já foi gasto. */
-export function nivelDoTanque(ref: { dias: number; km: number }, atual: { dias: number; km: number }): NivelTanque {
+export function nivelDoTanque(ref: { dias: number; km: number }, atual: { dias: number; km?: number }): NivelTanque {
   const partes: number[] = [];
   if (ref.dias > 0) partes.push(atual.dias / ref.dias);
-  if (ref.km > 0) partes.push(atual.km / ref.km);
+  if (ref.km > 0 && atual.km !== undefined) partes.push(atual.km / ref.km);
   const fracao = partes.length > 0 ? Math.max(0, ...partes) : 0;
   const estado = fracao >= 1 ? "reserva" : fracao >= LIMITE_ATENCAO_TANQUE ? "atencao" : "normal";
   return { fracao, estado };
 }
 
-/** Dias e km do ciclo em andamento; a leitura de km só vale se for do último abastecimento em diante. */
-export function cicloAtualDoTanque(
-  dataUltimoAbastecimento: string | null,
-  leitura: { data: string; km: number } | undefined,
-  hoje: string
-): { dias: number; km: number } | null {
+/** Dias desde o último abastecimento; os km do ciclo só se conhecem no próximo abastecimento. */
+export function cicloAtualDoTanque(dataUltimoAbastecimento: string | null, hoje: string): { dias: number } | null {
   if (!dataUltimoAbastecimento) return null;
-  return {
-    dias: Math.max(0, diasEntre(dataUltimoAbastecimento, hoje)),
-    km: leitura && leitura.data >= dataUltimoAbastecimento ? leitura.km : 0,
-  };
+  return { dias: Math.max(0, diasEntre(dataUltimoAbastecimento, hoje)) };
 }
 
 export function statusCalibragem(calibragens: Calibragem[], intervaloDias: number, hoje: string): StatusCalibragem {

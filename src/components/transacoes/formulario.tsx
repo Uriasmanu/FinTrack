@@ -7,10 +7,10 @@ import { alertar } from "@/components/confirmacao";
 import { CalculadoraValor } from "@/components/transacoes/calculadora-valor";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
-import { BolinhaCategoria } from "@/components/icone-categoria";
 import { Interruptor } from "@/components/interruptor";
 import { Segmento } from "@/components/segmento";
 import { Seletor } from "@/components/seletor";
+import { SeletorCategoria } from "@/components/transacoes/seletor-categoria";
 import { SeletorData } from "@/components/seletor-data";
 import { deduzirAbastecimento } from "@/lib/abastecimento";
 import { ehDespesaDeCombustivel } from "@/lib/carro";
@@ -18,6 +18,7 @@ import { formatarMoeda } from "@/lib/calculos";
 import { hojeISO } from "@/lib/datas";
 import type { DadosFormTransacao } from "@/lib/edicao-transacao";
 import { CATEGORIA_ALIMENTACAO, SUBTIPO_IDS } from "@/lib/categorias-ids";
+import { resumoRecorrencia } from "@/lib/resumo-recorrencia";
 import { rotuloConta } from "@/lib/rotulos";
 import { sugerirDescricoes, ultimaCategoriaPorDescricao } from "@/lib/sugestao-descricao";
 import { idOuVazio, valorDigitado, validarTransacao, validarTransferencia } from "@/lib/validacao";
@@ -34,11 +35,10 @@ type Props = {
   onSalvar: (dados: DadosFormTransacao) => Promise<void>;
 };
 
-const RECORRENCIAS: { valor: TipoRecorrencia; texto: string }[] = [
-  { valor: "unica", texto: "Única" },
-  { valor: "recorrente", texto: "Recorrente (mensal)" },
-  { valor: "recorrente_personalizado", texto: "Recorrente (personalizado)" },
-  { valor: "parcelado", texto: "Parcelado" },
+const TIPOS_DE_REPETICAO: { valor: TipoRecorrencia; texto: string }[] = [
+  { valor: "recorrente", texto: "Todo mês" },
+  { valor: "parcelado", texto: "Parcelada" },
+  { valor: "recorrente_personalizado", texto: "A cada N dias" },
 ];
 
 function categoriasDoTipo(categorias: Categoria[], tipo: TipoTransacao): Categoria[] {
@@ -79,7 +79,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
   const [intervaloDias, setIntervaloDias] = useState(inicial?.intervaloDias ? String(inicial.intervaloDias) : "");
   const [confirmada, setConfirmada] = useState(inicial?.confirmada ?? false);
   const [litros, setLitros] = useState(inicial?.litros ? String(inicial.litros).replace(".", ",") : "");
-  const [km, setKm] = useState(inicial?.kmRodados ? String(inicial.kmRodados).replace(".", ",") : "");
+  const [km, setKm] = useState(inicial?.kmHodometro ? String(inicial.kmHodometro).replace(".", ",") : "");
   const [foraDaReserva, setForaDaReserva] = useState(inicial?.foraDaReserva ?? false);
   const [precoLitro, setPrecoLitro] = useState(inicial?.precoPorLitro ? String(inicial.precoPorLitro).replace(".", ",") : "");
   const [erros, setErros] = useState<ReturnType<typeof validarTransacao>>({});
@@ -116,6 +116,13 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
     tipoRecorrencia === "parcelado" && qtdParcelas > 0 && valorParcela > 0
       ? `${qtdParcelas}x de ${formatarMoeda(valorParcela)} = ${formatarMoeda(valorParcela * qtdParcelas)}`
       : null;
+  const resumoDaRepeticao = resumoRecorrencia({
+    tipoRecorrencia,
+    data,
+    parcelaAtual: Number(parcelaAtual),
+    totalParcelas: Number(totalParcelas),
+    intervaloDias: intervaloDias.trim() === "" ? null : Number(intervaloDias),
+  });
   const deduzido = combustivel ? deduzirDoFormulario() : null;
   const dicaAbastecimento = !deduzido
     ? null
@@ -134,6 +141,16 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
     const lista = categoriasDo(novo);
     if (!lista.some((c) => c.id === categoriaId)) setCategoriaId(lista[0]?.id ?? "");
     if (novo !== "despesa") setCartaoId("");
+  }
+
+  function escolherContaOuCartao(valor: string) {
+    const [origem, id] = [valor.slice(0, valor.indexOf(":")), valor.slice(valor.indexOf(":") + 1)];
+    if (origem === "cartao") {
+      mudarCartao(id);
+      return;
+    }
+    setCartaoId("");
+    setContaId(id);
   }
 
   /** Compra no cartão sempre fica ligada à conta que a fatura debita. */
@@ -210,7 +227,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         litros: abastecimento?.litros,
         precoPorLitro: abastecimento?.precoPorLitro,
         foraDaReserva: combustivel && foraDaReserva ? true : undefined,
-        kmRodados: combustivel && km.trim() ? valorDigitado(km) : undefined,
+        kmHodometro: combustivel && km.trim() ? valorDigitado(km) : undefined,
       });
     } catch {
       void alertar("Não foi possível salvar", mensagemErro);
@@ -290,27 +307,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         ))}
       </View>
       {!transferencia ? (
-        <View className="gap-1.5">
-          <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Categoria</Text>
-          <View className="flex-row flex-wrap gap-2">
-            {categoriasDo(tipo).map((c) => {
-              const ativa = c.id === categoriaId;
-              return (
-                <Pressable
-                  key={c.id}
-                  onPress={() => setCategoriaId(c.id)}
-                  className={`w-[22.5%] items-center gap-1.5 rounded-2xl border-2 px-1 py-2.5 ${ativa ? "border-marca bg-marca-clara" : "border-transparent bg-superficie"}`}
-                >
-                  <BolinhaCategoria cor={c.cor} icone={c.icone} tamanho={36} />
-                  <Text className={`text-xs ${ativa ? "font-bold text-texto" : "text-suave"}`} numberOfLines={1}>
-                    {c.nome}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          {erros.categoriaId ? <Text className="text-xs text-despesa">{erros.categoriaId}</Text> : null}
-        </View>
+        <SeletorCategoria categorias={categoriasDo(tipo)} valor={categoriaId} onChange={setCategoriaId} erro={erros.categoriaId} />
       ) : null}
       {combustivel ? (
         <View className="gap-3">
@@ -330,7 +327,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
             </View>
           </View>
           {dicaAbastecimento ? <Text className="text-xs text-suave">{dicaAbastecimento}</Text> : null}
-          <Campo rotulo="Km rodados" valor={km} onChangeText={setKm} teclado="decimal-pad" erro={erros.km} placeholder="Opcional" />
+          <Campo rotulo="Km do hodômetro" valor={km} onChangeText={setKm} teclado="decimal-pad" erro={erros.km} placeholder="Opcional" />
           <Interruptor rotulo="Não foi perto da reserva" valor={foraDaReserva} onChange={setForaDaReserva} />
         </View>
       ) : null}
@@ -366,27 +363,25 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
       ) : (
         <Seletor
           rotulo="Conta"
-          valor={contaId}
-          opcoes={dados.contas.map((c) => ({ valor: c.id, texto: rotuloConta(c) }))}
-          onChange={setContaId}
+          valor={cartaoId ? `cartao:${cartaoId}` : `conta:${contaId}`}
+          opcoes={[
+            ...dados.contas.map((c) => ({ valor: `conta:${c.id}`, texto: rotuloConta(c) })),
+            ...(tipo === "despesa" ? dados.cartoes.map((c) => ({ valor: `cartao:${c.id}`, texto: `Cartão · ${c.nome}` })) : []),
+          ]}
+          onChange={escolherContaOuCartao}
           erro={erros.contaId}
-          desabilitado={!!cartaoId}
         />
       )}
-      {!transferencia && tipo === "despesa" && dados.cartoes.length > 0 ? (
-        <Seletor
-          rotulo="Cartão (opcional)"
-          valor={cartaoId}
-          opcoes={[{ valor: "", texto: "Nenhum" }, ...dados.cartoes.map((c) => ({ valor: c.id, texto: c.nome }))]}
-          onChange={mudarCartao}
-        />
-      ) : null}
       {!transferencia ? (
         <>
-          <View className="gap-1.5">
-            <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Recorrência</Text>
-            <Chips<TipoRecorrencia> opcoes={RECORRENCIAS} valor={tipoRecorrencia} onChange={setTipoRecorrencia} />
-          </View>
+          <Interruptor
+            rotulo="Repetir esta transação"
+            valor={tipoRecorrencia !== "unica"}
+            onChange={(ligado) => setTipoRecorrencia(ligado ? "recorrente" : "unica")}
+          />
+          {tipoRecorrencia !== "unica" ? (
+            <Chips<TipoRecorrencia> opcoes={TIPOS_DE_REPETICAO} valor={tipoRecorrencia} onChange={setTipoRecorrencia} />
+          ) : null}
           {tipoRecorrencia === "parcelado" ? (
             <View className="flex-row gap-3">
               <View className="flex-1">
@@ -395,6 +390,11 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
               <View className="flex-1">
                 <Campo rotulo="Total de parcelas" valor={totalParcelas} onChangeText={setTotalParcelas} teclado="number-pad" erro={erros.totalParcelas} />
               </View>
+            </View>
+          ) : null}
+          {resumoDaRepeticao ? (
+            <View className="rounded-2xl border border-marca/40 bg-marca-clara px-3.5 py-3">
+              <Text className="text-sm text-texto">{resumoDaRepeticao}</Text>
             </View>
           ) : null}
           {tipoRecorrencia === "recorrente_personalizado" ? (

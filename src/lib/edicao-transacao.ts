@@ -31,7 +31,7 @@ function ehSeguinte(t: Transacao, original: Transacao): boolean {
 
 function semCamposDoCarro(t: Transacao): Transacao {
   if (ehDespesaDeCombustivel(t)) return t;
-  const { litros: _l, kmRodados: _k, precoPorLitro: _p, foraDaReserva: _f, ...resto } = t;
+  const { litros: _l, kmRodados: _k, kmHodometro: _h, precoPorLitro: _p, foraDaReserva: _f, ...resto } = t;
   return resto;
 }
 
