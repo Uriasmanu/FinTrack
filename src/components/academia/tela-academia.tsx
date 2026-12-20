@@ -83,7 +83,7 @@ export function TelaAcademia() {
   const [treinoAbertoId, setTreinoAbertoId] = useState<string | null>(null);
   const [folhaTreino, setFolhaTreino] = useState<{ treino?: TreinoAcademia } | null>(null);
   const [aparelhoAberto, setAparelhoAberto] = useState<string | null>(null);
-  const [aparelhoHistorico, setAparelhoHistorico] = useState(CATALOGO_APARELHOS[0].id);
+  const [aparelhoEscolhido, setAparelhoEscolhido] = useState<string | null>(null);
   const [escolhendoAparelhoHistorico, setEscolhendoAparelhoHistorico] = useState(false);
   const [metrica, setMetrica] = useState<MetricaEvolucao>("carga");
   const cores = useCores();
@@ -102,7 +102,9 @@ export function TelaAcademia() {
 
   const concluidas = execucoes.filter((e) => e.fim);
   const ultimaConcluida = concluidas.reduce<(typeof concluidas)[number] | null>((a, e) => (!a || e.inicio > a.inicio ? e : a), null);
-  const historico = resumoHistoricoAparelho(series, aparelhoHistorico);
+  const aparelhosComHistorico = CATALOGO_APARELHOS.filter((a) => series.some((s) => s.aparelhoId === a.id));
+  const aparelhoHistorico = aparelhosComHistorico.find((a) => a.id === aparelhoEscolhido)?.id ?? aparelhosComHistorico[0]?.id ?? null;
+  const historico = aparelhoHistorico ? resumoHistoricoAparelho(series, aparelhoHistorico) : null;
   const treinoAberto = treinoAbertoId ? treinos.find((t) => t.id === treinoAbertoId) ?? null : null;
   const execucaoAberta = treinoAberto ? execucaoAtivaDoTreino(execucoes, treinoAberto.id) : undefined;
   const execucoesPassadas = treinoAberto
@@ -287,7 +289,11 @@ export function TelaAcademia() {
         )
       ) : null}
 
-      {aba === "historico" ? (
+      {aba === "historico" && (aparelhoHistorico === null || historico === null) ? (
+        <Text className="py-6 text-center text-suave">Nenhum exercício com histórico ainda. Registre séries em um treino para ver a evolução.</Text>
+      ) : null}
+
+      {aba === "historico" && aparelhoHistorico !== null && historico !== null ? (
         <>
           <Pressable
             onPress={() => setEscolhendoAparelhoHistorico(true)}
@@ -416,9 +422,9 @@ export function TelaAcademia() {
       <EscolhaProduto
         visivel={escolhendoAparelhoHistorico}
         titulo="Escolher aparelho"
-        opcoes={CATALOGO_APARELHOS.map((a) => ({ valor: a.id, texto: a.nome }))}
+        opcoes={aparelhosComHistorico.map((a) => ({ valor: a.id, texto: a.nome }))}
         onEscolher={(id) => {
-          setAparelhoHistorico(id);
+          setAparelhoEscolhido(id);
           setEscolhendoAparelhoHistorico(false);
         }}
         onFechar={() => setEscolhendoAparelhoHistorico(false)}

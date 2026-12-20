@@ -129,3 +129,17 @@ Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` dep
 - Cada item do ranking é colorido pela tendência do último dividendo (verde, vermelho ou amarelo).
 - Legenda explica as três cores.
 - A cor não indica recomendação de compra e não altera dados.
+
+---
+
+- [x] Histórico da Academia: a lista de exercícios só mostra os que têm histórico.
+
+**Raciocínio:** o seletor listava todo o catálogo de aparelhos, e o primeiro vinha escolhido mesmo sem nenhuma série. Agora a lista é o catálogo filtrado pelos aparelhos que têm ao menos uma série registrada (`aparelhosComHistorico`). Se o aparelho escolhido não tiver mais histórico (ou nenhum foi escolhido), usa o primeiro da lista. Sem nenhum histórico, aparece uma mensagem no lugar do seletor, estatísticas e gráfico. Analogia: é como o índice de um caderno que só lista as páginas que você já escreveu.
+
+**Como validar:** Academia > Histórico. Com séries em apenas alguns aparelhos, tocar em "Aparelho" deve listar só esses. Sem nenhuma série, deve aparecer "Nenhum exercício com histórico ainda...". A aba Catálogo continua listando todos.
+
+**Requisito funcional:**
+- O seletor de exercícios do Histórico mostra só aparelhos com ao menos uma série registrada.
+- Abre já no primeiro aparelho com histórico.
+- Sem histórico algum, mostra mensagem orientando a registrar séries.
+- Não altera o Catálogo nem os dados.
