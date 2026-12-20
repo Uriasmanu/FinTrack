@@ -107,3 +107,25 @@ Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` dep
 **Como validar:** abrir Investimentos > Ver ranking por DY e ler o texto abaixo do título; o valor de um ativo deve bater com (último dividendo ÷ preço) × 12.
 
 **Requisito funcional:** a tela explica o que é DY e como o valor é calculado; não altera dados.
+
+- [x] Ranking por DY: informação para decidir se compra mais do ativo no mês (escolhido: tendência do dividendo + DY, na tela do ranking).
+
+**Raciocínio:** o DY sozinho engana (um dividendo atípico infla a porcentagem). Cada linha do ranking agora mostra também a variação do último dividendo contra o anterior, reaproveitando `variacaoDividendo`, `textoVariacaoFii` e `classeVariacaoFii` (os mesmos do cartão do ativo). Um texto curto explica como ler os dois juntos. Analogia: DY é a nota da prova; a variação do dividendo mostra se a nota é consistente ou foi sorte de um dia.
+
+**Como validar:** Investimentos > Ver ranking por DY. Cada linha deve ter, abaixo, "Dividendo vs mês anterior" com valor e cor (verde subiu, vermelho desceu) igual ao do cartão do ativo; ativo com um só dividendo mostra o texto de "primeira".
+
+**Requisito funcional:**
+- Cada item do ranking mostra o DY e a variação do último dividendo contra o anterior.
+- Explica que DY alto com dividendo caindo merece cautela.
+- Não diz "compre" ou "não compre", não é recomendação, e não altera dados.
+
+- [x] Ranking por DY: itens distinguidos por cores.
+
+**Raciocínio:** a cor resume a leitura "DY + tendência do dividendo" para você bater o olho, como um semáforo. Verde: dividendo estável ou subindo. Vermelho: dividendo caindo (cautela). Amarelo: sem histórico suficiente. A cor vale para a borda do card, a barra e o número do DY. Usa só cores do tema (`receita`, `despesa`, `alerta`), sem cor nova, e há uma legenda no topo para não depender só da cor (o texto da variação continua em cada linha).
+
+**Como validar:** Investimentos > Ver ranking por DY. Ativo com dividendo subindo/estável aparece verde, caindo vermelho, com um só dividendo amarelo; a legenda deve bater com as cores.
+
+**Requisito funcional:**
+- Cada item do ranking é colorido pela tendência do último dividendo (verde, vermelho ou amarelo).
+- Legenda explica as três cores.
+- A cor não indica recomendação de compra e não altera dados.
