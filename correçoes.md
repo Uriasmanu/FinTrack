@@ -183,3 +183,40 @@ Obs.: isso muda a regra "produto = nome + marca" na tela (agrupar por nome); o f
 - Decisoes minhas a validar: (1) ligar Repoe regularmente marca so a marca da ultima compra, para a Lista de Compras nao duplicar o item; (2) Editar muda nome e categoria de todas as marcas; para trocar a marca de uma compra, edite a compra.
 - Como validar: Mercado > Produtos: Tapioca aparece uma vez, "2 marcas", Terrinha R$ 11,98/kg com selo de queda ~20%. Tocar: cartao "Mais barata" Terrinha, linha do tempo com Terrinha (05/12) e Kinino (03/12). Editar muda o nome nas duas marcas. Typecheck sem erros.
 - Pendente: rodar testes (aguardando voce dizer que acabou tudo) e apagar `mockup/`.
+
+## Etapa 3 - Tela de Compra (`app/mercado/compra.tsx` + `linha-compra.tsx`)
+
+Problemas que vi no print e no codigo:
+- Cada item tem ate 8 campos empilhados (produto, marca, categoria, embalagem, unidade, qtd, preco, sobra), entao 1 item ja ocupa uma tela inteira e 36 itens viram uma rolagem enorme.
+- Total e Salvar so aparecem no fim da rolagem.
+- Marca, categoria e embalagem vem da ultima compra mas ocupam espaco mesmo quando nao mudam.
+- A secao "Despesa gerada" (conta, cartao, categoria, efetivada) ocupa 4 campos, quase sempre com o valor padrao.
+- No seu fluxo (lancar preco um por um em casa) o ideal e so mexer em preco e quantidade.
+
+Mockups (pasta `mockup/`):
+- `compra-1-itens-recolhidos-e-barra-fixa.html`
+- `compra-2-lancar-precos-em-casa.html`
+- `compra-3-em-passos.html`
+- `compra-4-formulario-compacto-em-grade.html`
+- `compra-5-busca-primeiro.html`
+
+### Tela de Compra: escolhido o mockup 1, sem tela final, com tela propria do item
+Decisao: a Compra e uma tela so (data, origem, cards de item fechados, adicionar item, taxas/descontos, observacoes, despesa gerada, total e Salvar fixos). Tocar no card abre a tela do item (preco, peso, embalagem, quantidade, vendido por quilo).
+Mockups da tela do item (pasta `mockup/`, cada um mostra a Compra e a tela do item):
+- `item-1-formulario-em-ordem.html`
+- `item-2-foco-no-preco.html`
+- `item-3-por-embalagem-ou-por-quilo.html`
+- `item-4-secoes-com-resumo-no-topo.html`
+- `item-5-com-historico-e-campos-minimos.html`
+Pergunta tecnica pendente: o item abre como rota propria ou como tela cheia (modal) dentro da Compra? O rascunho vive no estado da tela de Compra; a tela cheia dentro dela evita compartilhar estado entre rotas.
+
+
+### Feito: tela de Compra (mockup 1 sem tela final) + tela do item (mockup item-3)
+- `app/mercado/compra.tsx`: tela unica. Cada item e um card fechado (`CartaoItemCompra`); tocar abre a tela cheia do item (modal dentro da propria Compra, para nao precisar compartilhar o rascunho entre rotas). Total e Salvar ficam fixos no rodape; "Despesa gerada" virou uma linha com "Alterar" que expande os campos de antes.
+- `src/components/mercado/linha-compra.tsx`: agora e o conteudo da tela do item. O interruptor "Vendido por peso" virou o seletor "Por embalagem / Por quilo" (reaproveitei `Chips`); no modo quilo so aparecem as unidades g, kg, ml e L. O botao "Remover item" saiu daqui e foi para o rodape do modal, junto com "Concluir item".
+- Novo `src/components/mercado/cartao-item-compra.tsx` (o card fechado) e `src/lib/mercado-linha.ts` (`resumirLinha`): subtotal, preco por kg/L e variacao de uma linha. Essa conta ja existia dentro do `LinhaCompra`; so foi extraida para o card e a tela do item usarem a mesma. Teste escrito em `src/lib/mercado-linha.test.ts` (ainda nao rodado).
+- Pequena mudanca de comportamento: o preco por kg so aparece com preco maior que zero (antes mostrava "R$ 0,00/kg" com preco em branco).
+- `linhaEmBranco` (`mercado-rascunho.ts`) passou a ser exportada, para descartar o item em branco ao concluir.
+- Raciocinio (analogia): o card e a capa da pasta (so o resumo); a tela do item e a pasta aberta. A conta do resumo e a mesma nos dois, por isso foi extraida em vez de copiada. O formato salvo nao mudou.
+- Como validar: Mercado > Nova compra: ver os cards fechados e "sem preco" nos que faltam; tocar num item, trocar para "Por quilo" (peso + preco por kg preenchem o total) e voltar para "Por embalagem"; Concluir; conferir total fixo no rodape. Despesa gerada: tocar em Alterar. Abrir uma compra existente pelo historico (modo edicao). Typecheck sem erros.
+- Pendente: testes (aguardando voce) e apagar `mockup/`.

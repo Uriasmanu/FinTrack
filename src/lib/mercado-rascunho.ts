@@ -74,7 +74,7 @@ function ehPorPeso(l: LinhaRascunho): boolean {
   return l.porPeso === true && podeVenderPorPeso(l.unidade);
 }
 
-function linhaEmBranco(l: LinhaRascunho): boolean {
+export function linhaEmBranco(l: LinhaRascunho): boolean {
   return !l.nome.trim() && !l.marca.trim() && !l.embalagemValor.trim() && !l.preco.trim() && !l.precoPorBase?.trim();
 }
 
