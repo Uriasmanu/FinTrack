@@ -25,7 +25,7 @@ import {
   seriesPorGrupo,
   ultimaSerie,
 } from "@/lib/academia";
-import { cargasVazias, fadigaAcumulada } from "@/lib/corpo";
+import { cargasVazias, fadigaAcumulada, GRUPOS_MUSCULARES } from "@/lib/corpo";
 import type { ExecucaoTreino, SerieAcademia, TreinoAcademia } from "@/types";
 
 const SUPINO = CATALOGO_APARELHOS.find((a) => a.id === "supino-reto")!;
@@ -120,7 +120,7 @@ describe("cardio", () => {
   const cardio = (parcial: Partial<SerieAcademia>) => serie({ aparelhoId: "bicicleta", carga: 0, reps: 0, minutos: 30, ...parcial });
 
   it("catálogo tem bicicleta e escada como cardio", () => {
-    expect(CATALOGO_APARELHOS.filter((a) => a.cardio).map((a) => a.id)).toEqual(["bicicleta", "escada"]);
+    expect(CATALOGO_APARELHOS.filter((a) => a.cardio).map((a) => a.id)).toEqual(["bicicleta", "escada", "corda-pular"]);
   });
 
   it("30 minutos somam 3 pontos em quadríceps e posterior de coxa", () => {
@@ -159,6 +159,26 @@ describe("cardio", () => {
     expect(r.biceps).toBe(0.5);
     expect(formatarSeries(0.5)).toBe("0,5");
     expect(formatarSeries(12)).toBe("12");
+  });
+
+  it("catálogo tem ids únicos e secundários válidos", () => {
+    const ids = CATALOGO_APARELHOS.map((a) => a.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const a of CATALOGO_APARELHOS) {
+      for (const g of [a.grupo, ...(a.secundarios ?? []), ...(a.gruposFadiga ?? [])]) expect(GRUPOS_MUSCULARES).toContain(g);
+    }
+  });
+
+  it("agachamento livre soma fadiga e meia série em glúteos", () => {
+    const s = serie({ aparelhoId: "agachamento-livre" });
+    expect(cargasAcademiaPorGrupo([s]).gluteos).toEqual([{ data: "2026-12-19", pontos: 1 }]);
+    expect(seriesPorGrupo([s], "2026-12-19")).toMatchObject({ quadriceps: 1, gluteos: 0.5 });
+  });
+
+  it("corda de pular é cardio e fadiga panturrilha e quadríceps", () => {
+    const c = serie({ aparelhoId: "corda-pular", carga: 0, reps: 0, minutos: 20 });
+    expect(cargasAcademiaPorGrupo([c]).panturrilha[0].pontos).toBe(2);
+    expect(seriesPorGrupo([c], "2026-12-19").panturrilha).toBe(0);
   });
 
   it("volume semanal conta 7 dias e ignora o dia 8", () => {

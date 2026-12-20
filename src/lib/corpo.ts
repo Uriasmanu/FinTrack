@@ -1,6 +1,6 @@
 /** Grupos musculares e fadiga: conceito compartilhado entre Academia e Jiu-jitsu. */
 
-export type GrupoMuscular = "peitoral" | "costas" | "ombros" | "biceps" | "triceps" | "abdomen" | "quadriceps" | "posterior-coxa" | "gluteos";
+export type GrupoMuscular = "peitoral" | "costas" | "ombros" | "biceps" | "triceps" | "abdomen" | "quadriceps" | "posterior-coxa" | "gluteos" | "panturrilha" | "adutores";
 
 export const GRUPOS_MUSCULARES: readonly GrupoMuscular[] = [
   "peitoral",
@@ -12,6 +12,8 @@ export const GRUPOS_MUSCULARES: readonly GrupoMuscular[] = [
   "quadriceps",
   "posterior-coxa",
   "gluteos",
+  "panturrilha",
+  "adutores",
 ];
 
 export const ROTULOS_GRUPO: Record<GrupoMuscular, string> = {
@@ -24,6 +26,8 @@ export const ROTULOS_GRUPO: Record<GrupoMuscular, string> = {
   quadriceps: "Quadríceps",
   "posterior-coxa": "Posterior de coxa",
   gluteos: "Glúteos",
+  panturrilha: "Panturrilhas",
+  adutores: "Adutores",
 };
 
 /** Slugs do pacote react-native-body-highlighter, por grupo muscular (conferidos em dist/index.d.ts da lib instalada). */
@@ -37,6 +41,8 @@ export const SLUGS_CORPO_RN: Record<GrupoMuscular, readonly import("react-native
   quadriceps: ["quadriceps"],
   "posterior-coxa": ["hamstring"],
   gluteos: ["gluteal"],
+  panturrilha: ["calves"],
+  adutores: ["adductors"],
 };
 
 /** Dias dentro dos quais o volume treinado ainda conta para a fadiga do grupo. */

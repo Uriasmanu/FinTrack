@@ -19,6 +19,8 @@ export interface AparelhoAcademia {
   id: string;
   nome: string;
   grupo: GrupoMuscular;
+  /** Carga é só o peso extra; sem ele a carga fica em 0. */
+  pesoCorporal?: boolean;
   /** Cardio registra minutos e nível em vez de carga e reps. */
   cardio?: boolean;
   /** Grupos que ajudam no movimento: cada série vale meia série deles no volume semanal. */
@@ -49,8 +51,36 @@ export const CATALOGO_APARELHOS: readonly AparelhoAcademia[] = [
   { id: "agachamento-livre", nome: "Agachamento livre (barra)", grupo: "quadriceps", secundarios: ["gluteos"], gruposFadiga: ["quadriceps", "gluteos"], execucao: "Barra apoiada nas costas, pés na largura dos ombros. Desça com o tronco firme até as coxas passarem da paralela, joelhos na direção dos pés, e suba empurrando o chão." },
   { id: "terra", nome: "Levantamento terra", grupo: "posterior-coxa", secundarios: ["gluteos", "costas"], gruposFadiga: ["posterior-coxa", "gluteos", "costas"], execucao: "Barra rente às pernas, coluna neutra. Empurre o chão estendendo quadril e joelhos juntos, mantendo a barra próxima ao corpo até ficar em pé." },
   { id: "stiff", nome: "Stiff (barra)", grupo: "posterior-coxa", secundarios: ["gluteos"], gruposFadiga: ["posterior-coxa", "gluteos"], execucao: "Joelhos levemente flexionados e fixos. Leve o quadril para trás descendo a barra rente às pernas até sentir o posterior alongar, coluna neutra, e volte contraindo glúteos." },
+  { id: "supino-barra", nome: "Supino reto (barra)", grupo: "peitoral", secundarios: ["triceps", "ombros"], gruposFadiga: ["peitoral", "triceps", "ombros"], execucao: "Deitado no banco, pegada um pouco mais larga que os ombros. Desça a barra até o meio do peito e empurre sem travar os cotovelos." },
+  { id: "supino-halteres", nome: "Supino com halteres", grupo: "peitoral", secundarios: ["triceps", "ombros"], gruposFadiga: ["peitoral", "triceps", "ombros"], execucao: "Deitado no banco, halteres na linha do peito. Empurre para cima aproximando os halteres e desça controlando até alongar o peitoral." },
+  { id: "crucifixo-halteres", nome: "Crucifixo com halteres", grupo: "peitoral", execucao: "Deitado, cotovelos levemente flexionados. Abra os braços em arco até alongar o peitoral e feche como se abraçasse uma árvore." },
+  { id: "flexao-braco", nome: "Flexão de braço", grupo: "peitoral", pesoCorporal: true, secundarios: ["triceps", "ombros"], gruposFadiga: ["peitoral", "triceps", "ombros"], execucao: "Mãos um pouco além dos ombros, corpo alinhado. Desça o peito até perto do chão e empurre. Em carga extra, informe só o peso adicionado." },
+  { id: "barra-fixa", nome: "Barra fixa", grupo: "costas", pesoCorporal: true, secundarios: ["biceps"], gruposFadiga: ["costas", "biceps"], execucao: "Pegada pronada um pouco mais larga que os ombros. Puxe o queixo acima da barra levando os cotovelos para baixo. Em carga extra, informe só o peso adicionado." },
+  { id: "remada-curvada", nome: "Remada curvada (barra)", grupo: "costas", secundarios: ["biceps"], gruposFadiga: ["costas", "biceps"], execucao: "Tronco inclinado com a coluna neutra. Puxe a barra em direção ao umbigo, cotovelos junto ao corpo, e desça controlando." },
+  { id: "remada-unilateral", nome: "Remada unilateral (haltere)", grupo: "costas", secundarios: ["biceps"], gruposFadiga: ["costas", "biceps"], execucao: "Apoie uma mão e um joelho no banco. Puxe o haltere em direção ao quadril, sem girar o tronco." },
+  { id: "puxada-supinada", nome: "Puxada pegada supinada", grupo: "costas", secundarios: ["biceps"], gruposFadiga: ["costas", "biceps"], execucao: "Pegada com as palmas voltadas para você, na largura dos ombros. Puxe a barra até o peito com o tronco levemente inclinado." },
+  { id: "pulldown-corda", nome: "Pulldown com corda", grupo: "costas", execucao: "Em pé, braços quase estendidos na polia alta. Leve a corda até as coxas usando as costas, sem flexionar os cotovelos." },
+  { id: "desenvolvimento-halteres", nome: "Desenvolvimento com halteres", grupo: "ombros", secundarios: ["triceps"], gruposFadiga: ["ombros", "triceps"], execucao: "Sentado, halteres na altura das orelhas. Empurre para cima sem bater os halteres e desça controlando." },
+  { id: "elevacao-frontal", nome: "Elevação frontal", grupo: "ombros", execucao: "Em pé, eleve o haltere à frente do corpo até a altura do ombro, sem balançar o tronco." },
+  { id: "remada-alta", nome: "Remada alta", grupo: "ombros", secundarios: ["costas"], gruposFadiga: ["ombros", "costas"], execucao: "Barra rente ao corpo, cotovelos acima das mãos. Suba até a altura do peito, sem passar da linha dos ombros." },
+  { id: "rosca-direta", nome: "Rosca direta (barra)", grupo: "biceps", execucao: "Em pé, cotovelos fixos ao lado do corpo. Flexione trazendo a barra até o ombro, sem balançar o tronco." },
+  { id: "rosca-alternada", nome: "Rosca alternada (halteres)", grupo: "biceps", execucao: "Alterne os braços, girando o punho para cima durante a subida, cotovelos fixos ao lado do corpo." },
+  { id: "rosca-martelo", nome: "Rosca martelo", grupo: "biceps", execucao: "Pegada neutra, palmas voltadas uma para a outra. Flexione o cotovelo sem girar o punho." },
+  { id: "triceps-frances", nome: "Tríceps francês", grupo: "triceps", execucao: "Haltere ou barra atrás da cabeça, cotovelos apontando para cima. Estenda os braços e volte controlando." },
+  { id: "agachamento-bulgaro", nome: "Agachamento búlgaro", grupo: "quadriceps", secundarios: ["gluteos"], gruposFadiga: ["quadriceps", "gluteos"], execucao: "Pé de trás apoiado no banco. Desça com o tronco firme até a coxa da frente ficar paralela ao chão e suba empurrando o pé da frente." },
+  { id: "avanco", nome: "Avanço (afundo)", grupo: "quadriceps", secundarios: ["gluteos"], gruposFadiga: ["quadriceps", "gluteos"], execucao: "Dê um passo à frente e desça até os dois joelhos formarem cerca de 90°. Volte empurrando o pé da frente." },
+  { id: "hack-squat", nome: "Hack squat", grupo: "quadriceps", secundarios: ["gluteos"], gruposFadiga: ["quadriceps", "gluteos"], execucao: "Costas apoiadas no encosto, pés na plataforma. Desça até cerca de 90° no joelho e suba sem travar." },
+  { id: "elevacao-pelvica", nome: "Elevação pélvica (hip thrust)", grupo: "gluteos", execucao: "Costas apoiadas no banco, barra sobre o quadril. Suba contraindo os glúteos até alinhar tronco e coxas e desça controlando." },
+  { id: "cadeira-abdutora", nome: "Cadeira abdutora", grupo: "gluteos", execucao: "Sentado, afaste as pernas contra a resistência da máquina e volte devagar, sem tirar o quadril do assento." },
+  { id: "cadeira-adutora", nome: "Cadeira adutora", grupo: "adutores", execucao: "Sentado, aproxime as pernas contra a resistência da máquina e volte devagar, sem tirar o quadril do assento." },
+  { id: "panturrilha-em-pe", nome: "Panturrilha em pé", grupo: "panturrilha", execucao: "Ponta dos pés na plataforma, joelhos quase estendidos. Suba o máximo que conseguir e desça alongando o calcanhar." },
+  { id: "panturrilha-sentado", nome: "Panturrilha sentado", grupo: "panturrilha", execucao: "Sentado, ponta dos pés na plataforma e joelhos a 90°. Suba o máximo que conseguir e desça alongando." },
+  { id: "abdominal-polia", nome: "Abdominal na polia", grupo: "abdomen", execucao: "Ajoelhado de frente para a polia alta, corda junto à cabeça. Flexione o tronco levando os cotovelos aos joelhos." },
+  { id: "elevacao-pernas", nome: "Elevação de pernas", grupo: "abdomen", pesoCorporal: true, execucao: "Pendurado ou apoiado, eleve as pernas até os quadris flexionarem a 90° e desça sem balançar. Em carga extra, informe só o peso adicionado." },
+  { id: "abdominal-infra", nome: "Abdominal infra no solo", grupo: "abdomen", pesoCorporal: true, execucao: "Deitado, pernas estendidas. Eleve o quadril tirando a lombar do chão e desça sem apoiar os pés. Em carga extra, informe só o peso adicionado." },
   { id: "bicicleta", nome: "Bicicleta", grupo: "quadriceps", cardio: true, gruposFadiga: ["quadriceps", "posterior-coxa"], execucao: "Banco na altura do quadril, joelho quase estendido no ponto mais baixo do pedal. Mantenha cadência constante e o tronco estável." },
   { id: "escada", nome: "Escada (stair)", grupo: "quadriceps", cardio: true, gruposFadiga: ["quadriceps", "posterior-coxa", "gluteos"], execucao: "Suba os degraus com o tronco ereto, apoiando o pé inteiro e sem se segurar nos corrimãos mais do que o necessário." },
+  { id: "corda-pular", nome: "Corda de pular", grupo: "panturrilha", cardio: true, gruposFadiga: ["panturrilha", "quadriceps"], execucao: "Pulos curtos e leves na ponta dos pés, cotovelos junto ao corpo e giro vindo dos punhos. Mantenha ritmo constante." },
 ];
 
 /** Cada 10 minutos de cardio valem 1 ponto de fadiga em cada grupo envolvido. */

@@ -210,9 +210,11 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 ## 13. Academia
 
 ### 13.1 Catálogo de aparelhos
-- O sistema deve manter um catálogo fixo de 18 exercícios comuns de academia (estilo rede Bluefit): 13 aparelhos de musculação, 3 exercícios com barra livre (Agachamento livre, Levantamento terra e Stiff) e 2 de cardio (Bicicleta e Escada), cada um com nome, grupo muscular real (peitoral, costas, ombros, bíceps, tríceps, abdômen, quadríceps, posterior de coxa ou glúteos), texto de instrução de execução e, quando disponível, imagem de execução com crédito da fonte (banco aberto wger.de).
+- O sistema deve manter um catálogo fixo de 46 exercícios comuns de academia (estilo rede Bluefit): aparelhos de musculação, exercícios com barra livre, halteres e peso corporal, e 3 de cardio (Bicicleta, Escada e Corda de pular). Cada um tem nome, grupo muscular real (peitoral, costas, ombros, bíceps, tríceps, abdômen, quadríceps, posterior de coxa, glúteos, panturrilhas ou adutores), texto de instrução de execução e, quando disponível, imagem de execução com crédito da fonte (banco aberto wger.de).
 - Os exercícios de cardio devem ser identificados como tal no catálogo. A Bicicleta envolve quadríceps e posterior de coxa; a Escada envolve também glúteos.
-- Os exercícios com barra livre devem somar fadiga em todos os grupos que envolvem, e meia série de volume nos secundários: Agachamento livre (principal quadríceps; fadiga em quadríceps e glúteos; secundário glúteos), Levantamento terra (principal posterior de coxa; fadiga em posterior, glúteos e costas; secundários glúteos e costas) e Stiff (principal posterior de coxa; fadiga em posterior e glúteos; secundário glúteos).
+- Exercícios de peso corporal (Flexão de braço, Barra fixa, Elevação de pernas e Abdominal infra) usam a carga como peso extra, com valor inicial zero, e o rótulo "Carga extra (kg)".
+- A Corda de pular é cardio e envolve panturrilhas e quadríceps. Cadeira abdutora e Elevação pélvica têm glúteos como grupo principal; a Cadeira adutora, adutores; as Panturrilhas em pé e sentado, panturrilhas.
+- Os exercícios com barra livre, halteres e os demais com músculos secundários cadastrados devem somar fadiga em todos os grupos que envolvem, e meia série de volume nos secundários: Agachamento livre (principal quadríceps; fadiga em quadríceps e glúteos; secundário glúteos), Levantamento terra (principal posterior de coxa; fadiga em posterior, glúteos e costas; secundários glúteos e costas) e Stiff (principal posterior de coxa; fadiga em posterior e glúteos; secundário glúteos).
 
 ### 13.2 Treino montado (modelo)
 - O sistema deve permitir criar, editar e excluir um Treino com nome e uma lista de aparelhos escolhidos do catálogo.

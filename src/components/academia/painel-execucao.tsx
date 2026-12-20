@@ -158,7 +158,7 @@ function LinhaExercicio({ aparelho, execucao, series, extra, onRemover }: LinhaE
             </View>
           ) : (
             <View className="flex-row gap-2">
-              <Contador rotulo="Peso (kg)" valor={numero(carga)} onMenos={() => setCarga((c) => Math.max(0, c - PASSO_CARGA))} onMais={() => setCarga((c) => c + PASSO_CARGA)} />
+              <Contador rotulo={aparelho.pesoCorporal ? "Carga extra (kg)" : "Peso (kg)"} valor={numero(carga)} onMenos={() => setCarga((c) => Math.max(0, c - PASSO_CARGA))} onMais={() => setCarga((c) => c + PASSO_CARGA)} />
               <Contador rotulo="Reps" valor={String(reps)} onMenos={() => setReps((r) => Math.max(1, r - PASSO_REPS))} onMais={() => setReps((r) => r + PASSO_REPS)} />
             </View>
           )}
