@@ -5,7 +5,9 @@ import {
   totalComprasNoCiclo,
   faturaAberta,
   montarPagamentoFatura,
-  gerarPagamentosFaturas,
+  sincronizarPagamentosFaturas,
+  limiteUtilizado,
+  limiteDisponivel,
 } from "@/lib/fatura-cartao";
 import { CATEGORIA_TRANSFERENCIA } from "@/lib/categorias-ids";
 import type { Cartao, Transacao } from "@/types";
@@ -93,34 +95,71 @@ describe("montarPagamentoFatura", () => {
   });
 });
 
-describe("gerarPagamentosFaturas", () => {
+describe("sincronizarPagamentosFaturas", () => {
   const ids = { novoId: () => "novo-id", agora: "2026-12-05T00:00:00.000Z" };
+  const pagamento = (p: Partial<Transacao>) =>
+    tx({ cartaoId: null, pagamentoFaturaCartaoId: "cartao-1", data: "2026-12-10", valor: 100, confirmada: false, ...p });
 
-  it("gera o pagamento do ciclo fechado cujo vencimento já chegou", () => {
-    const transacoes = [tx({ valor: 100, data: "2026-11-10" })];
-    const novas = gerarPagamentosFaturas({ cartoes: [cartao], transacoes }, "2026-12-10", ids);
-    expect(novas).toEqual([
-      expect.objectContaining({ valor: 100, data: "2026-12-10", pagamentoFaturaCartaoId: "cartao-1" }),
-    ]);
+  it("cria a despesa da fatura pendente no vencimento, mesmo antes dele chegar", () => {
+    const r = sincronizarPagamentosFaturas([cartao], [tx({ valor: 100, data: "2026-11-10" })], ids);
+    expect(r).toHaveLength(2);
+    expect(r[1]).toEqual(
+      expect.objectContaining({ valor: 100, data: "2026-12-10", confirmada: false, pagamentoFaturaCartaoId: "cartao-1" })
+    );
   });
 
-  it("não gera antes do vencimento chegar", () => {
-    const transacoes = [tx({ valor: 100, data: "2026-11-10" })];
-    const novas = gerarPagamentosFaturas({ cartoes: [cartao], transacoes }, "2026-12-09", ids);
-    expect(novas).toEqual([]);
+  it("cria uma fatura por vencimento, inclusive de parcelas futuras", () => {
+    const compras = [tx({ id: "a", valor: 100, data: "2026-11-10" }), tx({ id: "b", valor: 100, data: "2026-12-10" })];
+    const r = sincronizarPagamentosFaturas([cartao], compras, ids).filter((t) => t.pagamentoFaturaCartaoId);
+    expect(r.map((t) => t.data)).toEqual(["2026-12-10", "2027-01-10"]);
   });
 
-  it("não duplica um pagamento já gerado", () => {
-    const transacoes = [
-      tx({ valor: 100, data: "2026-11-10" }),
-      tx({ valor: 100, data: "2026-12-10", cartaoId: null, pagamentoFaturaCartaoId: "cartao-1", tipo: "despesa" }),
-    ];
-    const novas = gerarPagamentosFaturas({ cartoes: [cartao], transacoes }, "2026-12-15", ids);
-    expect(novas).toEqual([]);
+  it("atualiza o valor da fatura pendente quando entra outra compra no ciclo", () => {
+    const compras = [tx({ id: "a", valor: 100, data: "2026-11-10" }), tx({ id: "b", valor: 50, data: "2026-11-20" })];
+    const r = sincronizarPagamentosFaturas([cartao], [...compras, pagamento({ id: "p" })], ids);
+    expect(r.find((t) => t.id === "p")!.valor).toBe(150);
+    expect(r).toHaveLength(3);
   });
 
-  it("não gera fatura de ciclo fechado sem compras", () => {
-    const novas = gerarPagamentosFaturas({ cartoes: [cartao], transacoes: [] }, "2026-12-10", ids);
-    expect(novas).toEqual([]);
+  it("não mexe na fatura já efetivada", () => {
+    const r = sincronizarPagamentosFaturas(
+      [cartao],
+      [tx({ valor: 300, data: "2026-11-10" }), pagamento({ id: "p", confirmada: true })],
+      ids
+    );
+    expect(r.find((t) => t.id === "p")!.valor).toBe(100);
+    expect(r).toHaveLength(2);
+  });
+
+  it("remove a fatura pendente quando não sobra compra no ciclo", () => {
+    const r = sincronizarPagamentosFaturas([cartao], [pagamento({ id: "p" })], ids);
+    expect(r).toEqual([]);
+  });
+
+  it("não altera nada quando já está em dia", () => {
+    const lista = [tx({ valor: 100, data: "2026-11-10" }), pagamento({ id: "p" })];
+    expect(sincronizarPagamentosFaturas([cartao], lista, ids)).toBe(lista);
+  });
+});
+
+describe("limite do cartão", () => {
+  const parcelas = [
+    tx({ id: "a", valor: 100, data: "2026-11-10" }),
+    tx({ id: "b", valor: 100, data: "2026-12-10" }),
+    tx({ id: "c", valor: 100, data: "2027-01-10" }),
+  ];
+
+  it("desconta na hora o total da compra parcelada, inclusive as parcelas futuras", () => {
+    expect(limiteUtilizado(cartao, parcelas)).toBe(300);
+    expect(limiteDisponivel(cartao, parcelas)).toBe(1700);
+  });
+
+  it("devolve o limite das parcelas cuja fatura já foi efetivada", () => {
+    const paga = tx({ id: "p", cartaoId: null, pagamentoFaturaCartaoId: "cartao-1", data: "2026-12-10", valor: 100 });
+    expect(limiteDisponivel(cartao, [...parcelas, paga])).toBe(1800);
+  });
+
+  it("ignora compras de outro cartão", () => {
+    expect(limiteUtilizado(cartao, [tx({ cartaoId: "outro", valor: 500 })])).toBe(0);
   });
 });

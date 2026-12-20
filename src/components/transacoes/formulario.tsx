@@ -14,6 +14,7 @@ import { Seletor } from "@/components/seletor";
 import { SeletorData } from "@/components/seletor-data";
 import { deduzirAbastecimento } from "@/lib/abastecimento";
 import { ehDespesaDeCombustivel } from "@/lib/carro";
+import { formatarMoeda } from "@/lib/calculos";
 import { hojeISO } from "@/lib/datas";
 import type { DadosFormTransacao } from "@/lib/edicao-transacao";
 import { CATEGORIA_ALIMENTACAO, SUBTIPO_IDS } from "@/lib/categorias-ids";
@@ -109,6 +110,12 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
     return deduzirAbastecimento({ valor: numero(valor), litros: numero(litros), precoPorLitro: numero(precoLitro) });
   }
 
+  const qtdParcelas = Number(totalParcelas) - Number(parcelaAtual) + 1;
+  const valorParcela = valorDigitado(valor);
+  const resumoParcelado =
+    tipoRecorrencia === "parcelado" && qtdParcelas > 0 && valorParcela > 0
+      ? `${qtdParcelas}x de ${formatarMoeda(valorParcela)} = ${formatarMoeda(valorParcela * qtdParcelas)}`
+      : null;
   const deduzido = combustivel ? deduzirDoFormulario() : null;
   const dicaAbastecimento = !deduzido
     ? null
@@ -260,6 +267,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
             }}
           />
         ) : null}
+        {resumoParcelado && !transferencia ? <Text className="text-sm font-semibold text-suave">Total: {resumoParcelado}</Text> : null}
         {(transferencia ? errosTransferencia.valor : erros.valor) ? (
           <Text className="text-xs text-despesa">{transferencia ? errosTransferencia.valor : erros.valor}</Text>
         ) : null}

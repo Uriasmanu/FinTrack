@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { formatarMoeda } from "@/lib/calculos";
-import { faturaAberta } from "@/lib/fatura-cartao";
+import { faturaAberta, limiteDisponivel, limiteUtilizado } from "@/lib/fatura-cartao";
 import { useCores } from "@/tema";
 import type { Cartao, Transacao } from "@/types";
 
@@ -15,7 +15,8 @@ type Props = {
 export function CartaoCredito({ cartao, transacoes, hoje, onPress }: Props) {
   const cores = useCores();
   const fatura = faturaAberta(cartao, transacoes, hoje);
-  const percentual = cartao.limite > 0 ? Math.min((fatura / cartao.limite) * 100, 100) : 0;
+  const disponivel = limiteDisponivel(cartao, transacoes);
+  const percentual = cartao.limite > 0 ? Math.min((limiteUtilizado(cartao, transacoes) / cartao.limite) * 100, 100) : 0;
 
   return (
     <Pressable
@@ -38,7 +39,11 @@ export function CartaoCredito({ cartao, transacoes, hoje, onPress }: Props) {
           <Text className="text-xs text-suave">Fatura aberta</Text>
           <Text className="text-2xl font-bold tracking-tight text-texto">{formatarMoeda(fatura)}</Text>
         </View>
-        <Text className="text-xs text-suave">Limite {formatarMoeda(cartao.limite)}</Text>
+        <View className="items-end">
+          <Text className="text-xs text-suave">Limite disponível</Text>
+          <Text className={`text-base font-bold ${disponivel < 0 ? "text-despesa" : "text-texto"}`}>{formatarMoeda(disponivel)}</Text>
+          <Text className="text-[11px] text-suave">de {formatarMoeda(cartao.limite)}</Text>
+        </View>
       </View>
       <View className="h-2 overflow-hidden rounded-full bg-elevada">
         <View className="h-2 rounded-full bg-marca" style={{ width: `${percentual}%` }} />

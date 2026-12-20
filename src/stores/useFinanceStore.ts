@@ -58,7 +58,7 @@ import {
   type EntradaTransferencia,
 } from "@/lib/transferencia";
 import { aplicarIntervalo, completarSeriesPorDias, reagendarPendentesDeCombustivel } from "@/lib/serie-por-dias";
-import { faturaAberta, gerarPagamentosFaturas } from "@/lib/fatura-cartao";
+import { faturaAberta, sincronizarPagamentosFaturas } from "@/lib/fatura-cartao";
 import { hojeISO } from "@/lib/datas";
 import { listarAbastecimentos } from "@/lib/carro";
 import {
@@ -162,6 +162,10 @@ interface FinanceState {
 async function salvar(state: DadosApp) {
   const ok = await storage.salvarDados(state);
   if (!ok) throw new Error("Falha ao salvar dados no aparelho");
+}
+
+function faturas(cartoes: Cartao[], transacoes: Transacao[]): Transacao[] {
+  return sincronizarPagamentosFaturas(cartoes, transacoes, { novoId: gerarId, agora: new Date().toISOString() });
 }
 
 let inicializacaoEmAndamento = false;
@@ -323,9 +327,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
         houveMudanca = true;
       }
 
-      const pagamentosFatura = gerarPagamentosFaturas(dados, hojeISO(), { novoId: gerarId, agora: new Date().toISOString() });
-      if (pagamentosFatura.length > 0) {
-        dados.transacoes = [...dados.transacoes, ...pagamentosFatura];
+      const comFaturas = faturas(dados.cartoes, dados.transacoes);
+      if (comFaturas !== dados.transacoes) {
+        dados.transacoes = comFaturas;
         houveMudanca = true;
       }
 
@@ -350,7 +354,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
     const novoState: DadosApp = {
       ...state,
-      transacoes: adicionarItensArray(state.transacoes, novaTransacao),
+      transacoes: faturas(state.cartoes, adicionarItensArray(state.transacoes, novaTransacao)),
     };
 
     set({ dados: novoState });
@@ -394,7 +398,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (original) transacoes = sincronizarPernaTransferencia(transacoes, original, dados);
     const novoState: DadosApp = {
       ...state,
-      transacoes,
+      transacoes: faturas(state.cartoes, transacoes),
       comprasMercado: alinharDatasDasCompras(transacoes, state.comprasMercado),
     };
 
@@ -456,7 +460,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
     const novoState: DadosApp = {
       ...state,
-      transacoes,
+      transacoes: faturas(state.cartoes, transacoes),
       comprasMercado: alinharDatasDasCompras(transacoes, state.comprasMercado),
     };
     set({ dados: novoState });
@@ -478,7 +482,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       : excluirItemArray(state.transacoes, id);
     const novoState: DadosApp = {
       ...state,
-      transacoes,
+      transacoes: faturas(state.cartoes, transacoes),
     };
 
     set({ dados: novoState });
@@ -511,7 +515,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
 
     const novoState: DadosApp = {
       ...state,
-      transacoes: [...state.transacoes, ...novasTransacoes],
+      transacoes: faturas(state.cartoes, [...state.transacoes, ...novasTransacoes]),
     };
 
     set({ dados: novoState });

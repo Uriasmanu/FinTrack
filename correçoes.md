@@ -46,3 +46,42 @@ Validar: efetive uma transação e veja ela esmaecer; uma pendente continua com 
 - Não feito: limite disponível do cartão (precisaria de lógica nova; me diga se quer).
 
 Requisitos funcionais atualizados em [REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md). Testes ajustados, ainda não rodados.
+
+
+---
+
+# Valor final do parcelado
+
+- [x] Total do parcelado no formulário
+
+[formulario.tsx](src/components/transacoes/formulario.tsx): logo abaixo do valor, quando a recorrência é Parcelado, aparece "Total: 12x de R$ 100,00 = R$ 1.200,00", atualizando enquanto você digita o valor da parcela ou a quantidade. Reaproveitei `formatarMoeda` e `valorDigitado`; não gravo nada novo, o total é só calculado na tela. Analogia: a etiqueta do carnê, que diz "12 parcelas de X" e já soma o total para você. A quantidade usa as parcelas que serão geradas (total menos parcela atual mais 1).
+Validar: nova transação, recorrência Parcelado, valor 100, total 12 parcelas: deve aparecer "Total: 12x de R$ 100,00 = R$ 1.200,00".
+Requisito: no [REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md), o formulário de parcelada mostra o total calculado (parcelas x valor da parcela).
+
+
+---
+
+# Fatura do cartão no extrato
+
+- [x] Compra no cartão gera a despesa da fatura no extrato
+
+**Causa:** a despesa da fatura só era criada quando o vencimento já tinha chegado (e só ao abrir o app). Uma compra recente ficava sem fatura nenhuma no extrato.
+
+**Correção:** [fatura-cartao.ts](src/lib/fatura-cartao.ts) ganhou `sincronizarPagamentosFaturas`, que substitui `gerarPagamentosFaturas`. Para cada cartão ela agrupa as compras por vencimento e garante uma despesa "Fatura <cartão>" pendente na data do vencimento: cria se falta, atualiza o valor se mudou, remove se o ciclo ficou sem compras. Fatura já efetivada (paga) não é tocada. No [useFinanceStore.ts](src/stores/useFinanceStore.ts) ela roda ao abrir o app e depois de adicionar, editar, excluir ou substituir transações. Analogia: o boleto da fatura é impresso assim que você faz a primeira compra e vai sendo reimpresso com o total certo até você pagar.
+
+**Como validar:** lance uma compra no cartão: no extrato do mês do vencimento surge "Fatura <cartão>" pendente, com o valor da compra e na data de vencimento. Lance outra compra no mesmo ciclo: o valor da fatura sobe. Compra parcelada: uma fatura por mês. Para pagar, toque na fatura e use Efetivar. Exclua a compra: a fatura pendente some.
+
+Aproveitei `cicloDoCartao`, `vencimentoDoCiclo` e `montarPagamentoFatura`. Requisitos e [implementado/cartao-credito.md](implementado/cartao-credito.md) atualizados; testes reescritos, ainda não rodados.
+
+
+---
+
+# Limite do cartão
+
+- [x] Limite disponível atualizado após compra parcelada
+
+**Causa:** a tela de Cartões só mostrava o limite cadastrado e a fatura aberta do ciclo; nunca subtraía as compras do limite, e uma compra parcelada só entrava na fatura do ciclo atual.
+
+**Correção:** [fatura-cartao.ts](src/lib/fatura-cartao.ts) ganhou `limiteUtilizado` e `limiteDisponivel`. O limite usado é a soma de todas as compras do cartão (inclusive as parcelas futuras) cuja fatura ainda não foi efetivada; ao efetivar a fatura, o valor volta ao limite. O [cartao-credito.tsx](src/components/cartoes/cartao-credito.tsx) mostra "Limite disponível" (vermelho se negativo) com "de R$ limite", e a barra mede o limite usado. Analogia: o limite é o saldo de um vale-compras; cada compra parcelada tira o valor inteiro de uma vez, e cada fatura paga devolve a parte dela.
+**Como validar:** cartão com limite 2.000, compra de 100 em 3x: o disponível deve cair para R$ 1.700 de uma vez. Efetive a fatura do primeiro mês: sobe para R$ 1.800.
+Requisito adicionado em [REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md); testes novos, ainda não rodados.

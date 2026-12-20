@@ -1,10 +1,8 @@
-import type { Cartao, DadosApp, Transacao } from "@/types";
+import type { Cartao, Transacao } from "@/types";
 import { adicionarDias } from "@/lib/datas-serie";
 import { CATEGORIA_TRANSFERENCIA } from "@/lib/categorias-ids";
 
 export type Ciclo = { inicio: string; fim: string };
-
-const LIMITE_CICLOS_PARA_GERAR = 12;
 
 function partes(data: string): [number, number, number] {
   const [ano, mes, dia] = data.split("-").map(Number);
@@ -50,6 +48,21 @@ export function faturaAberta(cartao: Cartao, transacoes: Transacao[], hoje: stri
   return totalComprasNoCiclo(cartao.id, transacoes, cicloDoCartao(cartao, hoje));
 }
 
+/** Compras (inclusive parcelas futuras) cuja fatura ainda não foi efetivada consomem o limite. */
+export function limiteUtilizado(cartao: Cartao, transacoes: Transacao[]): number {
+  const pagos = new Set(
+    transacoes.filter((t) => t.pagamentoFaturaCartaoId === cartao.id && t.confirmada).map((t) => t.data)
+  );
+  return transacoes
+    .filter((t) => t.cartaoId === cartao.id && t.tipo === "despesa")
+    .filter((t) => !pagos.has(vencimentoDoCiclo(cartao, cicloDoCartao(cartao, t.data).fim)))
+    .reduce((acc, t) => acc + t.valor, 0);
+}
+
+export function limiteDisponivel(cartao: Cartao, transacoes: Transacao[]): number {
+  return cartao.limite - limiteUtilizado(cartao, transacoes);
+}
+
 export function montarPagamentoFatura(cartao: Cartao, valor: number, vencimento: string): Omit<Transacao, "id" | "criadoEm"> {
   return {
     tipo: "despesa",
@@ -70,33 +83,41 @@ export function montarPagamentoFatura(cartao: Cartao, valor: number, vencimento:
   };
 }
 
-/** Anda ciclos fechados para trás gerando o pagamento que falta; para ao achar um já gerado. */
-function pagamentosDoCartao(
-  cartao: Cartao,
-  transacoes: Transacao[],
-  hoje: string,
-  ids: { novoId: () => string; agora: string }
-): Transacao[] {
-  const novas: Transacao[] = [];
-  let ciclo = cicloDoCartao(cartao, hoje);
-  for (let i = 0; i < LIMITE_CICLOS_PARA_GERAR; i++) {
-    ciclo = cicloDoCartao(cartao, adicionarDias(ciclo.inicio, -1));
-    const vencimento = vencimentoDoCiclo(cartao, ciclo.fim);
-    if (vencimento > hoje) continue;
-    const jaGerado = transacoes.some((t) => t.pagamentoFaturaCartaoId === cartao.id && t.data === vencimento);
-    if (jaGerado) break;
-    const total = totalComprasNoCiclo(cartao.id, transacoes, ciclo);
-    if (total > 0) {
-      novas.push({ ...montarPagamentoFatura(cartao, total, vencimento), id: ids.novoId(), criadoEm: ids.agora });
-    }
+const arredondar = (v: number) => Math.round(v * 100) / 100;
+
+function totaisPorVencimento(cartao: Cartao, transacoes: Transacao[]): Map<string, number> {
+  const totais = new Map<string, number>();
+  for (const t of transacoes) {
+    if (t.cartaoId !== cartao.id || t.tipo !== "despesa") continue;
+    const vencimento = vencimentoDoCiclo(cartao, cicloDoCartao(cartao, t.data).fim);
+    totais.set(vencimento, (totais.get(vencimento) ?? 0) + t.valor);
   }
-  return novas;
+  return totais;
 }
 
-export function gerarPagamentosFaturas(
-  dados: Pick<DadosApp, "cartoes" | "transacoes">,
-  hoje: string,
+/** Mantém uma despesa de fatura por vencimento com compras; só mexe nas pendentes, nunca nas já pagas. */
+export function sincronizarPagamentosFaturas(
+  cartoes: Cartao[],
+  transacoes: Transacao[],
   ids: { novoId: () => string; agora: string }
 ): Transacao[] {
-  return dados.cartoes.flatMap((cartao) => pagamentosDoCartao(cartao, dados.transacoes, hoje, ids));
+  let resultado = transacoes;
+  for (const cartao of cartoes) {
+    const totais = totaisPorVencimento(cartao, resultado);
+    const ehDoCartao = (t: Transacao) => t.pagamentoFaturaCartaoId === cartao.id;
+    const novas: Transacao[] = [];
+    for (const [vencimento, total] of totais) {
+      const valor = arredondar(total);
+      const existente = resultado.find((t) => ehDoCartao(t) && t.data === vencimento);
+      if (!existente) {
+        novas.push({ ...montarPagamentoFatura(cartao, valor, vencimento), id: ids.novoId(), criadoEm: ids.agora });
+      } else if (!existente.confirmada && existente.valor !== valor) {
+        resultado = resultado.map((t) => (t.id === existente.id ? { ...t, valor } : t));
+      }
+    }
+    const obsoleta = (t: Transacao) => ehDoCartao(t) && !t.confirmada && !totais.has(t.data);
+    if (resultado.some(obsoleta)) resultado = resultado.filter((t) => !obsoleta(t));
+    if (novas.length) resultado = [...resultado, ...novas];
+  }
+  return resultado;
 }
