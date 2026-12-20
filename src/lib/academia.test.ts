@@ -6,6 +6,7 @@ import {
   editarTreino,
   evolucaoPorAparelho,
   execucaoAtivaDoTreino,
+  cargasAcademiaPorGrupo,
   fadigaPorGrupo,
   finalizarExecucao,
   formatarDuracao,
@@ -21,6 +22,7 @@ import {
   rotuloUltimoTreino,
   ultimaSerie,
 } from "@/lib/academia";
+import { cargasVazias, fadigaAcumulada } from "@/lib/corpo";
 import type { ExecucaoTreino, SerieAcademia, TreinoAcademia } from "@/types";
 
 const SUPINO = CATALOGO_APARELHOS.find((a) => a.id === "supino-reto")!;
@@ -108,6 +110,30 @@ describe("fadigaPorGrupo", () => {
     const series = Array.from({ length: 8 }, (_, i) => serie({ id: `s${i}`, aparelhoId: PUXADA.id, data: "2026-12-19" }));
     const r = fadigaPorGrupo(series, "2026-12-19");
     expect(r.costas).toBe(2); // 8 séries -> média
+  });
+});
+
+describe("fadiga com acúmulo e decaimento", () => {
+  it("baixa um nível por dia sem treinar o grupo", () => {
+    const series = Array.from({ length: 13 }, (_, i) => serie({ id: `s${i}`, data: "2026-12-18" }));
+    expect(fadigaPorGrupo(series, "2026-12-18").peitoral).toBe(3);
+    expect(fadigaPorGrupo(series, "2026-12-19").peitoral).toBe(2);
+    expect(fadigaPorGrupo(series, "2026-12-20").peitoral).toBe(1);
+    expect(fadigaPorGrupo(series, "2026-12-21").peitoral).toBe(0);
+  });
+
+  it("acumula Academia e Jiu-jitsu no mesmo grupo e escurece o nível", () => {
+    const cargas = cargasAcademiaPorGrupo(Array.from({ length: 6 }, (_, i) => serie({ id: `s${i}`, data: "2026-12-19" })));
+    const jiu = cargasVazias();
+    jiu.peitoral.push({ data: "2026-12-19", pontos: 7 });
+    expect(fadigaAcumulada("2026-12-19", cargas).peitoral).toBe(1);
+    expect(fadigaAcumulada("2026-12-19", jiu).peitoral).toBe(2);
+    expect(fadigaAcumulada("2026-12-19", cargas, jiu).peitoral).toBe(3);
+  });
+
+  it("treinar de novo o grupo volta o nível a partir do estímulo mais recente", () => {
+    const series = [serie({ id: "a", data: "2026-12-17" }), serie({ id: "b", data: "2026-12-19" })];
+    expect(fadigaPorGrupo(series, "2026-12-19").peitoral).toBe(1);
   });
 });
 

@@ -1,5 +1,5 @@
 import type { ContextoTecnica, EntradaTecnica, SessaoJiujitsu, Tecnica, TipoTecnica } from "@/types";
-import { diasEntre, GRUPOS_MUSCULARES, JANELA_FADIGA_DIAS, type GrupoMuscular, type NivelFadiga } from "@/lib/corpo";
+import { cargasVazias, diasEntre, fadigaAcumulada, type CargasPorGrupo, type GrupoMuscular, type NivelFadiga } from "@/lib/corpo";
 import { normalizarTexto } from "@/lib/mercado-produtos";
 
 export const TIPOS_TECNICA: readonly TipoTecnica[] = [
@@ -199,19 +199,19 @@ export function registrarSessao(
   return tecnicaIds.length === 0 ? sem : [...sem, { id, data, tecnicaIds, gruposMusculares }];
 }
 
-/** Fadiga de Jiu-jitsu: nível fixo (média) para todo grupo marcado em alguma sessão dentro da janela de dias. */
-const NIVEL_FADIGA_JIU: NivelFadiga = 2;
+/** Uma sessão vale 7 pontos (fadiga média sozinha) em cada grupo marcado, e soma com as séries da Academia. */
+const PONTOS_FADIGA_SESSAO_JIU = 7;
+
+export function cargasJiujitsuPorGrupo(sessoes: SessaoJiujitsu[]): CargasPorGrupo {
+  const cargas = cargasVazias();
+  for (const s of sessoes) {
+    for (const g of s.gruposMusculares) cargas[g].push({ data: s.data, pontos: PONTOS_FADIGA_SESSAO_JIU });
+  }
+  return cargas;
+}
 
 export function fadigaJiujitsuPorGrupo(sessoes: SessaoJiujitsu[], hoje: string): Record<GrupoMuscular, NivelFadiga> {
-  const afetados = new Set<GrupoMuscular>();
-  for (const s of sessoes) {
-    const dias = diasEntre(s.data, hoje);
-    if (dias < 0 || dias >= JANELA_FADIGA_DIAS) continue;
-    for (const g of s.gruposMusculares) afetados.add(g);
-  }
-  const resultado = {} as Record<GrupoMuscular, NivelFadiga>;
-  for (const g of GRUPOS_MUSCULARES) resultado[g] = afetados.has(g) ? NIVEL_FADIGA_JIU : 0;
-  return resultado;
+  return fadigaAcumulada(hoje, cargasJiujitsuPorGrupo(sessoes));
 }
 
 export interface EixoRadar {

@@ -173,3 +173,20 @@ Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` dep
 - A barra é proporcional ao grupo com mais séries.
 - Não considera carga nem repetições, séries de aparelhos fora do catálogo, nem o Jiu-jitsu.
 - Não altera dados.
+
+---
+
+- [x] Fadiga muscular: acumula entre Academia e Jiu-jitsu (cor escurece) e cai um nível por dia sem treinar o grupo.
+
+**Antes:** o nível de cada fonte era calculado separado e combinado pelo MAIOR (então perna no Jiu + perna na Academia não escurecia). Além disso, o nível ficava igual por 3 dias e depois sumia de uma vez.
+
+**Raciocínio:** agora cada estímulo vira "pontos" por grupo e por dia (`CargaDia` em `src/lib/corpo.ts`): 1 série da Academia = 1 ponto; 1 treino de Jiu-jitsu marcado = 7 pontos no grupo (o equivalente a fadiga média sozinha, como era antes). As fontes são somadas ANTES de virar nível (`fadigaAcumulada`), então se acumulam. As faixas continuam as mesmas (1-6 verde, 7-12 amarelo, 13+ vermelho). O decaimento (`nivelFadiga`): pega o dia do estímulo mais recente, soma os pontos dele e dos 2 dias anteriores (janela `JANELA_FADIGA_DIAS`), calcula o nível e subtrai 1 por dia parado desde esse estímulo. Assim vermelho vira amarelo depois de 1 dia, verde no 2º dia e some no 3º. Treinar o grupo de novo recalcula a partir do estímulo novo. Analogia: é um copo de água com um furo; cada treino enche, e a cada dia o nível desce uma marca.
+
+**Como validar:** Academia > Visão. Faça, num mesmo dia, 6 séries de peitoral (verde) e marque peitoral no Treino de hoje do Jiu-jitsu: o peitoral deve ir a vermelho. No dia seguinte sem treinar o grupo, vermelho vira amarelo; no outro, verde; no terceiro, sem cor. Os testes de `fadigaPorGrupo`, `fadigaAcumulada` e `fadigaJiujitsuPorGrupo` cobrem esses casos.
+
+**Requisito funcional:**
+- A fadiga de um grupo soma séries da Academia e treinos de Jiu-jitsu que marcaram o grupo.
+- Quanto mais estímulo recente, mais escuro o nível (verde, amarelo, vermelho).
+- Cada dia sem treinar o grupo baixa um nível; após 3 dias parado, o grupo fica sem fadiga.
+- Não altera dados salvos nem o card de volume por séries.
+- Os pesos (1 ponto por série, 7 por sessão de Jiu-jitsu) e as faixas são calibrados e podem ser ajustados.

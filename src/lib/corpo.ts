@@ -58,11 +58,33 @@ export function nivelPorQuantidade(quantidadeSeries: number): NivelFadiga {
   return 3;
 }
 
-/** Combina fadigas de fontes diferentes (Academia, Jiu-jitsu...) pelo maior nível de cada grupo. */
-export function combinarFadiga(...niveis: Record<GrupoMuscular, NivelFadiga>[]): Record<GrupoMuscular, NivelFadiga> {
-  const resultado = {} as Record<GrupoMuscular, NivelFadiga>;
-  for (const g of GRUPOS_MUSCULARES) {
-    resultado[g] = niveis.reduce((maior, n) => (n[g] > maior ? n[g] : maior), 0 as NivelFadiga);
+export type CargaDia = { data: string; pontos: number };
+export type CargasPorGrupo = Record<GrupoMuscular, CargaDia[]>;
+
+export function cargasVazias(): CargasPorGrupo {
+  const r = {} as CargasPorGrupo;
+  for (const g of GRUPOS_MUSCULARES) r[g] = [];
+  return r;
+}
+
+/** Soma os pontos do estímulo mais recente e dos dias dentro da janela antes dele; cada dia parado desde então baixa 1 nível. */
+export function nivelFadiga(cargas: CargaDia[], hoje: string): NivelFadiga {
+  let ultimo: string | null = null;
+  for (const c of cargas) {
+    if (c.pontos > 0 && diasEntre(c.data, hoje) >= 0 && (ultimo === null || c.data > ultimo)) ultimo = c.data;
   }
+  if (ultimo === null) return 0;
+  const referencia = ultimo;
+  const pontos = cargas.reduce((soma, c) => {
+    const dias = diasEntre(c.data, referencia);
+    return dias >= 0 && dias < JANELA_FADIGA_DIAS ? soma + c.pontos : soma;
+  }, 0);
+  return Math.max(0, nivelPorQuantidade(pontos) - diasEntre(referencia, hoje)) as NivelFadiga;
+}
+
+/** Junta as cargas de várias fontes (Academia, Jiu-jitsu...) por grupo antes de calcular o nível, então elas se acumulam. */
+export function fadigaAcumulada(hoje: string, ...fontes: CargasPorGrupo[]): Record<GrupoMuscular, NivelFadiga> {
+  const resultado = {} as Record<GrupoMuscular, NivelFadiga>;
+  for (const g of GRUPOS_MUSCULARES) resultado[g] = nivelFadiga(fontes.flatMap((f) => f[g]), hoje);
   return resultado;
 }

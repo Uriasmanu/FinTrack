@@ -18,16 +18,16 @@ import {
   aparelhoPorId,
   evolucaoPorAparelho,
   execucaoAtivaDoTreino,
-  fadigaPorGrupo,
+  cargasAcademiaPorGrupo,
   formatarDuracao,
   seriesPorGrupo,
   resumoHistoricoAparelho,
   rotuloUltimoTreino,
   ultimaSerie,
 } from "@/lib/academia";
-import { combinarFadiga, GRUPOS_MUSCULARES, type NivelFadiga } from "@/lib/corpo";
+import { fadigaAcumulada, GRUPOS_MUSCULARES, type NivelFadiga } from "@/lib/corpo";
 import { hojeISO } from "@/lib/datas";
-import { fadigaJiujitsuPorGrupo } from "@/lib/jiujitsu";
+import { cargasJiujitsuPorGrupo } from "@/lib/jiujitsu";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import { useCores } from "@/tema";
 import type { TreinoAcademia } from "@/types";
@@ -96,7 +96,7 @@ export function TelaAcademia() {
   const hoje = hojeISO();
   const fadiga = useMemo(() => {
     if (!series || !sessoesJiujitsu) return null;
-    return combinarFadiga(fadigaPorGrupo(series, hoje), fadigaJiujitsuPorGrupo(sessoesJiujitsu, hoje));
+    return fadigaAcumulada(hoje, cargasAcademiaPorGrupo(series), cargasJiujitsuPorGrupo(sessoesJiujitsu));
   }, [series, sessoesJiujitsu, hoje]);
 
   if (!dados || !treinos || !series || !execucoes || !fadiga) return null;
@@ -136,8 +136,8 @@ export function TelaAcademia() {
               onChange={setLado}
             />
             <Text className="pt-2 text-xs text-suave">
-              Fadiga da Academia estimada pelo volume (séries) dos últimos {JANELA_FADIGA_DIAS} dias; a do Jiu-jitsu entra como
-              fadiga média nos grupos marcados em técnicas treinadas no mesmo período. Mostrando sempre o maior dos dois.
+              Cada série da Academia e cada treino de Jiu-jitsu marcado somam fadiga no grupo muscular (últimos {JANELA_FADIGA_DIAS}{" "}
+              dias): quanto mais estímulo, mais escuro. Cada dia sem treinar o grupo baixa um nível.
             </Text>
           </Cartao>
 

@@ -1,6 +1,16 @@
 import type { EntradaSerieAcademia, EntradaTreinoAcademia, ExecucaoTreino, SerieAcademia, TreinoAcademia } from "@/types";
 import { normalizarTexto } from "@/lib/mercado-produtos";
-import { diasEntre, GRUPOS_MUSCULARES, JANELA_FADIGA_DIAS, nivelPorQuantidade, type GrupoMuscular, type NivelFadiga } from "@/lib/corpo";
+import {
+  cargasVazias,
+  diasEntre,
+  fadigaAcumulada,
+  GRUPOS_MUSCULARES,
+  JANELA_FADIGA_DIAS,
+  nivelPorQuantidade,
+  type CargasPorGrupo,
+  type GrupoMuscular,
+  type NivelFadiga,
+} from "@/lib/corpo";
 
 export { GRUPOS_MUSCULARES, JANELA_FADIGA_DIAS, ROTULOS_GRUPO, SLUGS_CORPO_RN, nivelPorQuantidade } from "@/lib/corpo";
 export type { GrupoMuscular, NivelFadiga } from "@/lib/corpo";
@@ -183,20 +193,16 @@ export function seriesPorGrupo(series: SerieAcademia[], hoje: string): Record<Gr
   return total;
 }
 
-/** Conta séries dos últimos JANELA_FADIGA_DIAS dias (hoje incluso) por grupo muscular. */
-export function fadigaPorGrupo(series: SerieAcademia[], hoje: string): Record<GrupoMuscular, NivelFadiga> {
-  const contagem = {} as Record<GrupoMuscular, number>;
-  for (const g of GRUPOS_MUSCULARES) contagem[g] = 0;
-
+/** Cada série vale 1 ponto de fadiga no grupo muscular do aparelho, no dia em que foi feita. */
+export function cargasAcademiaPorGrupo(series: SerieAcademia[]): CargasPorGrupo {
+  const cargas = cargasVazias();
   for (const s of series) {
-    const dias = diasEntre(s.data, hoje);
-    if (dias < 0 || dias >= JANELA_FADIGA_DIAS) continue;
     const aparelho = aparelhoPorId(s.aparelhoId);
-    if (!aparelho) continue;
-    contagem[aparelho.grupo] += 1;
+    if (aparelho) cargas[aparelho.grupo].push({ data: s.data, pontos: 1 });
   }
+  return cargas;
+}
 
-  const resultado = {} as Record<GrupoMuscular, NivelFadiga>;
-  for (const g of GRUPOS_MUSCULARES) resultado[g] = nivelPorQuantidade(contagem[g]);
-  return resultado;
+export function fadigaPorGrupo(series: SerieAcademia[], hoje: string): Record<GrupoMuscular, NivelFadiga> {
+  return fadigaAcumulada(hoje, cargasAcademiaPorGrupo(series));
 }
