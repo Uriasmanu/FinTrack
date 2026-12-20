@@ -326,3 +326,15 @@ Mockups (pasta `mockup/`):
 ### Tela Produtos: campo Buscar
 - Campo "Buscar produto" no topo de `app/mercado/produtos.tsx`, reaproveitando `buscarItensCatalogo` (a mesma busca do Adicionar a lista), sem limite de resultados.
 - Para validar: Mercado > Produtos, digite "tap": so a Tapioca aparece; digite "zzz": aparece "Nenhum produto encontrado.".
+
+### Mockups: tela principal do Mercado (pasta `mockup/`)
+- `mercado-1-grafico-em-destaque.html`
+- `mercado-2-comparar-com-mes-anterior.html`
+- `mercado-3-categoria-em-rosca.html`
+- `mercado-4-abas-dia-categoria.html`
+- `mercado-5-acumulado-e-media.html`
+Aguardando escolha. Valores de exemplo do mes vem do seu print; comparacoes e medias dos mockups 2 e 5 sao ilustrativos.
+- Mais 5 opcoes (6 a 10): `mercado-6-numero-grande-e-meta.html`, `mercado-7-por-semana.html`, `mercado-8-calendario-de-calor.html`, `mercado-9-ranking-de-produtos.html`, `mercado-10-meses-lado-a-lado.html`.
+- Mais 5 opcoes (11 a 15): `mercado-11-periodo-em-chips.html`, `mercado-12-linha-acumulada-vs-mes-anterior.html`, `mercado-13-categorias-com-variacao.html`, `mercado-14-gasto-por-origem.html`, `mercado-15-ultima-compra-e-reposicao.html`.
+- Mais 5 opcoes (16 a 20): `mercado-16-cartoes-com-minigrafico.html`, `mercado-17-resumo-em-frase.html`, `mercado-18-menu-em-grade-e-graficos.html`, `mercado-19-abas-resumo-historico.html`, `mercado-20-botao-flutuante-e-graficos.html`.
+- Mais 5 opcoes (21 a 25): `mercado-21-inflacao-pessoal.html`, `mercado-22-subiram-e-cairam.html`, `mercado-23-categoria-expansivel.html`, `mercado-24-duracao-dos-produtos.html`, `mercado-25-economia-por-marca.html`.
