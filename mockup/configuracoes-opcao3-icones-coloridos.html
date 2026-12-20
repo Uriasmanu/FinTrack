@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Configurações — Opção 3 (Ícones coloridos)</title><style>
+:root{--fundo:#0e0e14;--superficie:#16161e;--elevada:#1e1e28;--borda:#292935;--texto:#eeeef5;--suave:#9696a8;--marca:#a5a0ff;--marca-sobre:#17154a;--marca-clara:#25224d;--receita:#4cc58a;--despesa:#ef7b66;}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:#000;display:flex;justify-content:center;padding:24px 0}
+.phone{width:390px;min-height:844px;background:var(--fundo);border-radius:36px;border:10px solid #000;overflow:hidden;display:flex;flex-direction:column;color:var(--texto)}
+.topo{display:flex;align-items:center;gap:12px;padding:16px 16px 8px}
+.voltar{color:var(--suave);font-size:20px}
+.topo h1{font-size:18px;margin:0;font-weight:700}
+.conteudo{flex:1;overflow-y:auto;padding:8px 16px 24px;display:flex;flex-direction:column;gap:22px}
+.grupo-titulo{font-size:12px;color:var(--suave);text-transform:uppercase;font-weight:700;padding:0 6px 6px}
+.grupo{background:var(--superficie);border-radius:14px;overflow:hidden;border:1px solid var(--borda)}
+.linha{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.linha+.linha{border-top:1px solid var(--borda)}
+.icone{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.ic-azul{background:#4a90d9}
+.ic-roxo{background:#8a6dd9}
+.ic-verde{background:#4cc58a}
+.ic-laranja{background:#ef9b4c}
+.ic-vermelho{background:#ef6b6b}
+.info{flex:1;display:flex;flex-direction:column}
+.label{font-size:14.5px;font-weight:600}
+.sub{font-size:11px;color:var(--suave);margin-top:1px}
+.toggle{width:44px;height:26px;border-radius:999px;background:var(--marca);position:relative;flex-shrink:0}
+.toggle::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;right:3px}
+.input-inline{background:transparent;border:none;color:var(--suave);font-size:13.5px;text-align:right;width:70px}
+.nota{font-size:11.5px;color:var(--suave);padding:0 14px 10px;line-height:1.5}
+.btn-grupo{padding:13px 14px;text-align:center;font-weight:700;font-size:14px;color:var(--marca)}
+.btn-grupo+.btn-grupo{border-top:1px solid var(--borda)}
+.acoes{display:flex;flex-direction:column;gap:10px}
+.btn-grande{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--marca);color:var(--marca-sobre);border:none;border-radius:14px;padding:14px;font-weight:800;font-size:14px}
+</style></head><body><div class="phone">
+<div class="topo"><span class="voltar">←</span><h1>Configurações</h1></div>
+<div class="conteudo">
+  <div>
+    <div class="grupo-titulo">Lembretes</div>
+    <div class="grupo">
+      <div class="linha"><div class="icone ic-roxo">🔔</div><div class="info"><span class="label">Avisar de pagamentos e calibragem</span></div><div class="toggle"></div></div>
+      <div class="linha"><div class="icone ic-azul">🕐</div><div class="info"><span class="label">Horário do aviso</span></div><input class="input-inline" value="09:00"></div>
+      <div class="linha"><div class="icone ic-verde">📐</div><div class="info"><span class="label">Calibrar a cada (dias)</span></div><input class="input-inline" value="15"></div>
+    </div>
+    <div class="grupo" style="margin-top:10px"><div class="btn-grupo">Salvar lembretes</div></div>
+  </div>
+  <div>
+    <div class="grupo-titulo">Cotações de FII</div>
+    <div class="grupo">
+      <div class="nota" style="padding-top:12px">Para atualizar cotações de FIIs automaticamente, informe um token gratuito da brapi.dev. Crie o seu em brapi.dev/dashboard.</div>
+      <div class="linha"><div class="icone ic-laranja">🔑</div><div class="info"><span class="label">Token brapi.dev</span></div><input class="input-inline" value="••••a8f2"></div>
+    </div>
+    <div class="grupo" style="margin-top:10px"><div class="btn-grupo">Salvar token</div></div>
+  </div>
+  <div>
+    <div class="grupo-titulo">Dados</div>
+    <div class="acoes">
+      <div class="btn-grande"><span>⬆️</span>Exportar backup</div>
+      <div class="btn-grande"><span>⬇️</span>Importar backup</div>
+    </div>
+  </div>
+</div>
+</div></body></html>
