@@ -187,3 +187,18 @@ Você pediu "+5": mais 5 opções (6 a 10), não a escolha da 5. A tela ficou na
 **Atenção:** a barra só aparece depois de uma atualização de cotações com token da brapi configurado (Configurações); sem isso, a linha mostra o tipo, a quantidade, o preço e a posição, sem barra.
 **Como validar:** abra Investimentos com o token configurado e deixe atualizar; cada ativo mostra a barra com "mín 12m" e "máx 12m". Exporte e importe o backup: a barra continua.
 Teste novo para a leitura da faixa; ainda não rodei. Mocks ainda não apagados.
+
+
+---
+
+# Excluir transferência e categorias Investimentos e Depósito
+
+- [x] Excluir uma ponta da transferência exclui a outra
+- [x] Categorias Investimentos (despesa) e Depósito disponíveis
+
+**Transferência:** a lógica de apagar as duas pontas já existia no store (`excluirTransacao`, que remove tudo com o mesmo `transferenciaId`), mas o Extrato apagava só a linha tocada, por outro caminho. Em [transacoes.tsx](app/(tabs)/transacoes.tsx) agora uma transferência pede confirmação ("as duas pontas serão excluídas") e usa `excluirTransacao`. Nada novo na regra, só o Extrato passou a chamar a função certa. Analogia: a transferência é uma folha de papel carbono com duas vias; rasgar uma sem a outra deixava o saldo torto.
+**Atenção:** transferências que você já apagou antes deixaram a outra ponta solta; exclua essas pontas soltas à mão uma vez.
+
+**Categorias:** "Investimentos" existia só como receita (por isso não aparecia ao lançar despesa) e "Depósito" não existia. Em [categorias-default.json](src/data/categorias-default.json), Investimentos passou a "ambos" e foi criada "Deposito" (ambos, ícone de dinheiro). O app já adicionava categorias padrão novas ao abrir; em [useFinanceStore.ts](src/stores/useFinanceStore.ts) incluí um ajuste único que muda a sua categoria Investimentos de receita para ambos. Se você tinha deixado receita de propósito, edite em Categorias.
+**Como validar:** reabra o app; ao lançar uma Despesa aparecem Investimentos e Deposito (e também em Receita). Crie uma transferência e exclua a despesa pelo Extrato: a receita some junto.
+Não rodei os testes ainda.

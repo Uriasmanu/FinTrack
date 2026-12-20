@@ -51,7 +51,7 @@
   {
     "id": "b8c9d0e1-f2a3-4b4c-5d6e-7f8091a2b3c4",
     "nome": "Investimentos",
-    "tipo": "receita",
+    "tipo": "ambos",
     "cor": "#6366F1",
     "icone": "TrendingUp"
   },
@@ -131,5 +131,12 @@
     "tipo": "despesa",
     "cor": "#DC2626",
     "icone": "Beef"
+  },
+  {
+    "id": "4c3c3ae4-1b29-425a-868c-aa687e37602e",
+    "nome": "Deposito",
+    "tipo": "ambos",
+    "cor": "#0EA5E9",
+    "icone": "Banknote"
   }
 ]

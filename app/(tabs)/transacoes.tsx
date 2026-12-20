@@ -62,6 +62,7 @@ export default function TelaTransacoes() {
   const router = useRouter();
   const dados = useFinanceStore((s) => s.dados);
   const substituirTransacoes = useFinanceStore((s) => s.substituirTransacoes);
+  const excluirTransacao = useFinanceStore((s) => s.excluirTransacao);
   const excluirDespesaDeCompra = useFinanceStore((s) => s.excluirDespesaDeCompra);
   const { efetivar, folha: folhaEfetivar } = useEfetivar();
 
@@ -121,6 +122,17 @@ export default function TelaTransacoes() {
           { texto: "Cancelar", estilo: "cancelar" },
         ]
       );
+      return;
+    }
+    if (t.transferenciaId) {
+      const ok = await confirmar("Excluir transferência", "As duas pontas (despesa e receita) serão excluídas.", "Excluir");
+      if (ok) {
+        try {
+          await excluirTransacao(t.id);
+        } catch {
+          void alertar("Não foi possível excluir", "Nada foi alterado.");
+        }
+      }
       return;
     }
     if (!t.grupoParcelaId) {

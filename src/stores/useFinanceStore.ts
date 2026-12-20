@@ -70,6 +70,7 @@ import {
   removerProdutoCatalogo,
   renomearProduto,
 } from "@/lib/mercado-produtos";
+import { CAT_INVESTIMENTOS } from "@/lib/categorias-ids";
 import { obterCategoriasDefault, obterConfigDefault, obterMetasDefault } from "@/data/defaults";
 import {
   completarSeriesMensais,
@@ -297,6 +298,12 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       
       if (novasCategorias.length > 0) {
         dados.categorias = [...dados.categorias, ...novasCategorias];
+        houveMudanca = true;
+      }
+
+      const investimentos = dados.categorias.find((c) => c.id === CAT_INVESTIMENTOS);
+      if (investimentos && investimentos.tipo === "receita") {
+        dados.categorias = dados.categorias.map((c) => (c.id === CAT_INVESTIMENTOS ? { ...c, tipo: "ambos" } : c));
         houveMudanca = true;
       }
 
