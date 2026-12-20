@@ -24,6 +24,7 @@ import {
   ROTULOS_TIPO_TECNICA,
   resumoJiujitsu,
   rotuloDiasAtras,
+  semanaJiujitsu,
   serieGeralNoContexto,
   TIPOS_TECNICA,
   tecnicasDoTipo,
@@ -96,12 +97,114 @@ export function TelaJiujitsu() {
   const sessaoHoje = dados.sessoesJiujitsu.find((s) => s.data === hoje);
   const tecnicaIdsHoje = sessaoHoje?.tecnicaIds ?? [];
   const gruposMuscularesHoje = sessaoHoje?.gruposMusculares ?? [];
+  const semana = semanaJiujitsu(dados.sessoesJiujitsu, hoje);
+
+  function alternarLuta(lutei: boolean) {
+    if (!sessaoHoje) {
+      setFolhaSessao(true);
+      return;
+    }
+    void registrarSessaoJiujitsu(sessaoHoje.tecnicaIds, sessaoHoje.gruposMusculares, lutei);
+  }
+
+  const controlesRadar = mostrarControlesContexto ? (
+    <>
+      <View className="flex-row rounded-[14px] bg-elevada p-1">
+        {(["execucao", "defesa"] as const).map((v) => {
+          const ativo = (v === "defesa") === defesaAtiva;
+          return (
+            <Pressable
+              key={v}
+              onPress={() => setDefesaAtiva(v === "defesa")}
+              className={`flex-1 rounded-[11px] p-2.5 ${ativo ? "bg-marca" : ""}`}
+            >
+              <Text className={`text-center text-[13.5px] font-bold ${ativo ? "text-marca-sobre" : "text-suave"}`}>
+                {v === "defesa" ? "Defesa" : "Execução"}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {!defesaAtiva ? (
+        <Seletor<ContextoRadar>
+          rotulo="Contexto"
+          opcoes={[{ valor: "base", texto: ROTULOS_CONTEXTO.base }, ...CONTEXTOS_TECNICA.map((c) => ({ valor: c as ContextoRadar, texto: ROTULOS_CONTEXTO[c] }))]}
+          valor={contextoEscolhido}
+          onChange={setContextoEscolhido}
+        />
+      ) : null}
+    </>
+  ) : null;
 
   return (
     <View className="flex-1 bg-fundo">
       <ScrollView className="flex-1" contentContainerClassName="gap-3 p-4" keyboardShouldPersistTaps="handled">
+      {tipoAberto === null ? (
+        <View className="gap-2.5 rounded-2xl border border-borda bg-superficie p-4">
+          <Pressable onPress={() => setFolhaSessao(true)} className="flex-row items-center justify-between active:opacity-70">
+            <View>
+              <Text className="text-base font-bold text-texto">Treino de hoje</Text>
+              <Text className="text-xs text-suave">
+                {tecnicaIdsHoje.length > 0 ? `${tecnicaIdsHoje.length} técnicas marcadas` : "Marque o que você treinou hoje"}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={cores.suave} />
+          </Pressable>
+          <View className="flex-row gap-2">
+            {([false, true] as const).map((v) => {
+              const ativo = sessaoHoje ? (sessaoHoje.lutei === true) === v : !v;
+              return (
+                <Pressable
+                  key={String(v)}
+                  onPress={() => alternarLuta(v)}
+                  className={`flex-1 rounded-xl py-2.5 active:opacity-80 ${ativo ? (v ? "bg-despesa/20 border border-despesa" : "bg-marca") : "bg-elevada"}`}
+                >
+                  <Text className={`text-center text-sm font-bold ${ativo ? (v ? "text-despesa" : "text-marca-sobre") : "text-suave"}`}>
+                    {v ? "Lutei" : "Só posição"}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+
       {abaPrincipal === "geral" && tipoAberto === null ? (
         <>
+          <Cartao>
+            <View className="flex-row items-center justify-between">
+              <Text className="text-xs font-bold uppercase text-suave">Semana</Text>
+              <Text className="text-xs text-suave">
+                {semana.treinos} {semana.treinos === 1 ? "treino" : "treinos"}, {semana.comLuta} com luta
+              </Text>
+            </View>
+            <View className="flex-row gap-1.5">
+              {semana.dias.map((d) => (
+                <View key={d.data} className="flex-1 items-center gap-1">
+                  <View
+                    className={`aspect-square w-full rounded-xl ${
+                      d.estado === "luta"
+                        ? "border border-despesa bg-despesa/25"
+                        : d.estado === "posicao"
+                          ? "border border-marca bg-marca-clara"
+                          : "bg-elevada"
+                    } ${d.ehHoje ? "border-2 border-texto" : ""}`}
+                  />
+                  <Text className={`text-[10px] ${d.ehHoje ? "font-bold text-texto" : "text-suave"}`}>{d.rotulo}</Text>
+                </View>
+              ))}
+            </View>
+            <View className="flex-row gap-4">
+              <View className="flex-row items-center gap-1.5">
+                <View className="h-2 w-2 rounded-sm border border-marca bg-marca-clara" />
+                <Text className="text-xs text-suave">Posição</Text>
+              </View>
+              <View className="flex-row items-center gap-1.5">
+                <View className="h-2 w-2 rounded-sm border border-despesa bg-despesa/25" />
+                <Text className="text-xs text-suave">Luta</Text>
+              </View>
+            </View>
+          </Cartao>
           <View className="flex-row gap-2.5">
             <Estatistica valor={String(resumo.totalTecnicas)} rotulo="Técnicas totais" />
             <Estatistica valor={resumo.confiancaMedia === null ? "—" : numero(resumo.confiancaMedia)} rotulo="Confiança média" />
@@ -110,63 +213,13 @@ export function TelaJiujitsu() {
               rotulo="Último treino"
             />
           </View>
-          <View className="rounded-[20px] border border-borda bg-marca-clara p-4">
-            <Text className="text-[10.5px] font-bold uppercase text-marca">Mais treinada na semana</Text>
-            <Text className="mb-0.5 mt-1 text-[17px] font-bold text-texto">
-              {resumo.maisTreinadaSemana?.tecnica.nome ?? "Nenhuma ainda"}
-            </Text>
-            <Text className="text-xs text-suave">
-              {resumo.maisTreinadaSemana
-                ? `${resumo.maisTreinadaSemana.vezes} ${resumo.maisTreinadaSemana.vezes === 1 ? "treino" : "treinos"} nos últimos 7 dias · ${ROTULOS_TIPO_TECNICA[resumo.maisTreinadaSemana.tecnica.tipo]}`
-                : 'Marque técnicas no "Treino de hoje" pra ver o destaque aqui'}
-            </Text>
-          </View>
         </>
-      ) : null}
-
-      <Pressable
-        onPress={() => setFolhaSessao(true)}
-        className="flex-row items-center justify-between rounded-[18px] border border-borda bg-superficie p-[15px] active:opacity-70"
-      >
-        <View>
-          <Text className="text-[15px] font-bold text-texto">Treino de hoje</Text>
-          <Text className="text-xs text-suave">
-            {tecnicaIdsHoje.length > 0 ? `${tecnicaIdsHoje.length} técnicas marcadas` : "Marque o que você treinou hoje"}
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={cores.suave} />
-      </Pressable>
-
-      {mostrarControlesContexto ? (
-        <View className="flex-row rounded-[14px] bg-elevada p-1">
-          {(["execucao", "defesa"] as const).map((v) => {
-            const ativo = (v === "defesa") === defesaAtiva;
-            return (
-              <Pressable
-                key={v}
-                onPress={() => setDefesaAtiva(v === "defesa")}
-                className={`flex-1 rounded-[11px] p-2.5 ${ativo ? "bg-marca" : ""}`}
-              >
-                <Text className={`text-center text-[13.5px] font-bold ${ativo ? "text-marca-sobre" : "text-suave"}`}>
-                  {v === "defesa" ? "Defesa" : "Execução"}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-      {mostrarControlesContexto && !defesaAtiva ? (
-        <Seletor<ContextoRadar>
-          rotulo="Contexto"
-          opcoes={[{ valor: "base", texto: ROTULOS_CONTEXTO.base }, ...CONTEXTOS_TECNICA.map((c) => ({ valor: c as ContextoRadar, texto: ROTULOS_CONTEXTO[c] }))]}
-          valor={contextoEscolhido}
-          onChange={setContextoEscolhido}
-        />
       ) : null}
 
       {abaPrincipal === "geral" && tipoAberto === null ? (
         <>
           <Cartao>
+            {controlesRadar}
             {geral ? (
               <Radar
                 eixos={geral.eixos}
@@ -251,6 +304,7 @@ export function TelaJiujitsu() {
             <Text className="text-sm font-semibold text-marca">Voltar · {ROTULOS_TIPO_TECNICA[tipoAberto]}</Text>
           </Pressable>
           <Cartao>
+            {controlesRadar}
             {doTipo ? (
               <Radar eixos={doTipo.eixos} />
             ) : (
@@ -309,6 +363,7 @@ export function TelaJiujitsu() {
           tecnicas={tecnicas}
           selecionadasHoje={tecnicaIdsHoje}
           gruposMuscularesHoje={gruposMuscularesHoje}
+          luteiHoje={sessaoHoje?.lutei === true}
           onFechar={() => setFolhaSessao(false)}
           onSalvar={registrarSessaoJiujitsu}
           ultimaSessao={ultimaSessaoAnterior(dados.sessoesJiujitsu, hoje)}

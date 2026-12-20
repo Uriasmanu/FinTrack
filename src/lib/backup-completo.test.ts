@@ -52,7 +52,7 @@ const completo: DadosApp = {
     },
   ],
   calibragens: [{ id: "cal1", data: "2026-11-20", psi: 32 }],
-  sessoesJiujitsu: [{ id: "sj1", data: "2026-12-19", tecnicaIds: ["b"], gruposMusculares: ["abdomen", "quadriceps"] }],
+  sessoesJiujitsu: [{ id: "sj1", data: "2026-12-19", tecnicaIds: ["b"], gruposMusculares: ["abdomen", "quadriceps"], lutei: true }],
   treinosAcademia: [{ id: "tr1", nome: "Treino A — Peito e tríceps", aparelhoIds: ["supino-reto", "triceps-polia"] }],
   seriesAcademia: [
     { id: "sa1", treinoId: "tr1", aparelhoId: "supino-reto", data: "2026-12-19", carga: 40, reps: 10, serie: 1, criadoEm: "2026-12-19T10:00:00Z", execucaoId: "ex1" },

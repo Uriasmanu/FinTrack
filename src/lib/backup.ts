@@ -243,7 +243,13 @@ function normalizarConfigCarro(config: Partial<DadosApp["config"]>): Partial<Dad
 function normalizarSessaoJiujitsu(s: Objeto): SessaoJiujitsu | null {
   if (typeof s.id !== "string" || typeof s.data !== "string" || !dataExiste(s.data)) return null;
   if (!Array.isArray(s.tecnicaIds) || s.tecnicaIds.length === 0 || !s.tecnicaIds.every((t) => typeof t === "string")) return null;
-  return { id: s.id, data: s.data, tecnicaIds: s.tecnicaIds as string[], gruposMusculares: gruposMuscularesValidos(s.gruposMusculares) };
+  return {
+    id: s.id,
+    data: s.data,
+    tecnicaIds: s.tecnicaIds as string[],
+    gruposMusculares: gruposMuscularesValidos(s.gruposMusculares),
+    ...(s.lutei === true ? { lutei: true as const } : {}),
+  };
 }
 
 function normalizarTreinoAcademia(t: Objeto): TreinoAcademia | null {

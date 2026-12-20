@@ -4,7 +4,9 @@ import {
   eixosDoTipo,
   eixosFinalizacoes,
   eixosGeral,
+  cargasJiujitsuPorGrupo,
   fadigaJiujitsuPorGrupo,
+  semanaJiujitsu,
   incluirTecnica,
   mediaPorTipo,
   nomeDuplicado,
@@ -20,6 +22,7 @@ import {
   trocaApagaContadores,
   ultimaSessaoAnterior,
 } from "@/lib/jiujitsu";
+import { cargasVazias, fadigaAcumulada } from "@/lib/corpo";
 import type { SessaoJiujitsu, Tecnica, TipoTecnica } from "@/types";
 
 function tec(id: string, nome: string, tipo: TipoTecnica, confianca = 5, extras: Partial<Tecnica> = {}): Tecnica {
@@ -230,6 +233,45 @@ describe("fadigaJiujitsuPorGrupo", () => {
     expect(r.abdomen).toBe(2);
     expect(r.quadriceps).toBe(0);
     expect(r.costas).toBe(0);
+  });
+});
+
+describe("luta no treino de Jiu-jitsu", () => {
+  it("registrarSessao guarda lutei só quando verdadeiro", () => {
+    expect(registrarSessao([], ["t1"], [], "2026-12-19", "s1", true)[0].lutei).toBe(true);
+    expect(registrarSessao([], ["t1"], [], "2026-12-19", "s1")[0]).not.toHaveProperty("lutei");
+  });
+
+  it("sessão com luta pesa mais na fadiga que só posição quando soma com a Academia", () => {
+    const so: SessaoJiujitsu[] = [{ id: "a", data: "2026-12-19", tecnicaIds: ["t"], gruposMusculares: ["abdomen"] }];
+    const com: SessaoJiujitsu[] = [{ ...so[0], lutei: true }];
+    const academia = cargasVazias();
+    academia.abdomen.push({ data: "2026-12-19", pontos: 4 });
+    expect(fadigaAcumulada("2026-12-19", academia, cargasJiujitsuPorGrupo(so)).abdomen).toBe(2);
+    expect(fadigaAcumulada("2026-12-19", academia, cargasJiujitsuPorGrupo(com)).abdomen).toBe(3);
+  });
+});
+
+describe("semanaJiujitsu", () => {
+  const sessoes: SessaoJiujitsu[] = [
+    { id: "a", data: "2026-12-15", tecnicaIds: ["t"], gruposMusculares: [], lutei: true },
+    { id: "b", data: "2026-12-17", tecnicaIds: ["t"], gruposMusculares: [] },
+    { id: "c", data: "2026-12-08", tecnicaIds: ["t"], gruposMusculares: [] },
+  ];
+
+  it("monta segunda a domingo da semana de hoje e marca posição, luta e hoje", () => {
+    const r = semanaJiujitsu(sessoes, "2026-12-19");
+    expect(r.dias.map((d) => d.data)[0]).toBe("2026-12-14");
+    expect(r.dias[6].data).toBe("2026-12-20");
+    expect(r.dias[1].estado).toBe("luta");
+    expect(r.dias[3].estado).toBe("posicao");
+    expect(r.dias[5].ehHoje).toBe(true);
+    expect(r.treinos).toBe(2);
+    expect(r.comLuta).toBe(1);
+  });
+
+  it("domingo ainda pertence à semana que começou na segunda anterior", () => {
+    expect(semanaJiujitsu([], "2026-12-20").dias[0].data).toBe("2026-12-14");
   });
 });
 

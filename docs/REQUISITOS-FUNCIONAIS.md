@@ -4,7 +4,7 @@
 
 O FinTrack é um aplicativo pessoal (uso individual, sem múltiplos usuários nem servidor — os dados ficam só no aparelho) de controle financeiro, com três grupos de funcionalidades:
 
-1. **Financeiro**: transações, contas, cartões, categorias, metas, mercado (compras e preços), investimentos em FII e o carro (combustível e calibragem) — tudo isso entra ou pode entrar no saldo e no extrato.
+1. **Financeiro**: painel inicial, transações, contas, cartões, categorias, mercado (lista de compras, compras e preços), investimentos em FII e o carro (combustível e calibragem) — tudo isso entra ou pode entrar no saldo e no extrato. Metas existem na camada de dados e no backup, mas hoje não têm tela (ver seção 5).
 2. **Treino físico**: Jiu-jitsu (técnicas, confiança, sessões) e Academia (treinos, séries, execuções, fadiga muscular) — não afetam o saldo.
 3. **Suporte**: configurações, lembretes/notificações e backup (exportação/importação) dos dados.
 
@@ -22,21 +22,29 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
   - Recorrente personalizada: o sistema deve gerar ocorrências a cada N dias (mínimo 1) por um horizonte de meses fixo, a partir da data inicial.
   - O sistema deve permitir excluir só as parcelas futuras de um grupo (a partir de uma data limite), preservando as passadas.
 - Uma transação tem o estado Confirmada (já aconteceu, entra no saldo) ou Próxima/Pendente (ainda não aconteceu).
+- O sistema deve permitir "Efetivar" uma transação pendente (pelo Extrato ou pelo painel inicial): abre uma confirmação que pergunta valor e data (sugerindo hoje) e altera só aquela ocorrência. Para despesas de Combustível, a mesma confirmação pergunta também litros, preço por litro, km rodados e a marca "Não foi perto da reserva"; litros, preço e km, se preenchidos, devem ser maiores que zero.
+- Ao excluir uma transação, o sistema deve: pedir confirmação simples quando ela é avulsa; perguntar "Só esta" ou "Todas as seguintes" quando ela pertence a um grupo de parcelas/recorrência; e perguntar "Só a despesa" ou "Despesa e compra" quando ela veio de uma compra de mercado.
 - Uma Transferência entre duas contas do usuário deve gerar duas transações ligadas pelo mesmo `transferenciaId` (uma despesa na conta de origem, uma receita na de destino), de categoria especial que não entra nos totais de receita/despesa nem no extrato financeiro comum; valor, data e confirmação de uma perna devem se propagar automaticamente para a outra ao editar.
 - Transferência exige conta de origem diferente da conta de destino e valor maior que R$ 0,01.
 - O sistema deve calcular, para cada conta corrente, o saldo atual (saldo inicial + transações confirmadas, exceto compras no cartão, que só afetam o saldo no pagamento da fatura) e o saldo previsto no fim do mês (saldo confirmado antes do mês + todas as transações do mês, confirmadas ou não).
-- O Extrato deve permitir filtrar por busca textual na descrição, tipo, categoria, conta e intervalo de datas, mostrando os lançamentos agrupados por dia com saldo acumulado (total e só confirmado) ao final de cada dia, sinalizando dias com lançamento pendente.
+- O Extrato deve mostrar um mês por vez (com seletor de mês) e permitir filtrar por busca textual na descrição, tipo, categoria, conta e intervalo de datas, com botão para limpar os filtros; filtros que apontem para conta ou categoria que não existe mais voltam para "todas".
+- O Extrato deve oferecer duas vistas: "Por dia" (lançamentos agrupados por dia, do mais recente ao mais antigo, com o saldo líquido do dia, o rótulo "Hoje" e a sinalização "Pendente" em cada lançamento não confirmado) e "Por categoria" (grupos ordenados pelo maior movimento, com o total com sinal de cada categoria e seus lançamentos do mais recente ao mais antigo).
+- O Extrato deve calcular o saldo acumulado (total e só confirmado) a cada lançamento e exibir ao final o "Saldo final (projetado)" e, quando diferente, o "Efetivado". Só entram no saldo contas correntes e lançamentos que não sejam compra no cartão; o saldo inicial de uma conta criada depois do início do período não é somado.
+- Sem nenhuma conta cadastrada, o sistema não deve permitir lançar transação: deve avisar e levar o usuário à tela de Contas.
 - O sistema deve oferecer sugestão automática de descrição ao digitar uma nova transação, baseada em lançamentos anteriores.
 
 ## 2. Contas
 
 - O sistema deve permitir cadastrar, editar e excluir contas com nome do banco, saldo inicial e tipo (corrente, poupança, investimento ou ticket).
-- Só contas do tipo corrente entram no cálculo de saldo movimentável pelo Extrato e pelo Dashboard; poupança e investimento entram no cálculo das metas predefinidas "Viver de Renda" e "Reserva de Emergência".
-- O sistema deve exigir banco preenchido; saldo inicial, se preenchido, deve ser um número válido.
+- Só contas do tipo corrente entram no cálculo de saldo movimentável pelo Extrato e pelo painel inicial; poupança e investimento entram no cálculo das metas predefinidas "Viver de Renda" e "Reserva de Emergência" (ver seção 5).
+- O sistema deve exigir banco preenchido; saldo inicial, se preenchido, deve ser um número válido (vazio vale zero).
+- Uma conta pode ter uma "Meta de saldo" opcional (valor maior que zero, ou em branco): o card da conta mostra uma barra de progresso do saldo atual em relação a essa meta (saldo negativo conta como zero, limitado a 100%); sem meta, o card convida a editá-la.
+- O card de cada conta deve mostrar o saldo atual (confirmado até hoje) e o saldo previsto do mês selecionado.
 
 ## 3. Cartões de crédito
 
 - O sistema deve permitir cadastrar, editar e excluir cartões com nome, bandeira, limite, dia de fechamento, dia de vencimento e conta debitada no vencimento.
+- O sistema deve exigir nome e conta debitada; o limite, se preenchido, deve ser um número válido não negativo.
 - Dia de fechamento e dia de vencimento devem ser inteiros entre 1 e 31 (ajustados automaticamente para o último dia do mês quando o mês não tiver esse dia).
 - Uma compra no cartão não deve afetar o saldo da conta imediatamente; o sistema deve calcular o ciclo de fatura (do dia seguinte ao fechamento anterior até o fechamento atual) e, ao chegar o vencimento, gerar automaticamente uma transação de despesa única na conta vinculada, com o valor total das compras confirmadas daquele ciclo — essa geração deve rodar olhando até 12 ciclos fechados para trás, parando ao encontrar um pagamento já gerado para aquele vencimento, e não gerando nada se o total do ciclo for zero.
 - O sistema deve mostrar o valor da fatura em aberto (ciclo corrente) a qualquer momento, somando as compras confirmadas já lançadas nesse ciclo.
@@ -49,6 +57,7 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 
 ## 5. Metas
 
+- Situação atual: nenhuma tela do app expõe Metas. O modelo de dados, as ações da base de dados, o cálculo das metas predefinidas e o backup existem, mas o usuário não consegue criar, ver nem ajustar metas, o salário, a moeda ou os multiplicadores pela interface. O comportamento abaixo descreve o que a lógica implementa. A única "meta" visível hoje é a Meta de saldo opcional de cada conta (seção 2).
 - O sistema deve permitir criar metas personalizadas (valor alvo, meses, parcela mensal, data início/fim, conta vinculada opcional) e ativar metas predefinidas (Viver de Renda, Reserva de Emergência, Guardar por Mês, Conta Fixa, Lazer).
 - Para metas predefinidas, o valor alvo deve ser calculado automaticamente como o salário mensal médio do usuário multiplicado por um multiplicador configurável por tipo de meta (padrões: Viver de Renda ×200, Reserva de Emergência ×6, Guardar por Mês ×0,1, Conta Fixa ×0,6, Lazer ×0,3).
 - O salário mensal deve ser calculado como a média mensal das receitas das categorias-base configuradas (por padrão, todas as categorias de receita exceto "Guardar"), usando todos os meses com pelo menos uma receita lançada; sem nenhuma receita lançada, o salário é zero e a meta não é calculada.
@@ -67,6 +76,16 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 - O sistema deve impedir renomear/recadastrar um produto para um nome+marca que já exista em outro produto (duplicado).
 - O sistema deve oferecer busca de produtos por nome (prefixo tem prioridade) e sugestão de produtos com nome parecido (substring de pelo menos 3 caracteres) ao detectar um possível produto novo.
 
+### 6.1.1 Lista de Compras (Rodada de Compra)
+- O sistema deve oferecer uma Lista de Compras que mostra os produtos marcados como "Repõe Regularmente" em duas áreas: "No carrinho" (já incluídos na rodada em andamento) e "Repõe regularmente" (ainda por escolher), ambas em ordem alfabética.
+- Tocar num produto da área "Repõe regularmente" deve incluí-lo no carrinho; tocar num produto do carrinho deve tirá-lo, sem alterar o catálogo nem a marca "Repõe Regularmente". Um produto não pode entrar duas vezes na mesma rodada.
+- Ao incluir um produto, a linha da compra deve vir preenchida com o último item comprado (embalagem, quantidade e preço); se ainda não houver compra, usa a quantidade costumeira do produto, quando definida, e deixa o preço em branco.
+- Produtos cujo estoque estimado pede reposição devem aparecer com o aviso "Provavelmente acabando".
+- Segurar o dedo num produto deve abrir as ações: editar produto (nome, marca, departamento), definir a quantidade costumeira (valor e unidade) e "Tirar da lista" (remove a marca "Repõe Regularmente").
+- O botão "Ir para a compra" só deve ficar habilitado quando houver itens no carrinho, e leva ao formulário de Compra de Mercado com as linhas já montadas.
+- O sistema deve permitir adicionar à lista um produto novo (sem compra ainda), que passa a existir no catálogo marcado como "Repõe Regularmente".
+- A rodada em andamento (rascunho da compra) deve ser guardada no aparelho enquanto o usuário monta a compra, para não se perder ao sair da tela; linhas em branco são descartadas ao incluir produtos e ao converter o rascunho em compra.
+
 ### 6.2 Compra de Mercado
 - O sistema deve permitir registrar uma Compra de Mercado com data, origem (iFood, presencial ou outra), uma ou mais linhas de item, taxas (ex.: entrega) e descontos (ex.: cupom), e observações opcionais.
 - Cada item (linha) deve ter: produto (nome + marca opcional), departamento opcional, embalagem (valor numérico + unidade un/kg/g/L/ml), quantidade, preço pago pela embalagem e, opcionalmente, a sobra (quanto ainda havia em casa antes dessa compra).
@@ -81,6 +100,13 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 ### 6.3 Consulta de Preço
 - O sistema deve mostrar, por nome de produto, o histórico de preço por unidade base pago em cada marca, destacando o último preço, a variação percentual em relação à compra anterior da mesma origem e dimensão (considerado estável se a variação for menor que 1%), e qual marca está mais barata entre as comparáveis (mesma dimensão e origem do ponto mais recente, com pelo menos duas marcas).
 - O sistema deve permitir filtrar a consulta por origem da compra (iFood, presencial, outra ou todas) e por texto de busca do nome do produto.
+- A tela principal de Mercado deve dar acesso à Lista de Compras, à Nova compra, ao histórico de Compras, ao catálogo de Produtos e à Importação, e listar os produtos com o último valor pago, a quantidade comprada, o preço por unidade base, o selo de variação, a marca mais barata e o aviso "Repor" quando o estoque estimado pede reposição.
+- A tela principal deve listar também, quando o filtro de origem é "todas", os produtos cadastrados que ainda não têm nenhuma compra registrada (respeitando a busca), com atalho para registrar uma compra.
+
+### 6.3.1 Resumo do mês
+- O sistema deve mostrar, para o mês escolhido: gasto no mês (soma dos totais das compras, com taxas e descontos), número de compras e o "Mais comprado", que é o produto presente no maior número de compras do mês (não o de maior quantidade).
+- O sistema deve mostrar o gasto por dia do mês (dias sem compra valem zero) e o gasto por departamento, calculado só sobre os itens (taxas e descontos ficam de fora), com valor e percentual, do maior para o menor; itens de produtos sem departamento entram num grupo "sem departamento".
+- Os gráficos só aparecem quando já existe ao menos uma compra registrada.
 
 ### 6.4 Estoque / duração do produto
 - O sistema deve estimar, a partir de compras sucessivas de um mesmo produto (quantidade comprada e sobra informada), o consumo médio por dia e a duração esperada da quantidade comprada.
@@ -97,40 +123,50 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 - Excluir uma compra ou dividendo deve excluir também a transação financeira vinculada a ele; excluir o ativo inteiro deve excluir todas as transações ligadas a todas as suas compras e dividendos.
 - O sistema deve calcular: quantidade total de cotas (soma das compras), preço médio de compra (média ponderada só das compras com preço conhecido), valor da posição (quantidade × preço atual, usando o preço editado manualmente ou o preço médio de compra), dividendo mensal e anual atual (baseado no último dividendo recebido), Dividend Yield mensal e anual, e a variação do último dividendo e do último preço de compra em relação ao anterior (estável se a variação for menor que 1%).
 - O sistema deve calcular o Dividend Yield médio ponderado da carteira inteira pelo valor de cada posição, ignorando ativos sem valor de posição conhecido.
+- O sistema deve exigir ticker e dia do dividendo (inteiro de 1 a 31, limitado ao último dia do mês quando necessário) ao cadastrar um ativo; o preço atual da cota, se preenchido, deve ser válido. A compra exige data e quantidade maior que zero, e preço maior que zero e conta apenas quando o preço é informado; o dividendo exige competência AAAA-MM, data de recebimento, valor por cota maior que zero e conta.
+- A tela de Investimentos deve mostrar, para os ativos ativos: o dividendo esperado do mês (soma, por ativo, do dividendo esperado por cota vezes as cotas, usando o valor editado ou o último dividendo), o ativo de maior dividendo esperado, o DY médio da carteira e a posição conhecida; deve permitir filtrar a lista por segmento quando houver mais de um segmento presente.
+- A visão de um ativo deve mostrar cota atual, quantidade de cotas, posição, DY anual, dividendo esperado, o gráfico mensal de preço e dividendo, as ações Comprar, Dividendo, Editar e Excluir, os campos editáveis de preço atual e dividendo esperado, e as listas de compras e de dividendos (do mais recente ao mais antigo) com exclusão individual mediante confirmação. Excluir um ativo avisa quantas transações ligadas serão removidas.
+- O sistema deve oferecer um Ranking por DY dos ativos ativos, do maior DY anual para o menor (ativos sem preço ou sem dividendo ficam de fora), com a barra proporcional ao maior DY e um sinal pela variação do último dividendo: estável ou subindo, caindo (cautela) ou sem histórico suficiente.
 - O sistema deve montar uma série mensal (6 meses por padrão) de preço da cota e dividendo por cota, usando o último preço conhecido até o fim de cada mês (o mês corrente usa o preço atual editado, se houver).
 - O sistema deve permitir configurar um token gratuito da brapi.dev para buscar automaticamente, ao abrir a tela de Investimentos, o preço atual de cada ticker e o histórico de dividendos pagos; falha de rede, token ausente ou falha de um ticker específico não deve impedir os demais de atualizar.
 
 ## 8. Carro
 
-- O sistema assume um único carro, movido só a gasolina, identificado por uma placa editável livremente (sem formato fixo).
+- O sistema assume um único carro (Peugeot 208 1.0, tanque de 47 litros), movido só a gasolina, identificado por uma placa editável livremente (sem formato fixo; vazia remove a placa).
 - Um Abastecimento é uma Despesa comum da categoria Combustível com litros e km rodados (desde o abastecimento anterior, lidos no hodômetro parcial) anotados.
 - O sistema deve deduzir automaticamente o terceiro valor entre valor pago, litros e preço por litro quando dois forem informados; com os três informados, o valor pago prevalece.
 - O sistema deve calcular o consumo de cada abastecimento (km rodados ÷ litros) assumindo que todo abastecimento enche o tanque, a média ponderada de consumo dos últimos 5 abastecimentos e de todos os abastecimentos, e a tendência (subiu/desceu/estável, com limite de 1% para "estável") comparando a média dos últimos 5 com a média de todos os anteriores a eles (só calculada com mais de 5 abastecimentos no histórico).
 - O sistema deve calcular o Ciclo do Tanque (dias e km entre abastecimentos consecutivos), permitir marcar um abastecimento como "fora da reserva" (não encheu perto de zero) para excluí-lo da referência do ciclo, calcular a referência do tanque como a média dos últimos 3 ciclos válidos, e mostrar o nível estimado do tanque (normal/atenção a partir de 80%/reserva a partir de 100%) comparando dias e km percorridos desde o último abastecimento com essa referência — usando o que chegar primeiro entre dias e km.
+- O sistema deve permitir registrar a leitura atual do hodômetro parcial ("Atualizar km"); os km do ciclo atual do tanque vêm dessa leitura, e só valem se ela for da data do último abastecimento ou posterior (caso contrário, contam zero). Sem nenhum abastecimento registrado, não há nível de tanque.
+- A tela do Carro deve mostrar o nível do tanque em porcentagem e uma mensagem ("Tanque tranquilo", "Chegando perto da reserva" ou "Hora de abastecer") com o que falta em dias ou km, além do consumo do último abastecimento, a média dos últimos 5, a tendência, o preço por litro, o custo por km, o gráfico dos últimos abastecimentos e uma linha do tempo com os 8 eventos mais recentes entre abastecimentos e calibragens.
 - O sistema deve sugerir, para a recorrência personalizada de Combustível, um novo intervalo em dias igual à média dos últimos 3 ciclos válidos, que o usuário pode aceitar ou recusar.
 - O sistema deve estimar a autonomia do tanque cheio (consumo médio × capacidade de 47 litros).
 - Uma Calibragem registra data e, opcionalmente, a pressão (PSI) com que os pneus foram calibrados; não gera despesa nem afeta o saldo.
-- O sistema deve calcular o status da calibragem (em dia ou atrasada) a partir da última calibragem registrada mais um intervalo configurável (15 dias por padrão).
+- O sistema deve calcular o status da calibragem (sem registro, em dia com os dias restantes ou "vence hoje", ou atrasada com os dias de atraso) a partir da última calibragem registrada mais um intervalo configurável (15 dias por padrão), listar as 5 calibragens mais recentes e permitir excluir uma delas mediante confirmação.
 
 ## 9. Lembretes e Notificações
 
 - O sistema deve permitir ativar/desativar lembretes locais no aparelho, configurar o horário diário do aviso (formato HH:MM) e o intervalo de calibragem (inteiro maior que zero).
-- Com lembretes ativos, o sistema deve agendar automaticamente notificações locais para: despesas pendentes que vencem num dia (agrupando o total do dia, numa janela de até 60 dias à frente), calibragem de pneus (do vencimento até 14 dias de atraso), produtos de mercado estimados para acabar (do aviso de reposição até 14 dias de atraso) e dias em que um FII ativo deve pagar dividendo (até 60 dias à frente) — até um máximo de 60 lembretes agendados de cada vez, só os que ainda vão ocorrer depois do momento do agendamento.
-- Cada lembrete deve levar, ao ser tocado, à tela do módulo correspondente (Transações, Carro, Mercado ou Investimentos).
+- Com lembretes ativos, o sistema deve agendar automaticamente notificações locais para: despesas pendentes que vencem num dia (agrupando o total do dia, numa janela de até 60 dias à frente), calibragem de pneus (do vencimento até 14 dias de atraso), produtos de mercado estimados para acabar (do aviso de reposição até 14 dias de atraso) e dias em que um FII ativo deve pagar dividendo (até 60 dias à frente) e treino da Academia deixado em andamento — até um máximo de 60 lembretes agendados de cada vez, só os que ainda vão ocorrer depois do momento do agendamento.
+- Para treino em andamento, o aviso "Ainda treinando?" deve disparar 2 horas depois do início da execução, lembrando de finalizá-la para guardar a duração; os demais avisos disparam no horário diário configurado.
+- Cada lembrete deve levar, ao ser tocado, à tela do módulo correspondente (Transações, Carro, Mercado, Investimentos ou Academia).
+- Se as notificações estiverem bloqueadas no aparelho com os lembretes ativos, a tela de Configurações deve avisar para permiti-las.
 
 ## 10. Backup (Exportação e Importação)
 
 - O sistema deve permitir exportar todos os dados do app como um único arquivo JSON (nomeado `fintrack-AAAA-MM-DD.json`), compartilhável por qualquer app do aparelho.
 - O sistema deve permitir importar um arquivo de backup JSON, validando antes se é um backup reconhecível do FinTrack; backup inválido deve ser rejeitado sem alterar nada.
-- Importar um backup deve substituir integralmente os dados atuais do aparelho; antes de confirmar, o sistema deve avisar que isso substitui tudo e oferecer a opção de exportar o estado atual primeiro, como segurança.
+- Importar um backup deve substituir integralmente os dados atuais do aparelho; antes de confirmar, o sistema deve avisar que isso substitui tudo e oferecer as opções "Exportar e substituir", "Substituir" e "Cancelar". Ao escolher exportar primeiro, a importação só prossegue depois de uma segunda confirmação; falha na exportação interrompe o processo.
+- Concluída a importação, o sistema deve recarregar os dados do aparelho e informar o sucesso; falha de leitura do arquivo ou de gravação deve avisar que nada foi alterado.
 - A importação deve ser tolerante a campos desconhecidos ou de versões antigas (descartando o que não reconhece) e preencher valores ausentes com padrões seguros, para backups de versões anteriores do app continuarem importáveis sem migração manual.
 - Se dados salvos no aparelho forem encontrados corrompidos/ilegíveis ao abrir o app, o sistema deve preservar uma cópia bruta deles e oferecer exportá-la, em vez de simplesmente descartá-los.
 
 ## 11. Configurações
 
-- O sistema deve permitir configurar tema (claro/escuro) e moeda.
-- O sistema deve permitir ajustar os multiplicadores usados nas metas predefinidas.
-- O sistema deve concentrar nesta tela: horário e ativação de lembretes, intervalo de calibragem, token da brapi.dev, e os botões de exportar/importar backup.
+- O sistema deve permitir trocar o tema (claro/escuro) na aba "Mais", e não na tela de Configurações; a escolha fica salva.
+- A moeda, o salário e os multiplicadores das metas predefinidas fazem parte da configuração e do backup, mas hoje não são editáveis por nenhuma tela (valem os padrões ou o que veio de um backup).
+- A tela de Configurações deve concentrar: ativação dos lembretes, horário do aviso (HH:MM) e intervalo de calibragem em dias, com botão para salvar e mensagens de erro de formato; o token da brapi.dev (exibido mascarado, só os 4 últimos caracteres, com botão para salvar); os botões de exportar/importar backup; e, quando houver dados ilegíveis guardados, o botão para exportar a cópia deles (`fintrack-ilegivel-AAAA-MM-DD.json`).
+- A aba "Mais" deve dar acesso a Contas, Cartões, Investimentos, Carro, Jiu-jitsu, Academia, Categorias e Configurações, além do seletor de tema.
 
 ## 12. Jiu-jitsu
 
@@ -139,10 +175,16 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 - Uma técnica pode ser marcada como "Só Defesa" (o usuário não a executa, só defende); técnicas assim marcadas devem ficar fora das médias e do radar de confiança.
 - Uma técnica do tipo Finalização deve ter dois contadores independentes, que só aumentam (sem desconto cruzado entre si): "Finalizei" (quantas vezes o usuário finalizou alguém com ela) e "Finalizaram" (quantas vezes foi finalizado por ela); o sistema deve avisar e confirmar antes de apagar esses contadores quando uma edição tirar a técnica do tipo Finalização.
 - O sistema deve considerar uma técnica "Dominada" quando sua confiança no contexto "pesado" for 6 ou mais.
-- Para agilizar o cadastro, o sistema deve oferecer um catálogo fixo de ~40 técnicas comuns do Jiu-jitsu Brasileiro (ex.: Armlock, Triângulo, Mata-leão, Kimura, De La Riva, Montada, Passagem torreando), cada uma já associada ao tipo correto; escolher uma do catálogo só preenche nome e tipo no formulário — a técnica só passa a existir de fato quando o usuário confirma e define a confiança.
-- O sistema deve mostrar um gráfico radar por tipo de técnica (eixo por técnica) e um radar geral (eixo por tipo, usando a média das técnicas de cada tipo).
-- O sistema deve permitir registrar, uma vez por dia (upsert — reabrir e editar o registro do mesmo dia substitui o anterior, nunca duplica), quais técnicas foram treinadas/roladas ("Treino de hoje") e quais grupos musculares o usuário sentiu afetados naquele treino (checklist único para o dia inteiro, não por técnica); marcar zero técnicas remove o registro daquele dia.
-- Essa marcação de grupos musculares deve alimentar o cálculo de fadiga muscular (ver módulo Academia), com nível fixo "média" para cada grupo marcado, válido pelos 3 dias seguintes ao registro.
+- Para agilizar o cadastro, o sistema deve oferecer um catálogo fixo de 42 técnicas comuns do Jiu-jitsu Brasileiro (ex.: Armlock, Triângulo, Mata-leão, Kimura, De La Riva, Montada, Passagem torreando), cada uma já associada ao tipo correto; escolher uma do catálogo só preenche nome e tipo no formulário — a técnica só passa a existir de fato quando o usuário confirma e define a confiança. O catálogo também é oferecido a partir da tela "Treino de hoje" enquanto nenhuma técnica estiver cadastrada.
+- A tela principal deve mostrar um resumo com: total de técnicas, confiança média (ignorando técnicas só de defesa), há quantos dias foi o último treino (Hoje, Ontem, "há N dias") e a técnica "mais treinada na semana" (a que apareceu em mais sessões nos últimos 7 dias, com desempate por nome).
+- O sistema deve mostrar um radar geral (um eixo por tipo de técnica) com dois modos: Execução e Defesa. Em Execução, o contexto selecionável é Base ou um dos contextos (Pesado, faixa azul, roxa, marrom, preta).
+  - No contexto Base o radar mostra duas séries: a média de confiança por tipo e o Domínio por tipo (proporção de técnicas dominadas sobre o total do tipo, numa escala de 0 a 10).
+  - Nos demais contextos e na Defesa, o radar compara a média do contexto com a média Base (ou Execução, no caso da Defesa); só entram na média as técnicas que têm nota naquele contexto, e a tela informa quantas foram avaliadas de quantas.
+- Cada tipo de técnica deve ter um radar próprio (um eixo por técnica) no contexto selecionado. O radar só aparece com pelo menos 3 técnicas avaliadas, mostra no máximo 10 eixos (as de maior nota, em ordem alfabética) e informa quando houve truncamento.
+- O sistema deve mostrar uma aba "Placar" com um radar das Finalizações com duas séries (Finalizei e Finalizaram), exibindo as 8 de maior contagem somada e exigindo pelo menos 3 finalizações com contagem; abaixo, a lista de todas as finalizações com contagem.
+- O sistema deve permitir registrar, uma vez por dia (upsert — reabrir e editar o registro do mesmo dia substitui o anterior, nunca duplica), quais técnicas foram treinadas/roladas ("Treino de hoje") e quais grupos musculares o usuário sentiu afetados naquele treino (checklist único para o dia inteiro, não por técnica); marcar zero técnicas remove o registro daquele dia, e os grupos musculares só são salvos se houver ao menos uma técnica marcada.
+- O "Treino de hoje" deve mostrar as técnicas da última sessão anterior a hoje e oferecer "Repetir as mesmas técnicas", que adiciona essas técnicas às já marcadas e, se nenhum grupo muscular estiver marcado, copia também os grupos da sessão anterior.
+- Essa marcação de grupos musculares deve alimentar o cálculo de fadiga muscular (ver módulo Academia): cada grupo marcado soma 7 pontos no dia da sessão, o que equivale sozinho ao nível "média", e esses pontos se acumulam com as séries da Academia.
 
 ## 13. Academia
 
@@ -155,22 +197,35 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 
 ### 13.3 Treino executado (separado do montado)
 - O sistema deve permitir "Começar" um treino montado, criando uma Execução separada daquele dia: ela nasce como uma cópia da lista de aparelhos do treino montado, mas o treino montado em si nunca é alterado por isso.
-- Durante uma execução em andamento, o sistema deve: mostrar um cronômetro ao vivo contando o tempo decorrido desde o início; permitir adicionar um aparelho do catálogo que não fazia parte do plano original, só para aquele dia; permitir remover um aparelho da execução daquele dia, sem alterar o treino montado.
-- O sistema deve permitir finalizar a execução, calculando e salvando a duração total (diferença entre início e fim); uma execução já finalizada não pode ser finalizada de novo.
-- O sistema deve manter um histórico das execuções já finalizadas de cada treino, com data e duração.
-- Em qualquer aparelho da execução ativa, o sistema deve permitir registrar uma Série com carga (kg), número de repetições e número da série, vinculada ao treino, ao aparelho, à data e à execução em questão; ao registrar, deve mostrar a última vez que esse mesmo aparelho foi registrado (carga, repetições e número da série), para comparação simples de progresso.
+- Durante uma execução em andamento, o sistema deve: mostrar um cronômetro ao vivo contando o tempo decorrido desde o início, o horário de início e quantos aparelhos já têm série registrada; permitir adicionar um aparelho do catálogo que não fazia parte do plano original, só para aquele dia (identificado como "extra de hoje"); permitir remover um aparelho da execução daquele dia, sem alterar o treino montado. Enquanto houver execução em andamento, o treino não pode ser editado.
+- O sistema deve permitir finalizar a execução, mediante confirmação, calculando e salvando a duração total (diferença entre início e fim); as séries registradas continuam no histórico, e uma execução já finalizada não pode ser finalizada de novo.
+- O sistema deve manter um histórico das execuções já finalizadas de cada treino, com data, horário de início e fim e duração, e mostrar por treino a quantidade de execuções, a duração média e o último treino ("Hoje", "Ontem" ou a data). A tela de treinos deve mostrar o total de treinos, o total de execuções finalizadas e a data do último treino.
+- Em qualquer aparelho da execução ativa, o sistema deve permitir registrar uma Série com carga (kg, ajustada de 2,5 em 2,5, nunca negativa) e número de repetições (de 1 em 1, no mínimo 1), com o número da série atribuído automaticamente, vinculada ao treino, ao aparelho, à data e à execução em questão. Os valores iniciais vêm da última série feita no aparelho na própria execução ou, se não houver, da última de uma execução anterior (10 repetições e carga zero quando nunca houve).
+- O sistema deve mostrar, ao abrir o aparelho, a última vez em que ele foi registrado em outra execução (data, carga e repetições), para comparação simples de progresso, listar as séries já feitas hoje no aparelho e permitir excluir uma série individualmente.
 
 ### 13.4 Histórico e evolução
-- O sistema deve ter uma seção própria de Histórico onde o usuário escolhe um aparelho do catálogo e vê: um gráfico de linha com a carga máxima registrada por dia naquele aparelho, em ordem cronológica; e a lista de todos os registros de série daquele aparelho, em ordem do mais recente para o mais antigo (data, carga, repetições, número da série).
+- O sistema deve ter uma seção própria de Histórico onde o usuário escolhe um aparelho do catálogo que já tenha série registrada e vê: o recorde de carga, a variação percentual da carga máxima do primeiro dia para a do último ("Desde o início", só com pelo menos 2 dias de registro e carga inicial maior que zero) e o número de sessões (dias com registro).
+- O Histórico deve exibir um gráfico de linha, em ordem cronológica, alternável entre "Carga máxima" do dia e "Volume total" do dia (soma de carga × repetições das séries do dia), e a lista de todos os registros de série daquele aparelho, do mais recente para o mais antigo (data, carga, repetições, número da série).
+- O sistema deve mostrar uma aba de Catálogo com os aparelhos, o grupo muscular, o texto de execução, a imagem (quando houver) e o crédito da imagem.
 
 ### 13.5 Fadiga muscular
-- O sistema deve calcular a fadiga de cada grupo muscular pelo volume de séries da Academia registradas nos últimos 3 dias (incluindo hoje), classificando em 4 níveis: sem treino (0 séries), baixa (1 a 6 séries), média (7 a 12 séries) ou alta (13 ou mais séries).
-- O sistema deve combinar essa fadiga com a fadiga vinda do Jiu-jitsu (grupos musculares marcados em sessões dos últimos 3 dias, sempre no nível fixo "média"), usando o maior nível entre as duas fontes para cada grupo muscular.
+- O sistema deve calcular a fadiga de cada grupo muscular somando pontos de estímulo: cada série da Academia vale 1 ponto no grupo muscular do aparelho, no dia em que foi feita, e cada grupo marcado numa sessão de Jiu-jitsu vale 7 pontos no dia da sessão. As duas fontes se somam antes de classificar (não se usa o maior nível entre elas).
+- O sistema deve tomar o dia do estímulo mais recente (até hoje) de cada grupo, somar os pontos desse dia e dos 2 dias anteriores a ele, e classificar em 4 níveis: sem treino (0 pontos), baixa (1 a 6), média (7 a 12) ou alta (13 ou mais). Cada dia decorrido desde esse estímulo mais recente até hoje baixa 1 nível, até chegar a "sem treino".
 - O sistema deve exibir essa fadiga combinada visualmente sobre um boneco anatômico (frente/costas), colorindo cada grupo muscular conforme o nível de fadiga, além de uma lista com barra de progresso por grupo.
+- O sistema deve mostrar também o volume por grupo muscular: a quantidade de séries da Academia feitas nos últimos 3 dias (incluindo hoje), com barra proporcional ao grupo de maior volume.
+
+## 14. Início (painel do mês)
+
+- O sistema deve mostrar, na aba Início, um seletor de mês (anterior, próximo e "Voltar para hoje" quando fora do mês atual) que governa todo o painel, e um atalho para Configurações.
+- O painel deve mostrar o saldo em conta corrente até hoje (só contas correntes e transações confirmadas, sem compras no cartão) e as receitas e despesas do mês, incluindo as ainda não confirmadas e excluindo transferências.
+- O sistema deve indicar o ritmo de gasto do mês comparando a fração da receita já gasta (despesas ÷ receitas do mês) com a fração do mês decorrida, com tolerância de 5 pontos percentuais: "Gastando acima do ritmo", "No ritmo", "Abaixo do esperado" ou, sem receitas no mês, "Sem receitas no mês". Mostra também o dia atual do mês e os percentuais.
+- O painel deve mostrar um resumo das transações confirmadas do mês: média de gasto por dia (despesas ÷ dias já passados, ou todos os dias de um mês encerrado), maior transação, economia em % ((receitas − despesas) ÷ receitas, zero sem receitas) e quantidade de transações efetivadas. Transferências ficam fora de receitas e despesas.
+- O painel deve listar as 3 maiores categorias de despesa do mês, com valor e percentual do total de despesas, e as 3 próximas transações pendentes (no mês atual, apenas de hoje em diante), cada uma com o botão "Efetivar" e o atalho "Ver extrato".
 
 ---
 
 ## Observações sobre o levantamento
 
 - Este documento substitui, em escopo e atualidade, o `docs/REQUISITOS.md` existente — aquele descreve uma versão anterior e tecnologicamente diferente do projeto (React + Vite + Express) e foi mantido intacto, sem edição, por não ser desta tarefa decidir removê-lo.
-- Os requisitos acima vêm da leitura direta do código (`src/lib/*.ts`, `src/types/index.ts`, `app/**`, `GLOSSARY.md`); números e fórmulas citados (percentuais de "estável", janelas de dias, multiplicadores padrão etc.) são os valores atualmente vigentes no código e podem ser ajustados pelo usuário em Configurações quando o próprio requisito diz isso.
+- Os requisitos acima vêm da leitura direta do código (`src/lib/*.ts`, `src/types/index.ts`, `src/components/**`, `app/**`); números e fórmulas citados (percentuais de "estável", janelas de dias, multiplicadores padrão etc.) são os valores atualmente vigentes no código. Hoje nenhum desses valores é ajustável pela interface, exceto horário e ativação dos lembretes, intervalo de calibragem e tema.
+- Última revisão contra o código em 19/12/2026. Divergências relevantes encontradas nessa revisão: Metas, moeda, salário e multiplicadores existem nos dados mas não têm tela; o tema fica na aba "Mais"; a fadiga muscular passou a somar pontos de Academia e Jiu-jitsu com decaimento diário, em vez de usar o maior nível entre as duas fontes.

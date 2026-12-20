@@ -84,6 +84,8 @@ export interface SessaoJiujitsu {
   data: string;
   tecnicaIds: string[];
   gruposMusculares: GrupoMuscular[];
+  /** Houve luta (rolo) além do treino de posição; ausente em sessões antigas. */
+  lutei?: boolean;
 }
 
 export type EntradaSessaoJiujitsu = Omit<SessaoJiujitsu, "id">;

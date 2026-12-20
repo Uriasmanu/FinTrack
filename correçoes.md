@@ -207,3 +207,26 @@ Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` dep
 - Mostra a hora de início do treino em andamento.
 - O histórico de execuções mostra data, hora de início e fim, e duração.
 - Horários no fuso local do aparelho; não altera dados salvos nem o Jiu-jitsu.
+
+---
+
+- [x] Jiu-jitsu: tela reorganizada seguindo a opção 5 do mockup (`mockup/jiujitsu-v2-opcao5-semana.html`) e novo campo "Lutei".
+
+**Raciocínio:** a tela tinha blocos demais e os controles do radar ficavam soltos longe do radar. Agora a ordem é: Treino de hoje (com "Só posição" / "Lutei"), card da Semana (Seg a Dom, posição e luta), os 3 números de resumo, e o radar com os controles Execução/Defesa e Contexto dentro do próprio card, depois a lista de tipos. O card "Mais treinada na semana" saiu da tela (a semana ocupa o lugar dele; a função `resumoJiujitsu` continua existindo). Analogia: antes os botões do controle remoto estavam espalhados pela sala; agora ficam no controle.
+
+**"Lutei":** campo opcional `lutei` na sessão (`SessaoJiujitsu`). Fica no cartão do Treino de hoje (toca e grava na hora, se já há técnicas marcadas; se não há, abre a folha) e também na folha "Treino de hoje". Luta pesa mais na fadiga: 10 pontos por grupo marcado contra 7 só de posição (`PONTOS_FADIGA_SESSAO_JIU_COM_LUTA`, número calibrado por mim, ajustável). A exportação já leva o dado (grava o objeto inteiro) e o `parseBackup` agora lê `lutei`.
+
+**O que mudou nos arquivos:** `types/index.ts`, `lib/jiujitsu.ts` (`registrarSessao`, `semanaJiujitsu`, pesos), `lib/backup.ts`, `stores/useFinanceStore.ts`, `components/jiujitsu/tela-jiujitsu.tsx` e `folha-sessao.tsx`; testes em `jiujitsu.test.ts` e `backup-completo.test.ts`.
+
+**Como validar:**
+1. Jiu-jitsu > Geral: Treino de hoje no topo, depois Semana, resumo, radar (com Execução/Defesa e Contexto dentro) e tipos.
+2. Marque técnicas no Treino de hoje, salve, e toque em "Lutei" no cartão: o dia de hoje na Semana fica vermelho. Em "Só posição" fica roxo.
+3. Sem técnica marcada, tocar em "Lutei" abre a folha (não há sessão para gravar).
+4. Marque um grupo (ex.: abdômen) com "Lutei": na Academia > Visão a fadiga dele deve pesar mais que só posição.
+5. Exporte e importe o backup: o "Lutei" continua marcado.
+
+**Requisito funcional:**
+- A tela mostra Treino de hoje, a semana (Seg a Dom) com cada dia como sem treino, só posição ou luta, resumo, radar com controles e lista de tipos.
+- Cada sessão pode ser marcada como "Lutei"; sessão com luta pesa mais na fadiga muscular.
+- O "Lutei" vai no backup e volta na importação.
+- Não permite marcar luta sem técnica marcada, não mostra "Mais treinada na semana" e não altera o Placar.

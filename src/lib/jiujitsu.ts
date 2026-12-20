@@ -193,19 +193,21 @@ export function registrarSessao(
   tecnicaIds: string[],
   gruposMusculares: GrupoMuscular[],
   data: string,
-  id: string
+  id: string,
+  lutei = false
 ): SessaoJiujitsu[] {
   const sem = sessoes.filter((s) => s.data !== data);
-  return tecnicaIds.length === 0 ? sem : [...sem, { id, data, tecnicaIds, gruposMusculares }];
+  return tecnicaIds.length === 0 ? sem : [...sem, { id, data, tecnicaIds, gruposMusculares, ...(lutei ? { lutei: true as const } : {}) }];
 }
 
-/** Uma sessão vale 7 pontos (fadiga média sozinha) em cada grupo marcado, e soma com as séries da Academia. */
+/** Sessão só de posição vale 7 pontos (fadiga média) por grupo marcado; com luta vale 10, que gasta mais energia. */
 const PONTOS_FADIGA_SESSAO_JIU = 7;
+const PONTOS_FADIGA_SESSAO_JIU_COM_LUTA = 10;
 
 export function cargasJiujitsuPorGrupo(sessoes: SessaoJiujitsu[]): CargasPorGrupo {
   const cargas = cargasVazias();
   for (const s of sessoes) {
-    for (const g of s.gruposMusculares) cargas[g].push({ data: s.data, pontos: PONTOS_FADIGA_SESSAO_JIU });
+    for (const g of s.gruposMusculares) cargas[g].push({ data: s.data, pontos: s.lutei ? PONTOS_FADIGA_SESSAO_JIU_COM_LUTA : PONTOS_FADIGA_SESSAO_JIU });
   }
   return cargas;
 }
@@ -356,4 +358,38 @@ export function ultimaSessaoAnterior(sessoes: SessaoJiujitsu[], hoje: string): S
   return sessoes
     .filter((s) => s.data < hoje)
     .reduce<SessaoJiujitsu | null>((a, s) => (!a || s.data > a.data ? s : a), null);
+}
+
+export type EstadoDiaJiujitsu = "nenhum" | "posicao" | "luta";
+
+export interface DiaSemanaJiujitsu {
+  data: string;
+  rotulo: string;
+  estado: EstadoDiaJiujitsu;
+  ehHoje: boolean;
+}
+
+export interface SemanaJiujitsu {
+  dias: DiaSemanaJiujitsu[];
+  treinos: number;
+  comLuta: number;
+}
+
+const ROTULOS_DIA_SEMANA = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+
+/** Semana de segunda a domingo que contém hoje, com o estado de cada dia. */
+export function semanaJiujitsu(sessoes: SessaoJiujitsu[], hoje: string): SemanaJiujitsu {
+  const [ano, mes, dia] = hoje.split("-").map(Number);
+  const desdeSegunda = (new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay() + 6) % 7;
+  const dias = ROTULOS_DIA_SEMANA.map((rotulo, i) => {
+    const data = new Date(Date.UTC(ano, mes - 1, dia - desdeSegunda + i)).toISOString().slice(0, 10);
+    const sessao = sessoes.find((s) => s.data === data);
+    const estado: EstadoDiaJiujitsu = !sessao ? "nenhum" : sessao.lutei ? "luta" : "posicao";
+    return { data, rotulo, estado, ehHoje: data === hoje };
+  });
+  return {
+    dias,
+    treinos: dias.filter((d) => d.estado !== "nenhum").length,
+    comLuta: dias.filter((d) => d.estado === "luta").length,
+  };
 }

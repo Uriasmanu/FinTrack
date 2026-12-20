@@ -14,8 +14,9 @@ type Props = {
   tecnicas: Tecnica[];
   selecionadasHoje: string[];
   gruposMuscularesHoje: GrupoMuscular[];
+  luteiHoje: boolean;
   onFechar: () => void;
-  onSalvar: (tecnicaIds: string[], gruposMusculares: GrupoMuscular[]) => Promise<void>;
+  onSalvar: (tecnicaIds: string[], gruposMusculares: GrupoMuscular[], lutei: boolean) => Promise<void>;
   ultimaSessao: SessaoJiujitsu | null;
   hoje: string;
   onAbrirCatalogo: () => void;
@@ -25,6 +26,7 @@ export function FolhaSessao({
   tecnicas,
   selecionadasHoje,
   gruposMuscularesHoje,
+  luteiHoje,
   onFechar,
   onSalvar,
   ultimaSessao,
@@ -33,6 +35,7 @@ export function FolhaSessao({
 }: Props) {
   const [selecionadas, setSelecionadas] = useState<string[]>(selecionadasHoje);
   const [gruposMusculares, setGruposMusculares] = useState<GrupoMuscular[]>(gruposMuscularesHoje);
+  const [lutei, setLutei] = useState(luteiHoje);
   const [salvando, setSalvando] = useState(false);
   const cores = useCores();
 
@@ -52,7 +55,7 @@ export function FolhaSessao({
   async function salvar() {
     setSalvando(true);
     try {
-      await onSalvar(selecionadas, selecionadas.length ? gruposMusculares : []);
+      await onSalvar(selecionadas, selecionadas.length ? gruposMusculares : [], lutei);
       onFechar();
     } finally {
       setSalvando(false);
@@ -89,6 +92,24 @@ export function FolhaSessao({
           </Pressable>
         </View>
       ) : null}
+
+      <View className="gap-2 rounded-2xl border border-borda bg-superficie p-3.5">
+        <Text className="text-sm font-semibold text-texto">O que rolou hoje?</Text>
+        <View className="flex-row gap-2">
+          {([false, true] as const).map((v) => (
+            <Pressable
+              key={String(v)}
+              onPress={() => setLutei(v)}
+              className={`flex-1 rounded-xl py-2.5 ${lutei === v ? "bg-marca" : "bg-elevada"}`}
+            >
+              <Text className={`text-center text-sm font-bold ${lutei === v ? "text-marca-sobre" : "text-suave"}`}>
+                {v ? "Lutei" : "Só posição"}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text className="text-xs text-suave">Luta gasta mais energia e pesa mais na fadiga.</Text>
+      </View>
 
       <View className="gap-2 rounded-2xl border border-borda bg-superficie p-3.5">
         <Text className="text-sm font-semibold text-texto">Onde você sentiu fadiga hoje?</Text>

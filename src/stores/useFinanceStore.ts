@@ -145,7 +145,7 @@ interface FinanceState {
   adicionarTecnica: (entrada: EntradaTecnica) => Promise<"ok" | "duplicado">;
   editarTecnica: (id: string, entrada: EntradaTecnica) => Promise<"ok" | "duplicado">;
   excluirTecnica: (id: string) => Promise<"ok">;
-  registrarSessaoJiujitsu: (tecnicaIds: string[], gruposMusculares: GrupoMuscular[]) => Promise<void>;
+  registrarSessaoJiujitsu: (tecnicaIds: string[], gruposMusculares: GrupoMuscular[], lutei: boolean) => Promise<void>;
 
   // Academia
   criarTreinoAcademia: (entrada: EntradaTreinoAcademia) => Promise<"ok" | "duplicado" | "sem_aparelhos">;
@@ -1087,10 +1087,10 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     return "ok";
   },
 
-  registrarSessaoJiujitsu: async (tecnicaIds, gruposMusculares) => {
+  registrarSessaoJiujitsu: async (tecnicaIds, gruposMusculares, lutei) => {
     const state = get().dados;
     if (!state) return;
-    const sessoes = registrarSessao(state.sessoesJiujitsu, tecnicaIds, gruposMusculares, hojeISO(), gerarId());
+    const sessoes = registrarSessao(state.sessoesJiujitsu, tecnicaIds, gruposMusculares, hojeISO(), gerarId(), lutei);
     await gravarJiujitsu(set, state, { sessoesJiujitsu: sessoes });
   },
 
