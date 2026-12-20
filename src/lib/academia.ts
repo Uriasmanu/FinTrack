@@ -25,7 +25,7 @@ export interface AparelhoAcademia {
   cardio?: boolean;
   /** Grupos que ajudam no movimento: cada série vale meia série deles no volume semanal. */
   secundarios?: readonly GrupoMuscular[];
-  /** Grupos que recebem fadiga; ausente usa só o grupo principal. */
+  /** Só no cardio: grupos que recebem fadiga cheia. */
   gruposFadiga?: readonly GrupoMuscular[];
   execucao: string;
   /** Crédito da imagem de execução (quando existe), exigido pela licença Creative Commons do wger.de. */
@@ -40,7 +40,7 @@ export const CATALOGO_APARELHOS: readonly AparelhoAcademia[] = [
   { id: "peck-deck", nome: "Peck deck", grupo: "peitoral", execucao: "Cotovelos na altura do ombro; aproxime os braços à frente do corpo num arco, sem jogar o tronco para trás.", creditoImagem: "Everkinetic via wger.de, CC BY-SA 3.0" },
   { id: "puxada-frente", nome: "Puxada frente", grupo: "costas", secundarios: ["biceps"], execucao: "Pegada aberta na barra; puxe até ela chegar perto do queixo ou peito, cotovelos apontando para baixo.", creditoImagem: "Franpol via wger.de, CC BY-SA 4.0" },
   { id: "remada-baixa", nome: "Remada baixa (máquina)", grupo: "costas", secundarios: ["biceps"], execucao: "Tronco ereto; puxe o cabo em direção ao abdômen, cotovelos próximos ao corpo, apertando as escápulas no final.", creditoImagem: "Franpol via wger.de, CC BY-SA 4.0" },
-  { id: "leg-press", nome: "Leg press 45°", grupo: "quadriceps", execucao: "Pés na largura dos ombros na plataforma. Desça até cerca de 90° no joelho e empurre sem travar o joelho no topo.", creditoImagem: "wger.de, CC BY-SA 4.0" },
+  { id: "leg-press", nome: "Leg press 45°", grupo: "quadriceps", secundarios: ["gluteos", "posterior-coxa"], execucao: "Pés na largura dos ombros na plataforma. Desça até cerca de 90° no joelho e empurre sem travar o joelho no topo.", creditoImagem: "wger.de, CC BY-SA 4.0" },
   { id: "cadeira-extensora", nome: "Cadeira extensora", grupo: "quadriceps", execucao: "Apoio no tornozelo; estenda o joelho até quase a extensão total e volte controlando o peso.", creditoImagem: "gustavo5 via wger.de, CC BY-SA 4.0" },
   { id: "mesa-flexora", nome: "Mesa flexora", grupo: "posterior-coxa", execucao: "Deitado de bruços, flexione o joelho trazendo o calcanhar em direção ao glúteo.", creditoImagem: "gustavo5 via wger.de, CC BY-SA 4.0" },
   { id: "desenvolvimento", nome: "Desenvolvimento (máquina)", grupo: "ombros", secundarios: ["triceps"], execucao: "Empurre as alças para cima até quase estender os cotovelos, sem bater os pesos no topo.", creditoImagem: "wger.de, CC BY-SA 3.0" },
@@ -48,28 +48,28 @@ export const CATALOGO_APARELHOS: readonly AparelhoAcademia[] = [
   { id: "rosca-polia", nome: "Rosca na polia", grupo: "biceps", execucao: "Cotovelos fixos ao lado do corpo; flexione trazendo a barra ou corda em direção ao ombro.", creditoImagem: "wger.de, CC BY-SA 4.0" },
   { id: "triceps-polia", nome: "Tríceps na polia", grupo: "triceps", execucao: "Cotovelos fixos ao lado do corpo; estenda os braços empurrando a barra ou corda para baixo.", creditoImagem: "Franpol via wger.de, CC BY-SA 4.0" },
   { id: "abdominal-maquina", nome: "Abdominal (máquina)", grupo: "abdomen", execucao: "Flexione o tronco em direção aos quadris contraindo o abdômen, sem puxar com o pescoço." },
-  { id: "agachamento-livre", nome: "Agachamento livre (barra)", grupo: "quadriceps", secundarios: ["gluteos"], gruposFadiga: ["quadriceps", "gluteos"], execucao: "Barra apoiada nas costas, pés na largura dos ombros. Desça com o tronco firme até as coxas passarem da paralela, joelhos na direção dos pés, e suba empurrando o chão." },
-  { id: "terra", nome: "Levantamento terra", grupo: "posterior-coxa", secundarios: ["gluteos", "costas"], gruposFadiga: ["posterior-coxa", "gluteos", "costas"], execucao: "Barra rente às pernas, coluna neutra. Empurre o chão estendendo quadril e joelhos juntos, mantendo a barra próxima ao corpo até ficar em pé." },
-  { id: "stiff", nome: "Stiff (barra)", grupo: "posterior-coxa", secundarios: ["gluteos"], gruposFadiga: ["posterior-coxa", "gluteos"], execucao: "Joelhos levemente flexionados e fixos. Leve o quadril para trás descendo a barra rente às pernas até sentir o posterior alongar, coluna neutra, e volte contraindo glúteos." },
-  { id: "supino-barra", nome: "Supino reto (barra)", grupo: "peitoral", secundarios: ["triceps", "ombros"], gruposFadiga: ["peitoral", "triceps", "ombros"], execucao: "Deitado no banco, pegada um pouco mais larga que os ombros. Desça a barra até o meio do peito e empurre sem travar os cotovelos." },
-  { id: "supino-halteres", nome: "Supino com halteres", grupo: "peitoral", secundarios: ["triceps", "ombros"], gruposFadiga: ["peitoral", "triceps", "ombros"], execucao: "Deitado no banco, halteres na linha do peito. Empurre para cima aproximando os halteres e desça controlando até alongar o peitoral." },
+  { id: "agachamento-livre", nome: "Agachamento livre (barra)", grupo: "quadriceps", secundarios: ["gluteos", "posterior-coxa"], execucao: "Barra apoiada nas costas, pés na largura dos ombros. Desça com o tronco firme até as coxas passarem da paralela, joelhos na direção dos pés, e suba empurrando o chão." },
+  { id: "terra", nome: "Levantamento terra", grupo: "posterior-coxa", secundarios: ["gluteos", "costas", "quadriceps"], execucao: "Barra rente às pernas, coluna neutra. Empurre o chão estendendo quadril e joelhos juntos, mantendo a barra próxima ao corpo até ficar em pé." },
+  { id: "stiff", nome: "Stiff (barra)", grupo: "posterior-coxa", secundarios: ["gluteos"], execucao: "Joelhos levemente flexionados e fixos. Leve o quadril para trás descendo a barra rente às pernas até sentir o posterior alongar, coluna neutra, e volte contraindo glúteos." },
+  { id: "supino-barra", nome: "Supino reto (barra)", grupo: "peitoral", secundarios: ["triceps", "ombros"], execucao: "Deitado no banco, pegada um pouco mais larga que os ombros. Desça a barra até o meio do peito e empurre sem travar os cotovelos." },
+  { id: "supino-halteres", nome: "Supino com halteres", grupo: "peitoral", secundarios: ["triceps", "ombros"], execucao: "Deitado no banco, halteres na linha do peito. Empurre para cima aproximando os halteres e desça controlando até alongar o peitoral." },
   { id: "crucifixo-halteres", nome: "Crucifixo com halteres", grupo: "peitoral", execucao: "Deitado, cotovelos levemente flexionados. Abra os braços em arco até alongar o peitoral e feche como se abraçasse uma árvore." },
-  { id: "flexao-braco", nome: "Flexão de braço", grupo: "peitoral", pesoCorporal: true, secundarios: ["triceps", "ombros"], gruposFadiga: ["peitoral", "triceps", "ombros"], execucao: "Mãos um pouco além dos ombros, corpo alinhado. Desça o peito até perto do chão e empurre. Em carga extra, informe só o peso adicionado." },
-  { id: "barra-fixa", nome: "Barra fixa", grupo: "costas", pesoCorporal: true, secundarios: ["biceps"], gruposFadiga: ["costas", "biceps"], execucao: "Pegada pronada um pouco mais larga que os ombros. Puxe o queixo acima da barra levando os cotovelos para baixo. Em carga extra, informe só o peso adicionado." },
-  { id: "remada-curvada", nome: "Remada curvada (barra)", grupo: "costas", secundarios: ["biceps"], gruposFadiga: ["costas", "biceps"], execucao: "Tronco inclinado com a coluna neutra. Puxe a barra em direção ao umbigo, cotovelos junto ao corpo, e desça controlando." },
-  { id: "remada-unilateral", nome: "Remada unilateral (haltere)", grupo: "costas", secundarios: ["biceps"], gruposFadiga: ["costas", "biceps"], execucao: "Apoie uma mão e um joelho no banco. Puxe o haltere em direção ao quadril, sem girar o tronco." },
-  { id: "puxada-supinada", nome: "Puxada pegada supinada", grupo: "costas", secundarios: ["biceps"], gruposFadiga: ["costas", "biceps"], execucao: "Pegada com as palmas voltadas para você, na largura dos ombros. Puxe a barra até o peito com o tronco levemente inclinado." },
+  { id: "flexao-braco", nome: "Flexão de braço", grupo: "peitoral", pesoCorporal: true, secundarios: ["triceps", "ombros"], execucao: "Mãos um pouco além dos ombros, corpo alinhado. Desça o peito até perto do chão e empurre. Em carga extra, informe só o peso adicionado." },
+  { id: "barra-fixa", nome: "Barra fixa", grupo: "costas", pesoCorporal: true, secundarios: ["biceps"], execucao: "Pegada pronada um pouco mais larga que os ombros. Puxe o queixo acima da barra levando os cotovelos para baixo. Em carga extra, informe só o peso adicionado." },
+  { id: "remada-curvada", nome: "Remada curvada (barra)", grupo: "costas", secundarios: ["biceps"], execucao: "Tronco inclinado com a coluna neutra. Puxe a barra em direção ao umbigo, cotovelos junto ao corpo, e desça controlando." },
+  { id: "remada-unilateral", nome: "Remada unilateral (haltere)", grupo: "costas", secundarios: ["biceps"], execucao: "Apoie uma mão e um joelho no banco. Puxe o haltere em direção ao quadril, sem girar o tronco." },
+  { id: "puxada-supinada", nome: "Puxada pegada supinada", grupo: "costas", secundarios: ["biceps"], execucao: "Pegada com as palmas voltadas para você, na largura dos ombros. Puxe a barra até o peito com o tronco levemente inclinado." },
   { id: "pulldown-corda", nome: "Pulldown com corda", grupo: "costas", execucao: "Em pé, braços quase estendidos na polia alta. Leve a corda até as coxas usando as costas, sem flexionar os cotovelos." },
-  { id: "desenvolvimento-halteres", nome: "Desenvolvimento com halteres", grupo: "ombros", secundarios: ["triceps"], gruposFadiga: ["ombros", "triceps"], execucao: "Sentado, halteres na altura das orelhas. Empurre para cima sem bater os halteres e desça controlando." },
+  { id: "desenvolvimento-halteres", nome: "Desenvolvimento com halteres", grupo: "ombros", secundarios: ["triceps"], execucao: "Sentado, halteres na altura das orelhas. Empurre para cima sem bater os halteres e desça controlando." },
   { id: "elevacao-frontal", nome: "Elevação frontal", grupo: "ombros", execucao: "Em pé, eleve o haltere à frente do corpo até a altura do ombro, sem balançar o tronco." },
-  { id: "remada-alta", nome: "Remada alta", grupo: "ombros", secundarios: ["costas"], gruposFadiga: ["ombros", "costas"], execucao: "Barra rente ao corpo, cotovelos acima das mãos. Suba até a altura do peito, sem passar da linha dos ombros." },
+  { id: "remada-alta", nome: "Remada alta", grupo: "ombros", secundarios: ["costas"], execucao: "Barra rente ao corpo, cotovelos acima das mãos. Suba até a altura do peito, sem passar da linha dos ombros." },
   { id: "rosca-direta", nome: "Rosca direta (barra)", grupo: "biceps", execucao: "Em pé, cotovelos fixos ao lado do corpo. Flexione trazendo a barra até o ombro, sem balançar o tronco." },
   { id: "rosca-alternada", nome: "Rosca alternada (halteres)", grupo: "biceps", execucao: "Alterne os braços, girando o punho para cima durante a subida, cotovelos fixos ao lado do corpo." },
   { id: "rosca-martelo", nome: "Rosca martelo", grupo: "biceps", execucao: "Pegada neutra, palmas voltadas uma para a outra. Flexione o cotovelo sem girar o punho." },
   { id: "triceps-frances", nome: "Tríceps francês", grupo: "triceps", execucao: "Haltere ou barra atrás da cabeça, cotovelos apontando para cima. Estenda os braços e volte controlando." },
-  { id: "agachamento-bulgaro", nome: "Agachamento búlgaro", grupo: "quadriceps", secundarios: ["gluteos"], gruposFadiga: ["quadriceps", "gluteos"], execucao: "Pé de trás apoiado no banco. Desça com o tronco firme até a coxa da frente ficar paralela ao chão e suba empurrando o pé da frente." },
-  { id: "avanco", nome: "Avanço (afundo)", grupo: "quadriceps", secundarios: ["gluteos"], gruposFadiga: ["quadriceps", "gluteos"], execucao: "Dê um passo à frente e desça até os dois joelhos formarem cerca de 90°. Volte empurrando o pé da frente." },
-  { id: "hack-squat", nome: "Hack squat", grupo: "quadriceps", secundarios: ["gluteos"], gruposFadiga: ["quadriceps", "gluteos"], execucao: "Costas apoiadas no encosto, pés na plataforma. Desça até cerca de 90° no joelho e suba sem travar." },
+  { id: "agachamento-bulgaro", nome: "Agachamento búlgaro", grupo: "quadriceps", secundarios: ["gluteos"], execucao: "Pé de trás apoiado no banco. Desça com o tronco firme até a coxa da frente ficar paralela ao chão e suba empurrando o pé da frente." },
+  { id: "avanco", nome: "Avanço (afundo)", grupo: "quadriceps", secundarios: ["gluteos"], execucao: "Dê um passo à frente e desça até os dois joelhos formarem cerca de 90°. Volte empurrando o pé da frente." },
+  { id: "hack-squat", nome: "Hack squat", grupo: "quadriceps", secundarios: ["gluteos"], execucao: "Costas apoiadas no encosto, pés na plataforma. Desça até cerca de 90° no joelho e suba sem travar." },
   { id: "elevacao-pelvica", nome: "Elevação pélvica (hip thrust)", grupo: "gluteos", execucao: "Costas apoiadas no banco, barra sobre o quadril. Suba contraindo os glúteos até alinhar tronco e coxas e desça controlando." },
   { id: "cadeira-abdutora", nome: "Cadeira abdutora", grupo: "gluteos", execucao: "Sentado, afaste as pernas contra a resistência da máquina e volte devagar, sem tirar o quadril do assento." },
   { id: "cadeira-adutora", nome: "Cadeira adutora", grupo: "adutores", execucao: "Sentado, aproxime as pernas contra a resistência da máquina e volte devagar, sem tirar o quadril do assento." },
@@ -78,6 +78,21 @@ export const CATALOGO_APARELHOS: readonly AparelhoAcademia[] = [
   { id: "abdominal-polia", nome: "Abdominal na polia", grupo: "abdomen", execucao: "Ajoelhado de frente para a polia alta, corda junto à cabeça. Flexione o tronco levando os cotovelos aos joelhos." },
   { id: "elevacao-pernas", nome: "Elevação de pernas", grupo: "abdomen", pesoCorporal: true, execucao: "Pendurado ou apoiado, eleve as pernas até os quadris flexionarem a 90° e desça sem balançar. Em carga extra, informe só o peso adicionado." },
   { id: "abdominal-infra", nome: "Abdominal infra no solo", grupo: "abdomen", pesoCorporal: true, execucao: "Deitado, pernas estendidas. Eleve o quadril tirando a lombar do chão e desça sem apoiar os pés. Em carga extra, informe só o peso adicionado." },
+  { id: "cadeira-flexora", nome: "Cadeira flexora (sentado)", grupo: "posterior-coxa", execucao: "Sentado, apoio nas coxas travado. Flexione os joelhos levando os calcanhares para baixo e volte controlando, sem tirar o quadril do assento." },
+  { id: "flexora-em-pe", nome: "Flexora em pé (unilateral)", grupo: "posterior-coxa", execucao: "Em pé de frente para a máquina, uma perna por vez. Flexione o joelho levando o calcanhar ao glúteo e volte devagar, sem girar o quadril." },
+  { id: "stiff-halteres", nome: "Stiff (halteres)", grupo: "posterior-coxa", secundarios: ["gluteos"], execucao: "Joelhos levemente flexionados e fixos. Leve o quadril para trás descendo os halteres rente às pernas até sentir o posterior alongar e volte contraindo os glúteos." },
+  { id: "stiff-unilateral", nome: "Stiff unilateral", grupo: "posterior-coxa", secundarios: ["gluteos"], execucao: "Apoie-se em uma perna, joelho levemente flexionado. Incline o tronco e leve a outra perna para trás como contrapeso, descendo o haltere rente à perna, coluna neutra." },
+  { id: "terra-sumo", nome: "Terra sumô", grupo: "posterior-coxa", secundarios: ["gluteos", "quadriceps", "adutores"], execucao: "Pés bem afastados e pontas para fora, pegada estreita entre as pernas. Empurre o chão abrindo os joelhos e estenda o quadril mantendo a barra rente ao corpo." },
+  { id: "bom-dia", nome: "Bom dia (good morning)", grupo: "posterior-coxa", secundarios: ["gluteos", "costas"], execucao: "Barra apoiada nas costas, joelhos levemente flexionados. Leve o quadril para trás inclinando o tronco com a coluna neutra até alongar o posterior e volte." },
+  { id: "flexora-bola", nome: "Mesa flexora com bola", grupo: "posterior-coxa", secundarios: ["gluteos"], execucao: "Deitado de costas, calcanhares sobre a bola e quadril elevado. Flexione os joelhos trazendo a bola em direção ao glúteo e estenda devagar mantendo o quadril alto." },
+  { id: "agachamento-sumo", nome: "Agachamento sumô", grupo: "quadriceps", secundarios: ["gluteos", "adutores"], execucao: "Pés bem afastados e pontas para fora, haltere ou barra à frente do corpo. Desça com o tronco firme e joelhos na direção dos pés e suba empurrando o chão." },
+  { id: "remada-cavalinho", nome: "Remada cavalinho (T-bar)", grupo: "costas", secundarios: ["biceps"], execucao: "Em pé sobre a máquina, tronco inclinado e coluna neutra. Puxe a barra em direção ao peito, cotovelos junto ao corpo, apertando as escápulas, e desça controlando." },
+  { id: "remada-maquina", nome: "Remada na máquina (articulada)", grupo: "costas", secundarios: ["biceps"], execucao: "Peito apoiado no suporte. Puxe as alças em direção ao tronco até as escápulas se aproximarem e volte devagar, sem tirar o peito do apoio." },
+  { id: "remada-neutra", nome: "Remada baixa (pegada neutra)", grupo: "costas", secundarios: ["biceps"], execucao: "Sentado, tronco ereto, triângulo nas mãos. Puxe em direção ao abdômen, cotovelos próximos ao corpo, e volte alongando as costas." },
+  { id: "puxada-neutra", nome: "Puxada com pegada neutra", grupo: "costas", secundarios: ["biceps"], execucao: "Triângulo na polia alta, tronco levemente inclinado. Puxe até o peito levando os cotovelos para baixo e para trás." },
+  { id: "pullover-polia", nome: "Pullover na polia", grupo: "costas", execucao: "Em pé, braços quase estendidos na polia alta, tronco levemente inclinado. Leve a barra em arco até as coxas usando as costas, sem flexionar os cotovelos." },
+  { id: "barra-fixa-supinada", nome: "Barra fixa supinada (chin-up)", grupo: "costas", pesoCorporal: true, secundarios: ["biceps"], execucao: "Pegada com as palmas voltadas para você, na largura dos ombros. Puxe o queixo acima da barra. Em carga extra, informe só o peso adicionado." },
+  { id: "remada-curvada-w", nome: "Remada curvada (barra W)", grupo: "costas", secundarios: ["biceps"], execucao: "Tronco inclinado com a coluna neutra, pegada na barra W. Puxe em direção ao umbigo, cotovelos junto ao corpo, e desça controlando." },
   { id: "bicicleta", nome: "Bicicleta", grupo: "quadriceps", cardio: true, gruposFadiga: ["quadriceps", "posterior-coxa"], execucao: "Banco na altura do quadril, joelho quase estendido no ponto mais baixo do pedal. Mantenha cadência constante e o tronco estável." },
   { id: "escada", nome: "Escada (stair)", grupo: "quadriceps", cardio: true, gruposFadiga: ["quadriceps", "posterior-coxa", "gluteos"], execucao: "Suba os degraus com o tronco ereto, apoiando o pé inteiro e sem se segurar nos corrimãos mais do que o necessário." },
   { id: "corda-pular", nome: "Corda de pular", grupo: "panturrilha", cardio: true, gruposFadiga: ["panturrilha", "quadriceps"], execucao: "Pulos curtos e leves na ponta dos pés, cotovelos junto ao corpo e giro vindo dos punhos. Mantenha ritmo constante." },
@@ -86,8 +101,12 @@ export const CATALOGO_APARELHOS: readonly AparelhoAcademia[] = [
 /** Cada 10 minutos de cardio valem 1 ponto de fadiga em cada grupo envolvido. */
 export const MINUTOS_POR_PONTO_CARDIO = 10;
 
-export function gruposDoAparelho(a: AparelhoAcademia): readonly GrupoMuscular[] {
-  return a.gruposFadiga ?? [a.grupo];
+export const PESO_FADIGA_SECUNDARIA = 0.5;
+
+/** Peso de fadiga por grupo: cardio vale 1 em cada grupo envolvido; musculação, 1 no principal e 0,5 em cada secundário. */
+export function pesosFadigaDoAparelho(a: AparelhoAcademia): [GrupoMuscular, number][] {
+  if (a.gruposFadiga) return a.gruposFadiga.map((g) => [g, 1]);
+  return [[a.grupo, 1], ...(a.secundarios ?? []).map((g): [GrupoMuscular, number] => [g, PESO_FADIGA_SECUNDARIA])];
 }
 
 export function ehCardio(aparelhoId: string): boolean {
@@ -279,14 +298,14 @@ export function seriesPorGrupo(series: SerieAcademia[], hoje: string): Record<Gr
   return total;
 }
 
-/** Série de musculação vale 1 ponto por grupo; cardio vale 1 ponto a cada MINUTOS_POR_PONTO_CARDIO em cada grupo envolvido. */
+/** Série de musculação vale 1 ponto no principal e 0,5 em cada secundário; cardio vale 1 ponto a cada MINUTOS_POR_PONTO_CARDIO em cada grupo envolvido. */
 export function cargasAcademiaPorGrupo(series: SerieAcademia[]): CargasPorGrupo {
   const cargas = cargasVazias();
   for (const s of series) {
     const aparelho = aparelhoPorId(s.aparelhoId);
     if (!aparelho) continue;
     const pontos = pontosDaSerie(s);
-    for (const g of gruposDoAparelho(aparelho)) cargas[g].push({ data: s.data, pontos });
+    for (const [g, peso] of pesosFadigaDoAparelho(aparelho)) cargas[g].push({ data: s.data, pontos: pontos * peso });
   }
   return cargas;
 }

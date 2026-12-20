@@ -169,10 +169,28 @@ describe("cardio", () => {
     }
   });
 
-  it("agachamento livre soma fadiga e meia série em glúteos", () => {
+  it("agachamento livre soma 1 ponto de fadiga no quadríceps e 0,5 em glúteos e posterior", () => {
     const s = serie({ aparelhoId: "agachamento-livre" });
-    expect(cargasAcademiaPorGrupo([s]).gluteos).toEqual([{ data: "2026-12-19", pontos: 1 }]);
-    expect(seriesPorGrupo([s], "2026-12-19")).toMatchObject({ quadriceps: 1, gluteos: 0.5 });
+    const cargas = cargasAcademiaPorGrupo([s]);
+    expect(cargas.quadriceps).toEqual([{ data: "2026-12-19", pontos: 1 }]);
+    expect(cargas.gluteos).toEqual([{ data: "2026-12-19", pontos: 0.5 }]);
+    expect(cargas["posterior-coxa"]).toEqual([{ data: "2026-12-19", pontos: 0.5 }]);
+    expect(seriesPorGrupo([s], "2026-12-19")).toMatchObject({ quadriceps: 1, gluteos: 0.5, "posterior-coxa": 0.5 });
+  });
+
+  it("supino de máquina fatiga tríceps e ombros pela metade", () => {
+    const cargas = cargasAcademiaPorGrupo([serie({})]);
+    expect(cargas.peitoral[0].pontos).toBe(1);
+    expect(cargas.triceps[0].pontos).toBe(0.5);
+    expect(cargas.biceps).toEqual([]);
+  });
+
+  it("leg press conta glúteos e posterior de coxa como secundários", () => {
+    expect(seriesPorGrupo([serie({ aparelhoId: "leg-press" })], "2026-12-19")).toMatchObject({ quadriceps: 1, gluteos: 0.5, "posterior-coxa": 0.5 });
+  });
+
+  it("terra sumô tem posterior como principal e quadríceps, glúteos e adutores como secundários", () => {
+    expect(seriesPorGrupo([serie({ aparelhoId: "terra-sumo" })], "2026-12-19")).toMatchObject({ "posterior-coxa": 1, quadriceps: 0.5, gluteos: 0.5, adutores: 0.5 });
   });
 
   it("corda de pular é cardio e fadiga panturrilha e quadríceps", () => {
