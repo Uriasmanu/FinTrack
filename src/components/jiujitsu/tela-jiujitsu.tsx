@@ -7,11 +7,9 @@ import { Cartao } from "@/components/cartao";
 import { FolhaSessao } from "@/components/jiujitsu/folha-sessao";
 import { FolhaTecnica } from "@/components/jiujitsu/folha-tecnica";
 import { Radar } from "@/components/jiujitsu/radar";
-import { EscolhaProduto } from "@/components/mercado/escolha-produto";
 import { Seletor } from "@/components/seletor";
 import { hojeISO } from "@/lib/datas";
 import {
-  CATALOGO_TECNICAS_BJJ,
   CONTEXTOS_TECNICA,
   dominioPorTipo,
   eixosDoTipo,
@@ -64,8 +62,7 @@ export function TelaJiujitsu() {
   const [contextoEscolhido, setContextoEscolhido] = useState<ContextoRadar>("base");
   const [defesaAtiva, setDefesaAtiva] = useState(false);
   const contexto: NotaRadar = defesaAtiva ? "defesa" : contextoEscolhido;
-  const [folha, setFolha] = useState<{ tecnica?: Tecnica; nomeInicial?: string; tipoInicial?: TipoTecnica } | null>(null);
-  const [catalogoAberto, setCatalogoAberto] = useState(false);
+  const [folha, setFolha] = useState<{ tecnica?: Tecnica } | null>(null);
   const [folhaSessao, setFolhaSessao] = useState(false);
   const cores = useCores();
 
@@ -230,7 +227,7 @@ export function TelaJiujitsu() {
                         { valores: TIPOS_TECNICA.map((t) => dominio[t]), cor: cores.receita, nome: "Domínio" },
                       ]
                     : [
-                        { valores: base.valores, cor: cores.suave, nome: contexto === "defesa" ? "Execução" : "Base" },
+                        { valores: base.valores, cor: cores.suave, nome: contexto === "defesa" ? "Execução" : ROTULOS_CONTEXTO.base },
                         { valores: geral.valores, cor: cores.marca, nome: contexto === "defesa" ? "Defesa" : ROTULOS_CONTEXTO[contexto] },
                       ]
                 }
@@ -350,8 +347,7 @@ export function TelaJiujitsu() {
       {folha ? (
         <FolhaTecnica
           tecnica={folha.tecnica}
-          tipoInicial={folha.tipoInicial ?? tipoAberto ?? "guarda"}
-          nomeInicial={folha.nomeInicial}
+          tipoInicial={tipoAberto ?? "guarda"}
           onFechar={() => setFolha(null)}
           onSalvar={(entrada) => (folha.tecnica ? editarTecnica(folha.tecnica.id, entrada) : adicionarTecnica(entrada))}
           onExcluir={folha.tecnica ? () => excluirTecnica(folha.tecnica!.id) : undefined}
@@ -368,25 +364,9 @@ export function TelaJiujitsu() {
           onSalvar={registrarSessaoJiujitsu}
           ultimaSessao={ultimaSessaoAnterior(dados.sessoesJiujitsu, hoje)}
           hoje={hoje}
-          onAbrirCatalogo={() => {
-            setFolhaSessao(false);
-            setCatalogoAberto(true);
-          }}
+          onCriarTecnica={adicionarTecnica}
         />
       ) : null}
-
-      <EscolhaProduto
-        visivel={catalogoAberto}
-        titulo="Técnicas comuns do BJJ"
-        opcoes={CATALOGO_TECNICAS_BJJ.map((t, i) => ({ valor: String(i), texto: `${t.nome} · ${ROTULOS_TIPO_TECNICA[t.tipo]}` }))}
-        onEscolher={(valor) => {
-          const escolhida = CATALOGO_TECNICAS_BJJ[Number(valor)];
-          setCatalogoAberto(false);
-          setFolha({ nomeInicial: escolhida.nome, tipoInicial: escolhida.tipo });
-        }}
-        onFechar={() => setCatalogoAberto(false)}
-      />
-
     </View>
   );
 }

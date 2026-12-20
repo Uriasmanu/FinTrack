@@ -1,14 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Botao } from "@/components/botao";
+import { Campo } from "@/components/campo";
+import { Chips } from "@/components/chips";
 import { ChipsMulti } from "@/components/chips-multi";
+import { EscolhaProduto } from "@/components/mercado/escolha-produto";
 import { ModalFormulario } from "@/components/modal-formulario";
 import { GRUPOS_MUSCULARES, ROTULOS_GRUPO, type GrupoMuscular } from "@/lib/corpo";
 import { diasEntre } from "@/lib/corpo";
-import { ROTULOS_TIPO_TECNICA, rotuloDiasAtras, TIPOS_TECNICA, tecnicasDoTipo } from "@/lib/jiujitsu";
+import { normalizarTexto } from "@/lib/mercado-produtos";
+import { CATALOGO_TECNICAS_BJJ, ROTULOS_TIPO_TECNICA, rotuloDiasAtras, TIPOS_TECNICA, tecnicasDoTipo } from "@/lib/jiujitsu";
 import { useCores } from "@/tema";
-import type { SessaoJiujitsu, Tecnica } from "@/types";
+import type { EntradaTecnica, SessaoJiujitsu, Tecnica, TipoTecnica } from "@/types";
 
 type Props = {
   tecnicas: Tecnica[];
@@ -19,7 +23,7 @@ type Props = {
   onSalvar: (tecnicaIds: string[], gruposMusculares: GrupoMuscular[], lutei: boolean) => Promise<void>;
   ultimaSessao: SessaoJiujitsu | null;
   hoje: string;
-  onAbrirCatalogo: () => void;
+  onCriarTecnica: (entrada: EntradaTecnica) => Promise<"ok" | "duplicado">;
 };
 
 export function FolhaSessao({
@@ -31,12 +35,18 @@ export function FolhaSessao({
   onSalvar,
   ultimaSessao,
   hoje,
-  onAbrirCatalogo,
+  onCriarTecnica,
 }: Props) {
   const [selecionadas, setSelecionadas] = useState<string[]>(selecionadasHoje);
   const [gruposMusculares, setGruposMusculares] = useState<GrupoMuscular[]>(gruposMuscularesHoje);
   const [lutei, setLutei] = useState(luteiHoje);
   const [salvando, setSalvando] = useState(false);
+  const [adicionando, setAdicionando] = useState(false);
+  const [escolhendoCatalogo, setEscolhendoCatalogo] = useState(false);
+  const [novoNome, setNovoNome] = useState("");
+  const [novoTipo, setNovoTipo] = useState<TipoTecnica>("guarda");
+  const [erroNovo, setErroNovo] = useState<string | undefined>();
+  const [marcarAoAparecer, setMarcarAoAparecer] = useState<{ nome: string; tipo: TipoTecnica } | null>(null);
   const cores = useCores();
 
   const tecnicasAnteriores = (ultimaSessao?.tecnicaIds ?? [])
@@ -47,6 +57,36 @@ export function FolhaSessao({
     setSelecionadas((atual) => [...new Set([...atual, ...tecnicasAnteriores.map((t) => t.id)])]);
     if (ultimaSessao && gruposMusculares.length === 0) setGruposMusculares(ultimaSessao.gruposMusculares);
   }
+
+  useEffect(() => {
+    if (!marcarAoAparecer) return;
+    const alvo = normalizarTexto(marcarAoAparecer.nome);
+    const criada = tecnicas.find((t) => t.tipo === marcarAoAparecer.tipo && normalizarTexto(t.nome) === alvo);
+    if (!criada) return;
+    setSelecionadas((atual) => (atual.includes(criada.id) ? atual : [...atual, criada.id]));
+    setMarcarAoAparecer(null);
+  }, [tecnicas, marcarAoAparecer]);
+
+  async function adicionarPosicao(nome: string, tipo: TipoTecnica) {
+    if (!nome.trim()) {
+      setErroNovo("Informe o nome da posição.");
+      return;
+    }
+    const existente = tecnicas.find((t) => t.tipo === tipo && normalizarTexto(t.nome) === normalizarTexto(nome));
+    if (existente) {
+      setSelecionadas((atual) => (atual.includes(existente.id) ? atual : [...atual, existente.id]));
+    } else {
+      await onCriarTecnica({ nome, tipo, confianca: 0, contextos: {}, finalizei: 0, finalizaram: 0 });
+      setMarcarAoAparecer({ nome, tipo });
+    }
+    setNovoNome("");
+    setErroNovo(undefined);
+    setAdicionando(false);
+  }
+
+  const catalogoDisponivel = CATALOGO_TECNICAS_BJJ.map((t, i) => ({ t, i })).filter(
+    ({ t }) => !tecnicas.some((x) => x.tipo === t.tipo && normalizarTexto(x.nome) === normalizarTexto(t.nome))
+  );
 
   function alternar(id: string) {
     setSelecionadas((atual) => (atual.includes(id) ? atual.filter((a) => a !== id) : [...atual, id]));
@@ -72,7 +112,32 @@ export function FolhaSessao({
           </View>
         ) : null}
       </View>
-      <Text className="text-[13px] text-suave">Marque as técnicas que você treinou ou rolou hoje.</Text>
+      <Text className="text-[13px] text-suave">Marque as posições que você treinou ou rolou hoje. Pode ser mais de uma.</Text>
+
+      <Pressable
+        onPress={() => setAdicionando((v) => !v)}
+        className="flex-row items-center justify-center gap-1.5 rounded-2xl border border-marca py-3 active:opacity-80"
+      >
+        <Ionicons name={adicionando ? "remove" : "add"} size={18} color={cores.marca} />
+        <Text className="text-sm font-bold text-marca">Adicionar posição</Text>
+      </Pressable>
+
+      {adicionando ? (
+        <View className="gap-3 rounded-2xl border border-borda bg-superficie p-3.5">
+          <Pressable onPress={() => setEscolhendoCatalogo(true)} className="flex-row items-center gap-2 active:opacity-70">
+            <Ionicons name="list-outline" size={16} color={cores.marca} />
+            <Text className="text-sm font-semibold text-marca">Escolher do catálogo de posições do BJJ</Text>
+          </Pressable>
+          <Text className="text-xs text-suave">ou crie uma nova:</Text>
+          <Campo rotulo="Nome" valor={novoNome} onChangeText={setNovoNome} erro={erroNovo} />
+          <Chips<TipoTecnica>
+            opcoes={TIPOS_TECNICA.map((t) => ({ valor: t, texto: ROTULOS_TIPO_TECNICA[t] }))}
+            valor={novoTipo}
+            onChange={setNovoTipo}
+          />
+          <Botao titulo="Adicionar e marcar" onPress={() => void adicionarPosicao(novoNome, novoTipo)} />
+        </View>
+      ) : null}
 
       {ultimaSessao && tecnicasAnteriores.length > 0 ? (
         <View className="rounded-2xl border border-borda bg-superficie p-3.5">
@@ -153,7 +218,7 @@ export function FolhaSessao({
           <Text className="text-center text-[12.5px] text-suave">
             Nenhuma técnica cadastrada ainda. Comece escolhendo do catálogo de técnicas comuns do BJJ.
           </Text>
-          <Pressable onPress={onAbrirCatalogo} className="flex-row items-center gap-1.5 rounded-[14px] bg-marca px-4 py-[13px] active:opacity-80">
+          <Pressable onPress={() => { setAdicionando(true); setEscolhendoCatalogo(true); }} className="flex-row items-center gap-1.5 rounded-[14px] bg-marca px-4 py-[13px] active:opacity-80">
             <Ionicons name="list-outline" size={16} color={cores.marcaSobre} />
             <Text className="text-[13.5px] font-extrabold text-marca-sobre">Ver catálogo de técnicas BJJ</Text>
           </Pressable>
@@ -162,6 +227,18 @@ export function FolhaSessao({
 
       <Botao titulo={salvando ? "Salvando..." : "Salvar"} desabilitado={salvando} onPress={() => void salvar()} />
       <Botao titulo="Cancelar" variante="secundario" onPress={onFechar} />
+
+      <EscolhaProduto
+        visivel={escolhendoCatalogo}
+        titulo="Posições comuns do BJJ"
+        opcoes={catalogoDisponivel.map(({ t, i }) => ({ valor: String(i), texto: `${t.nome} · ${ROTULOS_TIPO_TECNICA[t.tipo]}` }))}
+        onEscolher={(valor) => {
+          const escolhida = CATALOGO_TECNICAS_BJJ[Number(valor)];
+          setEscolhendoCatalogo(false);
+          void adicionarPosicao(escolhida.nome, escolhida.tipo);
+        }}
+        onFechar={() => setEscolhendoCatalogo(false)}
+      />
     </ModalFormulario>
   );
 }

@@ -24,7 +24,6 @@ type Props = {
   onFechar: () => void;
   onSalvar: (entrada: EntradaTecnica) => Promise<"ok" | "duplicado">;
   onExcluir?: () => Promise<"ok">;
-  nomeInicial?: string;
 };
 
 function Passo({ rotulo, onPress }: { rotulo: string; onPress: () => void }) {
@@ -78,8 +77,8 @@ function Contador({ titulo, valor, onMais, onDesfazer }: ContadorProps) {
   );
 }
 
-export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExcluir, nomeInicial = "" }: Props) {
-  const [nome, setNome] = useState(tecnica?.nome ?? nomeInicial);
+export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExcluir }: Props) {
+  const [nome, setNome] = useState(tecnica?.nome ?? "");
   const [tipo, setTipo] = useState<TipoTecnica>(tecnica?.tipo ?? tipoInicial);
   const [confianca, setConfianca] = useState(tecnica?.confianca ?? 0);
   const [contextos, setContextos] = useState<Partial<Record<ContextoTecnica, number>>>(tecnica?.contextos ?? {});

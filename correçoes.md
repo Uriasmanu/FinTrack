@@ -230,3 +230,32 @@ Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` dep
 - Cada sessão pode ser marcada como "Lutei"; sessão com luta pesa mais na fadiga muscular.
 - O "Lutei" vai no backup e volta na importação.
 - Não permite marcar luta sem técnica marcada, não mostra "Mais treinada na semana" e não altera o Placar.
+
+---
+
+- [x] Jiu-jitsu: o contexto "Base" do radar passou a se chamar "Faixa branca".
+
+**Raciocínio:** "Base" é a nota de Confiança medida contra faixa branca e parceiro leve; o nome não dizia isso. Troquei o rótulo no único lugar onde ele é definido (`ROTULOS_CONTEXTO.base` em `src/lib/jiujitsu.ts`), e a legenda do radar que escrevia "Base" na mão agora usa o mesmo rótulo, para os dois nunca divergirem. O valor interno `"base"` não mudou, então nenhum dado salvo é afetado.
+
+**Como validar:** Jiu-jitsu > Geral, seletor Contexto: a primeira opção deve ser "Faixa branca". Escolha "Faixa azul": a legenda do radar deve mostrar "Faixa branca" e "Faixa azul".
+
+**Requisito funcional:** o contexto padrão do radar aparece como "Faixa branca"; não altera notas nem dados salvos.
+
+---
+
+- [x] Jiu-jitsu, Treino de hoje: ficou óbvio onde adicionar mais uma posição, e o Treino de hoje é o único lugar para isso.
+
+**Causa:** o único caminho para uma posição nova era o botão do catálogo, que só aparecia com a lista vazia; com técnicas já cadastradas não havia nada visível, e o botão antigo fechava a folha (perdendo o que estava marcado).
+
+**Raciocínio:** botão fixo "Adicionar posição" logo abaixo da instrução, com borda roxa para chamar atenção. Ele abre um painel dentro da própria folha, sem fechá-la: escolher do catálogo de posições do BJJ (só as ainda não cadastradas) ou criar uma nova (nome + tipo). A posição é cadastrada e já vem marcada; se já existia, só é marcada. Posições criadas assim entram com Confiança 0; a nota se ajusta depois na técnica. Como tudo acontece na folha, tirei o fluxo antigo que fechava a folha e abria o catálogo na tela. Analogia: antes, para pôr mais um prato na mesa você tinha que sair da cozinha e voltar; agora o botão está ao lado do prato.
+
+**Mudanças:** `folha-sessao.tsx` (botão, painel, catálogo, `onCriarTecnica`), `tela-jiujitsu.tsx` (removido o catálogo avulso; passa `adicionarTecnica`), `folha-tecnica.tsx` (removida a prop `nomeInicial`, sem uso). O botão "Nova técnica" nas telas de tipo continua, para cadastro/edição completa.
+
+**Como validar:** Jiu-jitsu > Treino de hoje com técnicas já cadastradas: o botão "Adicionar posição" deve estar visível no topo. Toque, escolha do catálogo: a posição aparece marcada na lista. Crie uma nova digitando nome e tipo: aparece marcada. Repita para marcar mais de uma no mesmo dia e salve; a Semana e o contador "N técnicas marcadas" devem refletir. Nome já existente apenas marca a existente.
+
+**Requisito funcional:**
+- O Treino de hoje permite marcar várias posições no mesmo dia.
+- Há um botão "Adicionar posição" sempre visível na folha, que escolhe do catálogo do BJJ ou cria uma nova e já a marca.
+- Posição nova entra com Confiança 0 e sem notas de contexto.
+- Não duplica posição existente (mesmo nome e tipo): só marca.
+- Não permite nome vazio.

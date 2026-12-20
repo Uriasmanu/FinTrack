@@ -28,7 +28,7 @@ export type ContextoRadar = "base" | ContextoTecnica;
 export type NotaRadar = ContextoRadar | "defesa";
 
 export const ROTULOS_CONTEXTO: Record<ContextoRadar, string> = {
-  base: "Base",
+  base: "Faixa branca",
   pesado: "Pesado",
   azul: "Faixa azul",
   roxa: "Faixa roxa",
