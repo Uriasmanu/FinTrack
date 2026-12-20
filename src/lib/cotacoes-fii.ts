@@ -3,6 +3,7 @@ import type { EntradaDividendoFii } from "@/lib/fii";
 export type ResultadoCotacoesFii = {
   precos: Record<string, number>;
   dividendos: Record<string, EntradaDividendoFii[]>;
+  faixas?: Record<string, { minimo: number; maximo: number }>;
   erro?: string;
 };
 
@@ -13,6 +14,8 @@ type RespostaBrapi = {
   results?: {
     symbol?: string;
     regularMarketPrice?: number;
+    fiftyTwoWeekLow?: number;
+    fiftyTwoWeekHigh?: number;
     dividendsData?: { cashDividends?: { rate?: number; paymentDate?: string }[] };
   }[];
 };
@@ -44,13 +47,16 @@ export async function buscarCotacoesFii(tickers: string[], token: string): Promi
     const corpo = (await resposta.json()) as RespostaBrapi;
     const precos: Record<string, number> = {};
     const dividendos: Record<string, EntradaDividendoFii[]> = {};
+    const faixas: Record<string, { minimo: number; maximo: number }> = {};
     for (const r of corpo.results ?? []) {
       if (typeof r.symbol !== "string") continue;
       if (typeof r.regularMarketPrice === "number" && r.regularMarketPrice >= 0) precos[r.symbol] = r.regularMarketPrice;
+      const { fiftyTwoWeekLow: minimo, fiftyTwoWeekHigh: maximo } = r;
+      if (typeof minimo === "number" && typeof maximo === "number" && minimo > 0 && maximo >= minimo) faixas[r.symbol] = { minimo, maximo };
       const lista = dividendosDoAtivo(r);
       if (lista.length > 0) dividendos[r.symbol] = lista;
     }
-    return { precos, dividendos };
+    return { precos, dividendos, faixas };
   } catch {
     return { precos: {}, dividendos: {}, erro: "Não foi possível conectar à internet para buscar as cotações." };
   } finally {

@@ -958,7 +958,7 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (ativos.length === 0) return { atualizados: 0 };
 
     const token = storage.lerTokenBrapi() ?? "";
-    const { precos, dividendos, erro } = await buscarCotacoesFii(
+    const { precos, dividendos, faixas, erro } = await buscarCotacoesFii(
       ativos.map((a) => a.ticker),
       token
     );
@@ -969,7 +969,9 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     const ids = { novoId: gerarId, agora: new Date().toISOString() };
 
     const comPreco = atual.ativosFii.map((a) =>
-      a.ticker in precos ? { ...a, precoAtualCota: precos[a.ticker], precoAtualCotaDaApi: true } : a
+      a.ticker in precos
+        ? { ...a, precoAtualCota: precos[a.ticker], precoAtualCotaDaApi: true, ...(faixas?.[a.ticker] ? { faixa12Meses: faixas[a.ticker] } : {}) }
+        : a
     );
     let fiiState: EstadoFii = { ativosFii: comPreco };
     for (const [ticker, lista] of Object.entries(dividendos)) {

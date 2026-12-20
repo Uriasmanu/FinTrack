@@ -18,6 +18,15 @@ export function precoAtualCota(ativo: AtivoFii): number | null {
   return ativo.precoAtualCota ?? precoMedioCota(ativo);
 }
 
+/** Posição do preço atual entre o mínimo (0) e o máximo (1) de 12 meses; null sem faixa ou sem preço. */
+export function posicaoNaFaixa12Meses(ativo: AtivoFii): number | null {
+  const preco = precoAtualCota(ativo);
+  const faixa = ativo.faixa12Meses;
+  if (preco === null || !faixa) return null;
+  if (faixa.maximo === faixa.minimo) return 0.5;
+  return Math.min(1, Math.max(0, (preco - faixa.minimo) / (faixa.maximo - faixa.minimo)));
+}
+
 export function valorPosicao(ativo: AtivoFii): number | null {
   const preco = precoAtualCota(ativo);
   return preco === null ? null : quantidadeCotasAtual(ativo) * preco;

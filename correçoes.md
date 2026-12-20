@@ -154,3 +154,36 @@ Testes novos; ainda não rodei.
 [linha-ativo-fii.tsx](src/components/investimentos/linha-ativo-fii.tsx): a linha agora mostra "70 cota(s) · R$ 8,44/cota" e, embaixo, a posição total. Reaproveitei `precoAtualCota` (preço atual digitado/da API, ou o preço médio de compra), o mesmo da tela do ativo. Analogia: a etiqueta da prateleira mostra o preço da unidade e o total do carrinho fica logo abaixo.
 Validar: abra Investimentos; cada ativo mostra o preço por cota ao lado da quantidade. Sem preço conhecido, aparece só a quantidade.
 Requisito atualizado em [REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md).
+
+
+---
+
+# Mockups da lista de investimentos
+
+5 opções de como mostrar o preço por cota, em [mockup/](mockup/): `investimentos-1-linha-simples.html` (a que está implementada hoje), `-2-preco-em-destaque`, `-3-tres-colunas`, `-4-rodape` e `-5-selo`. Abra no navegador (largura de celular). Os valores são exemplo. Aguardando sua escolha para ajustar a tela; depois pergunto se posso apagar os mocks.
+
+Você pediu "+5": mais 5 opções (6 a 10), não a escolha da 5. A tela ficou na opção 1 até você decidir.
+
+**Mais 5 mockups (6 a 10)** em [mockup/](mockup/): `investimentos-6-tabela-compacta`, `-7-barra-participacao`, `-8-conta-de-multiplicar`, `-9-grade-duas-colunas` e `-10-expansivel`. Escolha uma (de 1 a 10) para eu aplicar na tela.
+
+**Mais 5 mockups (11 a 15)** em [mockup/](mockup/): `investimentos-11-ordenado-por-posicao`, `-12-variacao-do-preco`, `-13-bolinha-e-preco`, `-14-resumo-no-topo` e `-15-lado-a-lado`. A tela segue na opção 1 até você escolher (de 1 a 15).
+
+**Mais 5 mockups (16 a 20)** em [mockup/](mockup/): `investimentos-16-faixa-lateral`, `-17-duas-linhas-alinhadas`, `-18-chips`, `-19-lista-sem-cartao` e `-20-preco-medio-vs-atual`. A tela segue na opção 1 até você escolher (de 1 a 20).
+
+**Mais 5 mockups (21 a 25)** em [mockup/](mockup/): `investimentos-21-cartao-grande`, `-22-linha-do-tempo-compacta`, `-23-barra-de-preco`, `-24-cabecalho-fixo` e `-25-agrupado-por-faixa-de-preco`. A tela segue na opção 1 até você escolher (de 1 a 25).
+
+**Mais 5 mockups (26 a 30)** em [mockup/](mockup/): `investimentos-26-selo-com-quantidade`, `-27-rotulo-no-valor`, `-28-detalhe-ao-segurar`, `-29-ticker-grande` e `-30-tabela-zebrada`. A tela segue na opção 1 até você escolher (de 1 a 30).
+
+**Mais 5 mockups (31 a 35)** em [mockup/](mockup/): `investimentos-31-semaforo-de-peso`, `-32-duas-colunas-de-texto`, `-33-bloco-de-preco`, `-34-resumo-percentual` e `-35-cartao-com-icone`. A tela segue na opção 1 até você escolher.
+
+---
+
+# Lista de investimentos: opção 23 (barra de preço) com o tipo do fundo
+
+- [x] Opção 23 aplicada, com o tipo (Tijolo) visível
+
+**O que foi feito:** [linha-ativo-fii.tsx](src/components/investimentos/linha-ativo-fii.tsx) segue o mockup 23, agora com o selo do tipo (Tijolo etc.) ao lado do ticker: ticker + tipo + seta de variação, posição à direita, "70 cota(s) · R$ 8,44" embaixo e uma barra com a bolinha do preço atual entre o mínimo e o máximo de 12 meses.
+**De onde vêm o mínimo e o máximo (o mockup tinha valores inventados):** a brapi.dev, que já usamos para o preço, devolve `fiftyTwoWeekLow` e `fiftyTwoWeekHigh` na mesma consulta (confirmei na documentação dela). [cotacoes-fii.ts](src/lib/cotacoes-fii.ts) lê os dois, o store grava em `faixa12Meses` no ativo ([types](src/types/index.ts)) ao atualizar cotações, e [backup.ts](src/lib/backup.ts) guarda e valida o campo. `posicaoNaFaixa12Meses` ([calculos-fii.ts](src/lib/calculos-fii.ts)) calcula onde a bolinha fica. Analogia: um termômetro com a mínima e a máxima do ano, e o preço de hoje é a marcação.
+**Atenção:** a barra só aparece depois de uma atualização de cotações com token da brapi configurado (Configurações); sem isso, a linha mostra o tipo, a quantidade, o preço e a posição, sem barra.
+**Como validar:** abra Investimentos com o token configurado e deixe atualizar; cada ativo mostra a barra com "mín 12m" e "máx 12m". Exporte e importe o backup: a barra continua.
+Teste novo para a leitura da faixa; ainda não rodei. Mocks ainda não apagados.

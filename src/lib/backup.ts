@@ -145,9 +145,14 @@ function normalizarAtivoFii(a: Objeto): DadosApp["ativosFii"][number] | null {
     ...(ehNumeroFinito(a.precoAtualCota) && (a.precoAtualCota as number) >= 0
       ? { precoAtualCota: a.precoAtualCota as number, ...(a.precoAtualCotaDaApi === true ? { precoAtualCotaDaApi: true } : {}) }
       : {}),
+    ...(faixaValida(a.faixa12Meses) ? { faixa12Meses: { minimo: a.faixa12Meses.minimo, maximo: a.faixa12Meses.maximo } } : {}),
     ativo: a.ativo !== false,
     criadoEm: typeof a.criadoEm === "string" ? a.criadoEm : new Date().toISOString(),
   };
+}
+
+function faixaValida(v: unknown): v is { minimo: number; maximo: number } {
+  return ehObjeto(v) && ehNumeroFinito(v.minimo) && ehNumeroFinito(v.maximo) && v.minimo > 0 && v.maximo >= v.minimo;
 }
 
 function normalizarCalibragem(c: Objeto): DadosApp["calibragens"][number] | null {

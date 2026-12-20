@@ -42,6 +42,23 @@ describe("buscarCotacoesFii", () => {
     expect(r.erro).toBeUndefined();
   });
 
+  it("devolve a faixa de 52 semanas só quando mínimo e máximo são válidos", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          results: [
+            { symbol: "XPTO11", regularMarketPrice: 9, fiftyTwoWeekLow: 7.6, fiftyTwoWeekHigh: 9.45 },
+            { symbol: "HGLG11", regularMarketPrice: 140, fiftyTwoWeekLow: 150, fiftyTwoWeekHigh: 120 },
+          ],
+        }),
+      })
+    );
+    const r = await buscarCotacoesFii(["XPTO11", "HGLG11"], "token");
+    expect(r.faixas).toEqual({ XPTO11: { minimo: 7.6, maximo: 9.45 } });
+  });
+
   it("devolve o histórico de dividendos e ignora entradas sem rate ou data válida", async () => {
     vi.stubGlobal(
       "fetch",

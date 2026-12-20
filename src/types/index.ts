@@ -198,6 +198,8 @@ export interface AtivoFii {
   precoAtualCota?: number;
   /** true quando precoAtualCota veio da sincronização automática com a brapi.dev, em vez de digitado manualmente. */
   precoAtualCotaDaApi?: boolean;
+  /** Mínimo e máximo de 12 meses da cota, vindos da brapi.dev na última sincronização. */
+  faixa12Meses?: { minimo: number; maximo: number };
   ativo: boolean;
   criadoEm: string;
 }
