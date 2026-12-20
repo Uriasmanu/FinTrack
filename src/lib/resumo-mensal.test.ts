@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  totaisDoMes, variacaoPercentual, resumoMensal, proximasTransacoes, topCategoriasDespesa,
+  totaisDoMes, variacaoPercentual, resumoMensal, proximasTransacoes, topCategoriasDespesa, ritmoDoMes,
 } from "@/lib/resumo-mensal";
 import { CATEGORIA_GUARDAR, CATEGORIA_TRANSFERENCIA } from "@/lib/categorias-ids";
 import type { Categoria, Transacao } from "@/types";
@@ -120,5 +120,30 @@ describe("topCategoriasDespesa", () => {
   });
   it("mês sem despesas devolve lista vazia", () => {
     expect(topCategoriasDespesa([], categorias, NOV)).toEqual([]);
+  });
+});
+
+describe("ritmoDoMes", () => {
+  it("no mês corrente usa o dia de hoje e marca gasto acima do ritmo", () => {
+    const r = ritmoDoMes({ receitas: 1000, despesas: 800 }, NOV, "2026-11-15");
+    expect(r.diaAtual).toBe(15);
+    expect(r.diasTotais).toBe(30);
+    expect(r.fracaoGasta).toBeCloseTo(0.8);
+    expect(r.status).toBe("acima");
+  });
+  it("gasto perto da fração do mês fica no ritmo", () => {
+    expect(ritmoDoMes({ receitas: 1000, despesas: 520 }, NOV, "2026-11-15").status).toBe("no_ritmo");
+  });
+  it("gasto bem menor que o mês decorrido fica abaixo", () => {
+    expect(ritmoDoMes({ receitas: 1000, despesas: 100 }, NOV, "2026-11-15").status).toBe("abaixo");
+  });
+  it("mês passado conta como inteiro e mês futuro como zero", () => {
+    expect(ritmoDoMes({ receitas: 0, despesas: 0 }, NOV, "2026-12-03").diaAtual).toBe(30);
+    expect(ritmoDoMes({ receitas: 0, despesas: 0 }, NOV, "2026-10-03").diaAtual).toBe(0);
+  });
+  it("sem receita não calcula fração gasta", () => {
+    const r = ritmoDoMes({ receitas: 0, despesas: 50 }, NOV, "2026-11-15");
+    expect(r.fracaoGasta).toBeNull();
+    expect(r.status).toBe("sem_receita");
   });
 });

@@ -149,3 +149,17 @@ export function serieMensalFii(ativo: AtivoFii, meses = 6, agora: Date = new Dat
   }
   return pontos;
 }
+
+export function calcularDividendoEsperadoCarteira(ativos: AtivoFii[]): number {
+  return ativos.reduce((soma, a) => soma + dividendoEsperadoTotal(a), 0);
+}
+
+/** Ativos sem DY calculável (sem preço ou sem dividendo) ficam de fora. */
+export function rankingPorDy(ativos: AtivoFii[]): { ativo: AtivoFii; dy: number }[] {
+  return ativos
+    .flatMap((ativo) => {
+      const dy = dyAnualAtual(ativo);
+      return dy === null ? [] : [{ ativo, dy }];
+    })
+    .sort((a, b) => b.dy - a.dy);
+}

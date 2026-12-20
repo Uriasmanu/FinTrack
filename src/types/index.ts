@@ -101,6 +101,8 @@ export interface Conta {
   banco: string;
   saldoInicial: number;
   tipo: TipoConta;
+  /** Saldo-alvo opcional; vira a barra de progresso no card da conta. */
+  meta?: number;
   dataCriacao?: string;
   criadoEm?: string;
   atualizadoEm?: string;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { gastoPorDepartamento, gastoPorDia } from "@/lib/mercado-graficos";
+import { gastoPorDepartamento, gastoPorDia, resumoMercadoDoMes } from "@/lib/mercado-graficos";
 import type { CompraMercado, ProdutoMercado } from "@/types";
 
 const NOV = { mes: 10, ano: 2026 };
@@ -74,5 +74,23 @@ describe("gastoPorDepartamento", () => {
     const r = gastoPorDepartamento([compra("a", "2026-11-05", [["fantasma", 1, 7]])], produtos, NOV);
     expect(r).toHaveLength(1);
     expect(r[0].departamentoId).toBeNull();
+  });
+});
+
+describe("resumoMercadoDoMes", () => {
+  it("soma o gasto, conta as compras do mês e acha o produto presente em mais compras", () => {
+    const r = resumoMercadoDoMes(
+      [
+        compra("a", "2026-11-02", [["sabao", 1, 10], ["bala", 5, 1]]),
+        compra("b", "2026-11-09", [["bala", 1, 2]]),
+        compra("c", "2026-10-30", [["sabao", 1, 10]]),
+      ],
+      produtos,
+      NOV
+    );
+    expect(r).toEqual({ gasto: 17, compras: 2, maisComprado: "Bala" });
+  });
+  it("mês sem compras não tem mais comprado", () => {
+    expect(resumoMercadoDoMes([], produtos, NOV)).toEqual({ gasto: 0, compras: 0, maisComprado: null });
   });
 });

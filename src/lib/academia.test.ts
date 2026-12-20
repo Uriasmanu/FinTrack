@@ -9,6 +9,7 @@ import {
   fadigaPorGrupo,
   finalizarExecucao,
   formatarDuracao,
+  frequenciaRecente,
   iniciarExecucao,
   nivelPorQuantidade,
   nomeTreinoDuplicado,
@@ -17,6 +18,7 @@ import {
   removerAparelhoExecucao,
   removerSerie,
   removerTreino,
+  resumoHistoricoAparelho,
   rotuloUltimoTreino,
   ultimaSerie,
 } from "@/lib/academia";
@@ -181,8 +183,8 @@ describe("evolucaoPorAparelho", () => {
       serie({ id: "s4", aparelhoId: PUXADA.id, data: "2026-12-19", carga: 50 }),
     ];
     expect(evolucaoPorAparelho(series, SUPINO.id)).toEqual([
-      { data: "2026-12-10", cargaMaxima: 25 },
-      { data: "2026-12-17", cargaMaxima: 35 },
+      { data: "2026-12-10", cargaMaxima: 25, volume: 250 },
+      { data: "2026-12-17", cargaMaxima: 35, volume: 650 },
     ]);
   });
 
@@ -214,5 +216,31 @@ describe("formatarDuracao", () => {
 
   it("mostra horas e minutos acima de uma hora", () => {
     expect(formatarDuracao(65 * 60)).toBe("1h 05min");
+  });
+});
+
+describe("resumoHistoricoAparelho", () => {
+  it("acha o recorde, a variação do primeiro ao último dia e conta os dias", () => {
+    const series = [
+      serie({ id: "s1", data: "2026-12-15", carga: 10 }),
+      serie({ id: "s2", data: "2026-12-17", carga: 14 }),
+      serie({ id: "s3", data: "2026-12-19", carga: 12 }),
+    ];
+    expect(resumoHistoricoAparelho(series, SUPINO.id)).toEqual({ recorde: 14, variacaoDesdeInicio: 20, sessoes: 3 });
+  });
+  it("sem séries não tem recorde nem variação", () => {
+    expect(resumoHistoricoAparelho([], SUPINO.id)).toEqual({ recorde: null, variacaoDesdeInicio: null, sessoes: 0 });
+  });
+});
+
+describe("frequenciaRecente", () => {
+  it("marca os dias com execução concluída, do mais antigo a hoje", () => {
+    const execucoes: ExecucaoTreino[] = [
+      { id: "e1", treinoId: "t1", data: "2026-12-19", aparelhoIds: [], inicio: "", fim: "x" },
+      { id: "e2", treinoId: "t1", data: "2026-12-14", aparelhoIds: [], inicio: "", fim: "x" },
+      { id: "e3", treinoId: "t1", data: "2026-12-18", aparelhoIds: [], inicio: "" },
+      { id: "e4", treinoId: "t2", data: "2026-12-17", aparelhoIds: [], inicio: "", fim: "x" },
+    ];
+    expect(frequenciaRecente(execucoes, "t1", "2026-12-19")).toEqual([false, true, false, false, false, false, true]);
   });
 });

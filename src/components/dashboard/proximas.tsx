@@ -1,6 +1,5 @@
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Cartao } from "@/components/cartao";
 import { useEfetivar } from "@/components/carro/use-efetivar";
 import { BolinhaCategoria } from "@/components/icone-categoria";
 import { formatarData, formatarMoeda } from "@/lib/calculos";
@@ -16,15 +15,15 @@ export function Proximas({ transacoes, categorias, periodo, hoje }: Props) {
   const lista = proximasTransacoes(transacoes, periodo, hoje);
 
   return (
-    <Cartao>
-      <View className="flex-row items-center justify-between">
-        <Text className="text-sm font-semibold text-suave">Próximas transações</Text>
+    <View>
+      <View className="mb-3.5 flex-row items-center justify-between">
+        <Text className="text-sm font-bold text-texto">Próximas transações</Text>
         <Pressable onPress={() => router.push("/transacoes" as never)}>
-          <Text className="text-sm font-semibold text-marca">Ver extrato</Text>
+          <Text className="text-xs font-semibold text-marca">Ver extrato ›</Text>
         </Pressable>
       </View>
       {lista.length === 0 ? (
-        <Text className="text-suave">Nenhuma transação pendente</Text>
+        <Text className="py-1 text-[13px] text-suave">Nenhuma transação pendente</Text>
       ) : (
         lista.map((t) => {
           const categoria = categorias.find((c) => c.id === t.categoriaId);
@@ -50,6 +49,6 @@ export function Proximas({ transacoes, categorias, periodo, hoje }: Props) {
         })
       )}
       {folha}
-    </Cartao>
+    </View>
   );
 }

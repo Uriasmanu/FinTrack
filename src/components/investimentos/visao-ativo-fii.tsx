@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ModalFormulario } from "@/components/modal-formulario";
 import { alertar, confirmar } from "@/components/confirmacao";
+import { CartaoAtivoFii } from "@/components/investimentos/cartao-ativo-fii";
 import { GraficoFii } from "@/components/investimentos/grafico-fii";
 import { formatarMoeda, formatarData } from "@/lib/calculos";
 import {
@@ -25,6 +26,8 @@ type Props = {
   onRegistrarDividendo: () => void;
   onEditar: () => void;
   onExcluir: () => void;
+  onEditarDividendoEsperado: (valorPorCota: number) => Promise<void>;
+  onEditarPrecoAtual: (precoCota: number) => Promise<void>;
   onExcluirCompra: (compraId: string) => Promise<void>;
   onExcluirDividendo: (dividendoId: string) => Promise<void>;
 };
@@ -39,6 +42,8 @@ export function VisaoAtivoFii({
   onRegistrarDividendo,
   onEditar,
   onExcluir,
+  onEditarDividendoEsperado,
+  onEditarPrecoAtual,
   onExcluirCompra,
   onExcluirDividendo,
 }: Props) {
@@ -135,6 +140,13 @@ export function VisaoAtivoFii({
         <AcaoRapida icone="create-outline" rotulo="Editar" onPress={onEditar} />
         <AcaoRapida icone="trash-outline" rotulo="Excluir" onPress={onExcluir} cor={cores.despesa} />
       </View>
+
+      <CartaoAtivoFii
+        key={ativo.id}
+        ativo={ativo}
+        onEditarDividendoEsperado={onEditarDividendoEsperado}
+        onEditarPrecoAtual={onEditarPrecoAtual}
+      />
 
       <View className="flex-row gap-2">
         <AbaCompacta rotulo="Compras" ativa={aba === "compras"} onPress={() => setAba("compras")} />

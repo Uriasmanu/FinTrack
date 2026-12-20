@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  calcularDividendoEsperadoCarteira,
   calcularDyMedioCarteira,
   calcularTotalDividendosAnual,
   calcularTotalDividendosMensal,
@@ -12,6 +13,7 @@ import {
   precoAtualCota,
   precoMedioCota,
   quantidadeCotasAtual,
+  rankingPorDy,
   ultimoDividendoPorCota,
   valorPosicao,
   variacaoDividendo,
@@ -195,5 +197,18 @@ describe("carteira", () => {
   it("carteira vazia não quebra e devolve zero", () => {
     expect(calcularValorCarteiraFii([])).toBe(0);
     expect(calcularDyMedioCarteira([])).toBe(0);
+  });
+});
+
+describe("rankingPorDy e calcularDividendoEsperadoCarteira", () => {
+  const alto = ativo({ id: "alto", compras: [compra({ precoCota: 10 })], dividendos: [dividendo({ valorPorCota: 0.2 })] });
+  const baixo = ativo({ id: "baixo", compras: [compra({ precoCota: 100 })], dividendos: [dividendo({ valorPorCota: 0.5 })] });
+  const semDividendo = ativo({ id: "sem", compras: [compra({ precoCota: 50 })] });
+
+  it("ordena pelo DY anual e descarta quem não tem DY", () => {
+    expect(rankingPorDy([baixo, semDividendo, alto]).map((r) => r.ativo.id)).toEqual(["alto", "baixo"]);
+  });
+  it("soma o dividendo esperado de toda a carteira", () => {
+    expect(calcularDividendoEsperadoCarteira([alto, baixo, semDividendo])).toBeCloseTo(7);
   });
 });

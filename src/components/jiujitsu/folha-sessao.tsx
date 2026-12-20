@@ -5,9 +5,10 @@ import { Botao } from "@/components/botao";
 import { ChipsMulti } from "@/components/chips-multi";
 import { ModalFormulario } from "@/components/modal-formulario";
 import { GRUPOS_MUSCULARES, ROTULOS_GRUPO, type GrupoMuscular } from "@/lib/corpo";
-import { ROTULOS_TIPO_TECNICA, TIPOS_TECNICA, tecnicasDoTipo } from "@/lib/jiujitsu";
+import { diasEntre } from "@/lib/corpo";
+import { ROTULOS_TIPO_TECNICA, rotuloDiasAtras, TIPOS_TECNICA, tecnicasDoTipo } from "@/lib/jiujitsu";
 import { useCores } from "@/tema";
-import type { Tecnica } from "@/types";
+import type { SessaoJiujitsu, Tecnica } from "@/types";
 
 type Props = {
   tecnicas: Tecnica[];
@@ -15,13 +16,34 @@ type Props = {
   gruposMuscularesHoje: GrupoMuscular[];
   onFechar: () => void;
   onSalvar: (tecnicaIds: string[], gruposMusculares: GrupoMuscular[]) => Promise<void>;
+  ultimaSessao: SessaoJiujitsu | null;
+  hoje: string;
+  onAbrirCatalogo: () => void;
 };
 
-export function FolhaSessao({ tecnicas, selecionadasHoje, gruposMuscularesHoje, onFechar, onSalvar }: Props) {
+export function FolhaSessao({
+  tecnicas,
+  selecionadasHoje,
+  gruposMuscularesHoje,
+  onFechar,
+  onSalvar,
+  ultimaSessao,
+  hoje,
+  onAbrirCatalogo,
+}: Props) {
   const [selecionadas, setSelecionadas] = useState<string[]>(selecionadasHoje);
   const [gruposMusculares, setGruposMusculares] = useState<GrupoMuscular[]>(gruposMuscularesHoje);
   const [salvando, setSalvando] = useState(false);
   const cores = useCores();
+
+  const tecnicasAnteriores = (ultimaSessao?.tecnicaIds ?? [])
+    .map((id) => tecnicas.find((t) => t.id === id))
+    .filter((t): t is Tecnica => t !== undefined);
+
+  function repetirAnterior() {
+    setSelecionadas((atual) => [...new Set([...atual, ...tecnicasAnteriores.map((t) => t.id)])]);
+    if (ultimaSessao && gruposMusculares.length === 0) setGruposMusculares(ultimaSessao.gruposMusculares);
+  }
 
   function alternar(id: string) {
     setSelecionadas((atual) => (atual.includes(id) ? atual.filter((a) => a !== id) : [...atual, id]));
@@ -47,7 +69,26 @@ export function FolhaSessao({ tecnicas, selecionadasHoje, gruposMuscularesHoje, 
           </View>
         ) : null}
       </View>
-      <Text className="text-xs text-suave">Marque as técnicas que você treinou ou rolou hoje.</Text>
+      <Text className="text-[13px] text-suave">Marque as técnicas que você treinou ou rolou hoje.</Text>
+
+      {ultimaSessao && tecnicasAnteriores.length > 0 ? (
+        <View className="rounded-2xl border border-borda bg-superficie p-3.5">
+          <Text className="mb-2 text-xs font-bold uppercase text-suave">
+            Último treino ({rotuloDiasAtras(diasEntre(ultimaSessao.data, hoje)).toLowerCase()})
+          </Text>
+          <View className="flex-row flex-wrap gap-1.5">
+            {tecnicasAnteriores.map((t) => (
+              <Text key={t.id} className="rounded-full bg-elevada px-3 py-1.5 text-xs text-texto">
+                {t.nome}
+              </Text>
+            ))}
+          </View>
+          <Pressable onPress={repetirAnterior} className="mt-2.5 flex-row items-center justify-center gap-1.5 rounded-xl bg-marca py-[11px] active:opacity-80">
+            <Ionicons name="repeat-outline" size={15} color={cores.marcaSobre} />
+            <Text className="text-[13px] font-bold text-marca-sobre">Repetir as mesmas técnicas</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {TIPOS_TECNICA.map((tipo) => {
         const doTipo = tecnicasDoTipo(tecnicas, tipo);
@@ -74,11 +115,17 @@ export function FolhaSessao({ tecnicas, selecionadasHoje, gruposMuscularesHoje, 
         );
       })}
       {tecnicas.length === 0 ? (
-        <View className="items-center gap-2 rounded-2xl border border-dashed border-borda p-6">
-          <Ionicons name="add-circle-outline" size={28} color={cores.suave} />
-          <Text className="text-center text-sm text-suave">
-            Nenhuma técnica cadastrada ainda. Cadastre uma em "Geral" — ao criar, dá pra escolher de uma lista de técnicas comuns do BJJ.
+        <View className="items-center gap-2.5 rounded-[18px] border border-borda p-[22px]">
+          <View className="h-[52px] w-[52px] items-center justify-center rounded-[18px] bg-marca-clara">
+            <Ionicons name="book-outline" size={22} color={cores.marca} />
+          </View>
+          <Text className="text-center text-[12.5px] text-suave">
+            Nenhuma técnica cadastrada ainda. Comece escolhendo do catálogo de técnicas comuns do BJJ.
           </Text>
+          <Pressable onPress={onAbrirCatalogo} className="flex-row items-center gap-1.5 rounded-[14px] bg-marca px-4 py-[13px] active:opacity-80">
+            <Ionicons name="list-outline" size={16} color={cores.marcaSobre} />
+            <Text className="text-[13.5px] font-extrabold text-marca-sobre">Ver catálogo de técnicas BJJ</Text>
+          </Pressable>
         </View>
       ) : null}
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { montarExtrato, filtrosValidos, type FiltrosTransacao } from "@/lib/extrato";
+import { agruparPorCategoria, montarExtrato, filtrosValidos, type FiltrosTransacao } from "@/lib/extrato";
 import type { Conta, Transacao } from "@/types";
 
 const c1: Conta = { id: "c1", banco: "Itaú", saldoInicial: 1000, tipo: "corrente" };
@@ -107,5 +107,19 @@ describe("filtrosValidos", () => {
   it("volta para todas quando a conta ou a categoria foi excluída", () => {
     const f = { ...todos, contaId: "excluida", categoriaId: "sumiu", busca: "x" };
     expect(filtrosValidos(f, [c1], categorias)).toEqual({ ...todos, busca: "x" });
+  });
+});
+
+describe("agruparPorCategoria", () => {
+  it("soma com sinal por categoria e ordena pelo maior movimento", () => {
+    const grupos = agruparPorCategoria([
+      tx({ id: "x1", valor: 30, categoriaId: "catM", data: "2026-11-02" }),
+      tx({ id: "x2", valor: 20, categoriaId: "catM", data: "2026-11-05" }),
+      tx({ id: "x3", tipo: "receita", valor: 500, categoriaId: "catS" }),
+      tx({ id: "x4", tipo: "receita", valor: 10, categoriaId: "catM" }),
+    ]);
+    expect(grupos.map((g) => g.categoriaId)).toEqual(["catS", "catM"]);
+    expect(grupos[1].total).toBe(-40);
+    expect(grupos[1].transacoes.map((t) => t.id)).toEqual(["x2", "x4", "x1"]);
   });
 });

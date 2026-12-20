@@ -24,6 +24,7 @@ type Props = {
   onFechar: () => void;
   onSalvar: (entrada: EntradaTecnica) => Promise<"ok" | "duplicado">;
   onExcluir?: () => Promise<"ok">;
+  abrirCatalogo?: boolean;
 };
 
 function Passo({ rotulo, onPress }: { rotulo: string; onPress: () => void }) {
@@ -77,7 +78,7 @@ function Contador({ titulo, valor, onMais, onDesfazer }: ContadorProps) {
   );
 }
 
-export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExcluir }: Props) {
+export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExcluir, abrirCatalogo = false }: Props) {
   const [nome, setNome] = useState(tecnica?.nome ?? "");
   const [tipo, setTipo] = useState<TipoTecnica>(tecnica?.tipo ?? tipoInicial);
   const [confianca, setConfianca] = useState(tecnica?.confianca ?? 0);
@@ -88,7 +89,7 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
   const [finalizaram, setFinalizaram] = useState(tecnica?.finalizaram ?? 0);
   const [erro, setErro] = useState<string | undefined>();
   const [salvando, setSalvando] = useState(false);
-  const [escolhendoCatalogo, setEscolhendoCatalogo] = useState(false);
+  const [escolhendoCatalogo, setEscolhendoCatalogo] = useState(abrirCatalogo);
 
   const ehFinalizacao = tipo === "finalizacao";
 

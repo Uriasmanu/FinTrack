@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { Pressable, Switch, Text, TextInput, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import * as DocumentPicker from "expo-document-picker";
 import * as Sharing from "expo-sharing";
 import { File, Paths } from "expo-file-system";
 import { Botao } from "@/components/botao";
-import { Campo } from "@/components/campo";
 import { alertar, confirmar, escolher } from "@/components/confirmacao";
-import { Interruptor } from "@/components/interruptor";
 import { RolagemSegura } from "@/components/pagina";
 import { storage } from "@/lib/storage";
 import { parseBackup } from "@/lib/backup";
@@ -14,6 +13,7 @@ import { configCarro } from "@/lib/carro";
 import { hojeISO } from "@/lib/datas";
 import { notificacoesPermitidas } from "@/lib/notificacoes";
 import { useFinanceStore } from "@/stores/useFinanceStore";
+import { useCores } from "@/tema";
 import type { Config } from "@/types";
 
 type Escolha = "cancelar" | "exportar" | "substituir";
@@ -89,13 +89,67 @@ async function importar() {
   await substituir(texto);
 }
 
+function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <View>
+      <Text className="px-1.5 pb-1.5 text-xs font-bold uppercase text-suave">{titulo}</Text>
+      {children}
+    </View>
+  );
+}
+
+function Bloco({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <View className={`overflow-hidden rounded-[14px] border border-borda bg-superficie ${className}`}>{children}</View>;
+}
+
+function Linha({ rotulo, primeira, children }: { rotulo: string; primeira?: boolean; children: ReactNode }) {
+  return (
+    <View className={`flex-row items-center justify-between gap-2.5 px-3.5 py-3 ${primeira ? "" : "border-t border-borda"}`}>
+      <Text className="flex-1 text-[15px] text-texto">{rotulo}</Text>
+      {children}
+    </View>
+  );
+}
+
+function BotaoGrupo({ titulo, onPress }: { titulo: string; onPress: () => void }) {
+  return (
+    <Bloco className="mt-2.5">
+      <Pressable onPress={onPress} className="p-3.5 active:bg-elevada">
+        <Text className="text-center text-[15px] font-bold text-marca">{titulo}</Text>
+      </Pressable>
+    </Bloco>
+  );
+}
+
+function CampoInline(props: { valor: string; onChangeText: (v: string) => void; placeholder?: string; teclado?: "default" | "number-pad" }) {
+  const cores = useCores();
+  return (
+    <TextInput
+      value={props.valor}
+      onChangeText={props.onChangeText}
+      placeholder={props.placeholder}
+      placeholderTextColor={cores.suave}
+      keyboardType={props.teclado ?? "default"}
+      className="min-w-[70px] py-0 text-right text-sm text-suave"
+    />
+  );
+}
+
+function mascararToken(token: string): string {
+  if (!token) return "Não informado";
+  return `••••••${token.slice(-4)}`;
+}
+
 function SecaoCotacoesFii() {
+  const cores = useCores();
   const [token, setToken] = useState(() => storage.lerTokenBrapi() ?? "");
+  const [editando, setEditando] = useState(false);
   const [salvo, setSalvo] = useState(false);
 
   function salvar() {
     storage.salvarTokenBrapi(token);
     setSalvo(true);
+    setEditando(false);
   }
 
   function editarToken(v: string) {
@@ -104,22 +158,43 @@ function SecaoCotacoesFii() {
   }
 
   return (
-    <View className="gap-3 pt-4">
-      <Text className="text-sm font-semibold text-suave">Cotações de FII</Text>
-      <Text className="text-sm text-suave">
-        Token gratuito da brapi.dev (brapi.dev/dashboard), usado pra atualizar o preço da cota e importar o
-        histórico de dividendos dos FIIs automaticamente ao abrir a tela de Investimentos.
-      </Text>
-      <Campo rotulo="Token brapi.dev" valor={token} onChangeText={editarToken} placeholder="Opcional" />
-      {salvo ? <Text className="text-sm text-receita">Token salvo.</Text> : null}
-      <Botao titulo="Salvar token" variante="secundario" onPress={salvar} />
-    </View>
+    <Grupo titulo="Cotações de FII">
+      <Bloco>
+        <Text className="px-3.5 pb-0.5 pt-2 text-xs leading-5 text-suave">
+          Para atualizar cotações e dividendos de FIIs automaticamente, informe um token gratuito da brapi.dev. Crie o seu em
+          brapi.dev/dashboard.
+        </Text>
+        <Pressable onPress={() => setEditando(true)} disabled={editando}>
+          <Linha rotulo="Token brapi.dev">
+            {editando ? (
+              <TextInput
+                value={token}
+                onChangeText={editarToken}
+                autoFocus
+                autoCapitalize="none"
+                placeholder="Opcional"
+                placeholderTextColor={cores.suave}
+                className="min-w-[140px] py-0 text-right text-sm text-texto"
+              />
+            ) : (
+              <View className="flex-row items-center gap-1.5">
+                <Text className="text-sm text-suave">{mascararToken(token)}</Text>
+                <Ionicons name="chevron-forward" size={14} color={cores.suave} />
+              </View>
+            )}
+          </Linha>
+        </Pressable>
+      </Bloco>
+      {salvo ? <Text className="px-3.5 pt-2 text-xs text-receita">Token salvo.</Text> : null}
+      <BotaoGrupo titulo="Salvar token" onPress={salvar} />
+    </Grupo>
   );
 }
 
 function SecaoLembretes() {
   const config = useFinanceStore((s) => s.dados?.config);
   const atualizarConfig = useFinanceStore((s) => s.atualizarConfig);
+  const cores = useCores();
   const atual = config ? configCarro(config) : null;
   const [hora, setHora] = useState(atual?.horaLembrete ?? "");
   const [intervalo, setIntervalo] = useState(String(atual?.intervaloCalibragemDias ?? ""));
@@ -155,21 +230,30 @@ function SecaoLembretes() {
   }
 
   return (
-    <View className="gap-3 pt-4">
-      <Text className="text-sm font-semibold text-suave">Lembretes</Text>
-      <Interruptor
-        rotulo="Avisar de pagamentos e calibragem"
-        valor={atual.lembretesAtivos}
-        onChange={(lembretesAtivos) => void gravar({ lembretesAtivos })}
-      />
+    <Grupo titulo="Lembretes">
+      <Bloco>
+        <Linha rotulo="Avisar de pagamentos e calibragem" primeira>
+          <Switch
+            value={atual.lembretesAtivos}
+            onValueChange={(lembretesAtivos) => void gravar({ lembretesAtivos })}
+            trackColor={{ false: cores.elevada, true: cores.marca }}
+            thumbColor={atual.lembretesAtivos ? cores.marcaSobre : cores.suave}
+            ios_backgroundColor={cores.elevada}
+          />
+        </Linha>
+        <Linha rotulo="Horário do aviso">
+          <CampoInline valor={hora} onChangeText={setHora} placeholder="09:00" />
+        </Linha>
+        <Linha rotulo="Calibrar a cada (dias)">
+          <CampoInline valor={intervalo} onChangeText={setIntervalo} teclado="number-pad" />
+        </Linha>
+      </Bloco>
       {atual.lembretesAtivos && !permitido ? (
-        <Text className="text-sm text-alerta">As notificações estão bloqueadas. Permita-as nas configurações do Android.</Text>
+        <Text className="px-3.5 pt-2 text-xs text-alerta">As notificações estão bloqueadas. Permita-as nas configurações do Android.</Text>
       ) : null}
-      <Campo rotulo="Horário do aviso" valor={hora} onChangeText={setHora} placeholder="09:00" />
-      <Campo rotulo="Calibrar a cada (dias)" valor={intervalo} onChangeText={setIntervalo} teclado="number-pad" />
-      {erro ? <Text className="text-sm text-despesa">{erro}</Text> : null}
-      <Botao titulo="Salvar lembretes" variante="secundario" onPress={salvar} />
-    </View>
+      {erro ? <Text className="px-3.5 pt-2 text-xs text-despesa">{erro}</Text> : null}
+      <BotaoGrupo titulo="Salvar lembretes" onPress={salvar} />
+    </Grupo>
   );
 }
 
@@ -177,13 +261,17 @@ export default function Configuracoes() {
   const [corrompido] = useState(() => storage.lerDadosCorrompidos());
 
   return (
-    <RolagemSegura className="flex-1 bg-fundo" contentContainerClassName="gap-3 p-4">
+    <RolagemSegura className="flex-1 bg-fundo" contentContainerClassName="gap-[26px] px-4 pt-2">
       <SecaoLembretes />
       <SecaoCotacoesFii />
-      <Botao titulo="Exportar backup" onPress={() => void exportar()} />
-      <Botao titulo="Importar backup" onPress={() => void importar()} />
+      <Grupo titulo="Dados">
+        <View className="gap-2.5">
+          <Botao titulo="Exportar backup" onPress={() => void exportar()} />
+          <Botao titulo="Importar backup" onPress={() => void importar()} />
+        </View>
+      </Grupo>
       {corrompido ? (
-        <View className="gap-2 pt-4">
+        <View className="gap-2">
           <Text className="text-sm text-suave">
             Dados ilegíveis foram encontrados num carregamento anterior. A cópia foi guardada e pode ser exportada.
           </Text>

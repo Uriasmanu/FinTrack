@@ -10,12 +10,15 @@ import {
   nomeDuplicado,
   registrarSessao,
   removerTecnica,
+  resumoJiujitsu,
+  rotuloDiasAtras,
   ROTULOS_TIPO_TECNICA,
   somarContador,
   substituirTecnica,
   TIPOS_TECNICA,
   tecnicasDoTipo,
   trocaApagaContadores,
+  ultimaSessaoAnterior,
 } from "@/lib/jiujitsu";
 import type { SessaoJiujitsu, Tecnica, TipoTecnica } from "@/types";
 
@@ -227,5 +230,38 @@ describe("fadigaJiujitsuPorGrupo", () => {
     expect(r.abdomen).toBe(2);
     expect(r.quadriceps).toBe(0);
     expect(r.costas).toBe(0);
+  });
+});
+
+describe("resumoJiujitsu", () => {
+  const sessao = (id: string, data: string, tecnicaIds: string[]): SessaoJiujitsu => ({ id, data, tecnicaIds, gruposMusculares: [] });
+  const defesa = tec("def", "Defesa de costas", "controle", 0, { soDefesa: true });
+
+  it("conta técnicas, tira só-defesa da média e acha a mais treinada nos últimos 7 dias", () => {
+    const r = resumoJiujitsu(
+      [gf, pa, defesa],
+      [sessao("s1", "2026-12-17", ["gf", "pa"]), sessao("s2", "2026-12-15", ["pa"]), sessao("s3", "2026-12-01", ["gf", "gf"])],
+      "2026-12-19"
+    );
+    expect(r.totalTecnicas).toBe(3);
+    expect(r.confiancaMedia).toBe(6);
+    expect(r.diasDesdeUltimoTreino).toBe(2);
+    expect(r.maisTreinadaSemana?.tecnica.id).toBe("pa");
+    expect(r.maisTreinadaSemana?.vezes).toBe(2);
+  });
+  it("sem técnicas nem sessões devolve vazios", () => {
+    expect(resumoJiujitsu([], [], "2026-12-19")).toEqual({
+      totalTecnicas: 0,
+      confiancaMedia: null,
+      diasDesdeUltimoTreino: null,
+      maisTreinadaSemana: null,
+    });
+  });
+  it("ultimaSessaoAnterior ignora a sessão de hoje", () => {
+    const s = ultimaSessaoAnterior([sessao("h", "2026-12-19", ["gf"]), sessao("a", "2026-12-16", ["pa"])], "2026-12-19");
+    expect(s?.id).toBe("a");
+  });
+  it("rotuloDiasAtras", () => {
+    expect([0, 1, 4].map(rotuloDiasAtras)).toEqual(["Hoje", "Ontem", "há 4 dias"]);
   });
 });

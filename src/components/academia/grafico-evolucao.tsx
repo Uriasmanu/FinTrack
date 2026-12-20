@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
-import Svg, { Circle, Line, Polyline, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Defs, Line, LinearGradient, Polygon, Polyline, Stop, Text as SvgText } from "react-native-svg";
 import { useCores } from "@/tema";
 import type { PontoEvolucao } from "@/lib/academia";
 
@@ -10,9 +10,11 @@ const MARGEM_DIREITA = 12;
 const MARGEM_TOPO = 16;
 const MARGEM_BASE = 24;
 
-type Props = { pontos: PontoEvolucao[] };
+export type MetricaEvolucao = "carga" | "volume";
 
-export function GraficoEvolucao({ pontos }: Props) {
+type Props = { pontos: PontoEvolucao[]; metrica?: MetricaEvolucao };
+
+export function GraficoEvolucao({ pontos, metrica = "carga" }: Props) {
   const cores = useCores();
   const [largura, setLargura] = useState(0);
   const [selecionado, setSelecionado] = useState<number | null>(null);
@@ -25,15 +27,19 @@ export function GraficoEvolucao({ pontos }: Props) {
     );
   }
 
-  const cargaMaxima = Math.max(...pontos.map((p) => p.cargaMaxima));
-  const topoEscala = cargaMaxima > 0 ? cargaMaxima * 1.15 : 1;
+  const valor = (p: PontoEvolucao) => (metrica === "carga" ? p.cargaMaxima : p.volume);
+  const maximo = Math.max(...pontos.map(valor));
+  const topoEscala = maximo > 0 ? maximo * 1.15 : 1;
   const areaLargura = Math.max(largura - MARGEM_ESQUERDA - MARGEM_DIREITA, 0);
   const areaAltura = ALTURA - MARGEM_TOPO - MARGEM_BASE;
 
   const x = (i: number) => MARGEM_ESQUERDA + (pontos.length === 1 ? areaLargura / 2 : (i / (pontos.length - 1)) * areaLargura);
   const y = (carga: number) => MARGEM_TOPO + areaAltura - (carga / topoEscala) * areaAltura;
 
-  const linha = pontos.map((p, i) => `${x(i)},${y(p.cargaMaxima)}`).join(" ");
+  const linha = pontos.map((p, i) => `${x(i)},${y(valor(p))}`).join(" ");
+  const base = ALTURA - MARGEM_BASE;
+  const area = `${linha} ${x(pontos.length - 1)},${base} ${x(0)},${base}`;
+  const ultimo = pontos.length - 1;
 
   return (
     <View className="gap-2" onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
@@ -54,13 +60,20 @@ export function GraficoEvolucao({ pontos }: Props) {
           <SvgText x={2} y={ALTURA - MARGEM_BASE + 4} fontSize={10} fill={cores.suave}>
             0kg
           </SvgText>
+          <Defs>
+            <LinearGradient id="preenchimento" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={cores.marca} stopOpacity={0.35} />
+              <Stop offset="1" stopColor={cores.marca} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Polygon points={area} fill="url(#preenchimento)" />
           <Polyline points={linha} fill="none" stroke={cores.marca} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
           {pontos.map((p, i) => (
             <Circle
               key={p.data}
               cx={x(i)}
-              cy={y(p.cargaMaxima)}
-              r={i === selecionado ? 7 : 5}
+              cy={y(valor(p))}
+              r={i === selecionado || (selecionado === null && i === ultimo) ? 6 : 3.5}
               fill={cores.marca}
               onPress={() => setSelecionado(i)}
             />
@@ -79,7 +92,7 @@ export function GraficoEvolucao({ pontos }: Props) {
       )}
       {selecionado !== null ? (
         <Text className="text-center text-sm font-semibold text-texto">
-          {pontos[selecionado].data} · {pontos[selecionado].cargaMaxima}kg
+          {pontos[selecionado].data} · {Math.round(valor(pontos[selecionado]))}kg{metrica === "volume" ? " de volume" : ""}
         </Text>
       ) : null}
     </View>

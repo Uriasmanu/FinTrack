@@ -12,7 +12,7 @@ import type { Conta, TipoConta } from "@/types";
 type Props = {
   inicial?: Conta;
   onFechar: () => void;
-  onSalvar: (dados: { banco: string; saldoInicial: number; tipo: TipoConta }) => Promise<void>;
+  onSalvar: (dados: { banco: string; saldoInicial: number; tipo: TipoConta; meta: number | undefined }) => Promise<void>;
 };
 
 const TIPOS = (Object.keys(ROTULO_TIPO_CONTA) as TipoConta[]).map((valor) => ({
@@ -24,13 +24,18 @@ export function FormularioConta({ inicial, onFechar, onSalvar }: Props) {
   const [banco, setBanco] = useState(inicial?.banco ?? "");
   const [saldoInicial, setSaldoInicial] = useState(inicial ? String(inicial.saldoInicial).replace(".", ",") : "0");
   const [tipo, setTipo] = useState<TipoConta>(inicial?.tipo ?? "corrente");
+  const [meta, setMeta] = useState(inicial?.meta ? String(inicial.meta).replace(".", ",") : "");
+  const [erroMeta, setErroMeta] = useState<string | undefined>();
   const [erros, setErros] = useState<ReturnType<typeof validarConta>>({});
   const [salvando, setSalvando] = useState(false);
 
   async function salvar() {
     const encontrados = validarConta({ banco, saldoInicial });
     setErros(encontrados);
-    if (Object.keys(encontrados).length > 0) return;
+    const metaNumero = meta.trim() === "" ? undefined : valorDigitado(meta);
+    const metaInvalida = metaNumero !== undefined && (!Number.isFinite(metaNumero) || metaNumero <= 0);
+    setErroMeta(metaInvalida ? "Informe um valor maior que zero, ou deixe em branco" : undefined);
+    if (Object.keys(encontrados).length > 0 || metaInvalida) return;
 
     setSalvando(true);
     try {
@@ -38,6 +43,7 @@ export function FormularioConta({ inicial, onFechar, onSalvar }: Props) {
         banco: banco.trim(),
         saldoInicial: saldoInicial.trim() === "" ? 0 : valorDigitado(saldoInicial),
         tipo,
+        meta: metaNumero,
       });
       onFechar();
     } catch {
@@ -59,6 +65,14 @@ export function FormularioConta({ inicial, onFechar, onSalvar }: Props) {
         onChangeText={setSaldoInicial}
         erro={erros.saldoInicial}
         teclado="decimal-pad"
+      />
+      <Campo
+        rotulo="Meta de saldo (opcional)"
+        valor={meta}
+        onChangeText={setMeta}
+        erro={erroMeta}
+        teclado="decimal-pad"
+        placeholder="Ex: 1600"
       />
       <View className="gap-1.5">
         <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Tipo</Text>

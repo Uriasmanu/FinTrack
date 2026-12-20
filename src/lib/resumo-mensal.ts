@@ -1,6 +1,6 @@
 import type { Categoria, Transacao } from "@/types";
 import { CATEGORIA_GUARDAR, CATEGORIA_TRANSFERENCIA } from "@/lib/categorias-ids";
-import { diasNoMes, doMes, type Periodo } from "@/lib/periodo";
+import { diasNoMes, doMes, ultimoDia, type Periodo } from "@/lib/periodo";
 
 const COR_SEM_CATEGORIA = "#6B7280";
 
@@ -97,4 +97,32 @@ export function topCategoriasDespesa(
         percentual: total > 0 ? (valor / total) * 100 : 0,
       };
     });
+}
+
+export type StatusRitmo = "acima" | "no_ritmo" | "abaixo" | "sem_receita";
+
+export type RitmoDoMes = {
+  diaAtual: number;
+  diasTotais: number;
+  fracaoMes: number;
+  fracaoGasta: number | null;
+  status: StatusRitmo;
+};
+
+const TOLERANCIA_RITMO = 0.05;
+
+/** Compara quanto da receita do mês já virou despesa com quanto do mês já passou. */
+export function ritmoDoMes(totais: { receitas: number; despesas: number }, p: Periodo, hoje: string): RitmoDoMes {
+  const diasTotais = diasNoMes(p);
+  const diaAtual = doMes(hoje, p) ? Number(hoje.slice(8, 10)) : ultimoDia(p) < hoje ? diasTotais : 0;
+  const fracaoMes = diaAtual / diasTotais;
+  const fracaoGasta = totais.receitas > 0 ? totais.despesas / totais.receitas : null;
+
+  let status: StatusRitmo = "sem_receita";
+  if (fracaoGasta !== null) {
+    if (fracaoGasta > fracaoMes + TOLERANCIA_RITMO) status = "acima";
+    else if (fracaoGasta < fracaoMes - TOLERANCIA_RITMO) status = "abaixo";
+    else status = "no_ritmo";
+  }
+  return { diaAtual, diasTotais, fracaoMes, fracaoGasta, status };
 }

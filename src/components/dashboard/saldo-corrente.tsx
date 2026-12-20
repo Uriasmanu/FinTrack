@@ -1,86 +1,89 @@
 import { Text, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import Svg, { Circle } from "react-native-svg";
 import { formatarMoeda } from "@/lib/calculos";
-import { mesAnterior, nomeDoMes, type Periodo } from "@/lib/periodo";
-import { totaisDoMes, variacaoPercentual } from "@/lib/resumo-mensal";
-import { saldoCorrenteAntesDoMes, saldoCorrenteAte, variacaoSaldo } from "@/lib/saldos";
+import type { Periodo } from "@/lib/periodo";
+import { ritmoDoMes, totaisDoMes, type StatusRitmo } from "@/lib/resumo-mensal";
+import { saldoCorrenteAte } from "@/lib/saldos";
 import { useCores } from "@/tema";
 import type { DadosApp } from "@/types";
 
 type Props = { dados: Pick<DadosApp, "contas" | "transacoes">; periodo: Periodo; hoje: string };
 
-function Total({
-  rotulo,
-  valor,
-  variacao,
-  icone,
-}: {
-  rotulo: string;
-  valor: number;
-  variacao: number | null;
-  icone: "arrow-down" | "arrow-up";
-}) {
-  const cores = useCores();
-  return (
-    <View className="flex-1 gap-1 rounded-2xl bg-marca-sobre/15 p-3">
-      <View className="flex-row items-center gap-1.5">
-        <Ionicons name={icone} size={14} color={cores.marcaSobre} />
-        <Text className="text-xs text-marca-sobre/80">{rotulo}</Text>
-      </View>
-      <Text className="text-base font-bold text-marca-sobre">{formatarMoeda(valor)}</Text>
-      {variacao ? (
-        <Text className="text-xs text-marca-sobre/80">
-          {variacao > 0 ? "▲" : "▼"} {Math.abs(variacao).toFixed(1)}%
-        </Text>
-      ) : null}
-    </View>
-  );
+const RAIO = 30;
+const CIRCUNFERENCIA = 2 * Math.PI * RAIO;
+
+const SELO: Record<StatusRitmo, { texto: string; legenda: string; classe: string; fundo: string }> = {
+  acima: { texto: "▲ Gastando acima do ritmo", legenda: "Acima do ritmo", classe: "text-despesa", fundo: "bg-despesa/15" },
+  no_ritmo: { texto: "● No ritmo", legenda: "No ritmo", classe: "text-marca", fundo: "bg-marca/15" },
+  abaixo: { texto: "▼ Abaixo do esperado", legenda: "Abaixo do esperado", classe: "text-receita", fundo: "bg-receita/15" },
+  sem_receita: { texto: "Sem receitas no mês", legenda: "Sem receitas", classe: "text-suave", fundo: "bg-elevada" },
+};
+
+function porcento(fracao: number): string {
+  return `${Math.round(fracao * 100)}%`;
 }
 
 export function SaldoCorrente({ dados, periodo, hoje }: Props) {
   const cores = useCores();
   const saldoHoje = saldoCorrenteAte(dados, hoje);
-  const saldoAnterior = saldoCorrenteAntesDoMes(dados, periodo.mes, periodo.ano, hoje);
-  const { diferenca, percentual } = variacaoSaldo(saldoHoje, saldoAnterior);
-
-  const baseEhZero = Math.abs(saldoAnterior) < 0.01;
-  const mostrarVariacao = baseEhZero ? diferenca !== 0 : percentual !== 0;
-  const positiva = baseEhZero ? diferenca >= 0 : percentual >= 0;
-  const valorVariacao = baseEhZero ? formatarMoeda(Math.abs(diferenca)) : `${Math.abs(percentual).toFixed(1)}%`;
-
-  const anterior = mesAnterior(periodo);
-  const atual = totaisDoMes(dados.transacoes, periodo);
-  const passado = totaisDoMes(dados.transacoes, anterior);
-  const temBase = passado.receitas !== 0 || passado.despesas !== 0;
+  const totais = totaisDoMes(dados.transacoes, periodo);
+  const ritmo = ritmoDoMes(totais, periodo, hoje);
+  const selo = SELO[ritmo.status];
+  const corAnel = { acima: cores.despesa, no_ritmo: cores.marca, abaixo: cores.receita, sem_receita: cores.suave }[ritmo.status];
+  const preenchido = Math.min(ritmo.fracaoGasta ?? 0, 1);
 
   return (
-    <View className="gap-4 rounded-3xl bg-marca p-5">
-      <View className="gap-1">
-        <Text className="text-sm text-marca-sobre/80">Saldo em conta corrente</Text>
-        <Text className="text-4xl font-bold tracking-tight text-marca-sobre">{formatarMoeda(saldoHoje)}</Text>
-        {mostrarVariacao ? (
-          <View className="mt-1 flex-row items-center gap-1.5 self-start rounded-full bg-marca-sobre/15 px-3 py-1">
-            <Ionicons name={positiva ? "trending-up" : "trending-down"} size={14} color={cores.marcaSobre} />
-            <Text className="text-xs font-medium text-marca-sobre">
-              {positiva ? "+" : "−"}
-              {valorVariacao} vs {nomeDoMes(anterior.mes).toLowerCase()}
-            </Text>
-          </View>
-        ) : null}
+    <View className="rounded-[20px] border border-borda bg-superficie p-5">
+      <View className="mb-2.5 flex-row items-center justify-between gap-2">
+        <Text className="text-xs text-suave">Saldo em conta corrente</Text>
+        <View className={`rounded-full px-2.5 py-1 ${selo.fundo}`}>
+          <Text className={`text-[11px] font-bold ${selo.classe}`}>{selo.texto}</Text>
+        </View>
       </View>
-      <View className="flex-row gap-3">
-        <Total
-          rotulo="Receitas"
-          valor={atual.receitas}
-          icone="arrow-down"
-          variacao={temBase ? variacaoPercentual(atual.receitas, passado.receitas) : null}
-        />
-        <Total
-          rotulo="Despesas"
-          valor={atual.despesas}
-          icone="arrow-up"
-          variacao={temBase ? variacaoPercentual(atual.despesas, passado.despesas) : null}
-        />
+      <View className="flex-row items-center gap-[18px]">
+        <Svg width={72} height={72} viewBox="0 0 72 72">
+          <Circle cx={36} cy={36} r={RAIO} fill="none" stroke={cores.borda} strokeWidth={7} />
+          <Circle
+            cx={36}
+            cy={36}
+            r={RAIO}
+            fill="none"
+            stroke={corAnel}
+            strokeWidth={7}
+            strokeLinecap="round"
+            strokeDasharray={CIRCUNFERENCIA}
+            strokeDashoffset={CIRCUNFERENCIA * (1 - preenchido)}
+            transform="rotate(-90 36 36)"
+          />
+        </Svg>
+        <View className="flex-1">
+          <Text className="text-[30px] font-bold tracking-tight text-texto" numberOfLines={1} adjustsFontSizeToFit>
+            {formatarMoeda(saldoHoje)}
+          </Text>
+          <Text className="mt-1 text-xs text-suave">
+            {porcento(ritmo.fracaoMes)} do mês decorrido
+            {ritmo.fracaoGasta !== null ? ` · ${porcento(ritmo.fracaoGasta)} já gasto` : ""}
+          </Text>
+        </View>
+      </View>
+      <View className="mt-3.5 h-1.5 overflow-hidden rounded bg-elevada">
+        <View className="h-full bg-marca" style={{ width: `${ritmo.fracaoMes * 100}%` }} />
+      </View>
+      <View className="mt-1.5 flex-row justify-between">
+        <Text className="text-[11px] text-suave">
+          Dia {ritmo.diaAtual} de {ritmo.diasTotais}
+        </Text>
+        <Text className="text-[11px] text-suave">{selo.legenda}</Text>
+      </View>
+      <View className="mt-3.5 flex-row gap-7">
+        <View className="gap-0.5">
+          <Text className="text-[11px] text-suave">Receitas</Text>
+          <Text className="text-base font-bold text-receita">{formatarMoeda(totais.receitas)}</Text>
+        </View>
+        <View className="gap-0.5">
+          <Text className="text-[11px] text-suave">Despesas</Text>
+          <Text className="text-base font-bold text-despesa">{formatarMoeda(totais.despesas)}</Text>
+        </View>
       </View>
     </View>
   );

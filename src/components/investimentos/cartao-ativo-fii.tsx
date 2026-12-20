@@ -17,7 +17,7 @@ import type { AtivoFii } from "@/types";
 
 type Props = {
   ativo: AtivoFii;
-  onPress: () => void;
+  onPress?: () => void;
   onEditarDividendoEsperado: (valorPorCota: number) => Promise<void>;
   onEditarPrecoAtual: (precoCota: number) => Promise<void>;
 };
@@ -58,7 +58,7 @@ export function CartaoAtivoFii({ ativo, onPress, onEditarDividendoEsperado, onEd
   }
 
   return (
-    <Pressable onPress={onPress} className="active:opacity-80">
+    <Pressable onPress={onPress} disabled={!onPress} className="active:opacity-80">
       <Cartao>
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center gap-2">

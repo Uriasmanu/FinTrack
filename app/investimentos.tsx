@@ -1,19 +1,25 @@
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
-import { Cartao } from "@/components/cartao";
 import { alertar, confirmar } from "@/components/confirmacao";
 import { FormularioAtivoFii } from "@/components/investimentos/formulario-ativo-fii";
 import { FormularioCompraFii } from "@/components/investimentos/formulario-compra-fii";
 import { FormularioDividendoFii } from "@/components/investimentos/formulario-dividendo-fii";
-import { CartaoAtivoFii } from "@/components/investimentos/cartao-ativo-fii";
+import { LinhaAtivoFii } from "@/components/investimentos/linha-ativo-fii";
 import { VisaoAtivoFii } from "@/components/investimentos/visao-ativo-fii";
 import { RolagemSegura } from "@/components/pagina";
 import { formatarMoeda } from "@/lib/calculos";
-import { calcularDyMedioCarteira, calcularTotalDividendosMensal, calcularValorCarteiraFii } from "@/lib/calculos-fii";
+import {
+  calcularDividendoEsperadoCarteira,
+  calcularDyMedioCarteira,
+  calcularValorCarteiraFii,
+  dividendoEsperadoTotal,
+  rankingPorDy,
+} from "@/lib/calculos-fii";
+import { opcoesSegmentoFii } from "@/lib/fii-formato";
 import { opcoesPadraoFii } from "@/lib/fii-transacoes";
 import { useFinanceStore } from "@/stores/useFinanceStore";
-import type { AtivoFii } from "@/types";
+import type { AtivoFii, SegmentoFii } from "@/types";
 
 export default function TelaInvestimentos() {
   const dados = useFinanceStore((s) => s.dados);
@@ -31,6 +37,7 @@ export default function TelaInvestimentos() {
   const [comprando, setComprando] = useState<AtivoFii | null>(null);
   const [registrandoDividendo, setRegistrandoDividendo] = useState<AtivoFii | null>(null);
   const [erroCotacoes, setErroCotacoes] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<SegmentoFii | "todos">("todos");
 
   useEffect(() => {
     if (!dados) return;
@@ -59,6 +66,12 @@ export default function TelaInvestimentos() {
 
   const ativoVisualizado = selecionado ? (dados.ativosFii.find((a) => a.id === selecionado.id) ?? selecionado) : null;
 
+  const filtrados = filtro === "todos" ? ativos : ativos.filter((a) => a.segmento === filtro);
+  const segmentosPresentes = opcoesSegmentoFii.filter((o) => ativos.some((a) => a.segmento === o.valor));
+  const ranking = rankingPorDy(filtrados);
+  const maiorDy = ranking[0]?.dy ?? 0;
+  const maiorDividendo = [...ativos].sort((a, b) => dividendoEsperadoTotal(b) - dividendoEsperadoTotal(a))[0];
+
   return (
     <RolagemSegura contentContainerClassName="gap-3 p-4">
       <Botao titulo="Novo ativo" onPress={() => setFormularioAtivo({})} />
@@ -66,39 +79,68 @@ export default function TelaInvestimentos() {
       {erroCotacoes ? <Text className="text-xs text-suave">{erroCotacoes}</Text> : null}
 
       {ativos.length > 0 ? (
-        <Cartao>
-          <View className="flex-row justify-between">
-            <View>
-              <Text className="text-xs text-suave">Posição conhecida</Text>
-              <Text className="text-lg font-bold text-texto">{formatarMoeda(calcularValorCarteiraFii(ativos))}</Text>
-            </View>
-            <View>
-              <Text className="text-xs text-suave">Dividendo/mês</Text>
-              <Text className="text-lg font-bold text-texto">{formatarMoeda(calcularTotalDividendosMensal(ativos))}</Text>
-            </View>
-            <View>
-              <Text className="text-xs text-suave">DY médio</Text>
-              <Text className="text-lg font-bold text-texto">{calcularDyMedioCarteira(ativos).toFixed(1)}%</Text>
-            </View>
-          </View>
-        </Cartao>
+        <View className="rounded-[20px] border border-borda bg-marca-clara p-4">
+          <Text className="text-[10.5px] font-bold uppercase text-marca">Dividendo esperado este mês</Text>
+          <Text className="my-1 text-2xl font-extrabold text-receita">
+            {formatarMoeda(calcularDividendoEsperadoCarteira(ativos))}
+          </Text>
+          <Text className="text-xs text-suave">
+            {maiorDividendo && dividendoEsperadoTotal(maiorDividendo) > 0
+              ? `Maior: ${maiorDividendo.ticker} (${formatarMoeda(dividendoEsperadoTotal(maiorDividendo))}) · `
+              : ""}
+            DY médio {calcularDyMedioCarteira(ativos).toFixed(1).replace(".", ",")}%
+          </Text>
+          <Text className="mt-1 text-xs text-suave">Posição conhecida {formatarMoeda(calcularValorCarteiraFii(ativos))}</Text>
+        </View>
+      ) : null}
+
+      {segmentosPresentes.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+          {[{ valor: "todos" as const, texto: "Todos" }, ...segmentosPresentes].map((o) => {
+            const ativo = filtro === o.valor;
+            return (
+              <Pressable
+                key={o.valor}
+                onPress={() => setFiltro(o.valor)}
+                className={`rounded-full px-3.5 py-2 ${ativo ? "bg-marca" : "bg-elevada"}`}
+              >
+                <Text className={`text-[12.5px] font-semibold ${ativo ? "text-marca-sobre" : "text-texto"}`}>{o.texto}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       ) : null}
 
       {ativos.length === 0 ? (
         <Text className="py-6 text-center text-suave">Cadastre o primeiro ativo para começar a acompanhar.</Text>
       ) : (
-        ativos.map((ativo) => (
-          <CartaoAtivoFii
-            key={ativo.id}
-            ativo={ativo}
-            onPress={() => setSelecionado(ativo)}
-            onEditarDividendoEsperado={(valorPorCota) => editarAtivoFii(ativo.id, { dividendoEsperadoPorCota: valorPorCota })}
-            onEditarPrecoAtual={(precoCota) =>
-              editarAtivoFii(ativo.id, { precoAtualCota: precoCota, precoAtualCotaDaApi: false })
-            }
-          />
-        ))
+        <>
+          <Text className="text-xs font-bold uppercase text-suave">Seus ativos</Text>
+          {filtrados.map((ativo) => (
+            <LinhaAtivoFii key={ativo.id} ativo={ativo} onPress={() => setSelecionado(ativo)} />
+          ))}
+        </>
       )}
+
+      {ranking.length > 0 ? (
+        <>
+          <Text className="text-xs font-bold uppercase text-suave">Ranking por DY</Text>
+          {ranking.map(({ ativo, dy }, i) => (
+            <Pressable
+              key={ativo.id}
+              onPress={() => setSelecionado(ativo)}
+              className="flex-row items-center gap-3 rounded-[14px] border border-borda bg-superficie px-3.5 py-[11px] active:opacity-80"
+            >
+              <Text className="w-[18px] text-[12.5px] font-extrabold text-suave">{i + 1}</Text>
+              <Text className="flex-1 text-[13px] font-bold text-texto">{ativo.ticker}</Text>
+              <View className="h-[7px] overflow-hidden rounded bg-elevada" style={{ flex: 1.6 }}>
+                <View className="h-full bg-marca" style={{ width: `${maiorDy > 0 ? (dy / maiorDy) * 100 : 0}%` }} />
+              </View>
+              <Text className="w-12 text-right text-xs font-bold text-receita">{dy.toFixed(1).replace(".", ",")}%</Text>
+            </Pressable>
+          ))}
+        </>
+      ) : null}
 
       {ativoVisualizado ? (
         <VisaoAtivoFii
@@ -120,6 +162,12 @@ export default function TelaInvestimentos() {
             setSelecionado(null);
             void excluir(ativoVisualizado);
           }}
+          onEditarDividendoEsperado={(valorPorCota) =>
+            editarAtivoFii(ativoVisualizado.id, { dividendoEsperadoPorCota: valorPorCota })
+          }
+          onEditarPrecoAtual={(precoCota) =>
+            editarAtivoFii(ativoVisualizado.id, { precoAtualCota: precoCota, precoAtualCotaDaApi: false })
+          }
           onExcluirCompra={(compraId) => excluirCompraFii(ativoVisualizado.id, compraId)}
           onExcluirDividendo={(dividendoId) => excluirDividendoFii(ativoVisualizado.id, dividendoId)}
         />

@@ -53,7 +53,7 @@ export default function TelaContas() {
   return (
     <View className="flex-1 bg-fundo">
       <RolagemSegura contentContainerClassName="gap-3 p-4">
-        <Botao titulo="Nova conta" onPress={() => setFormulario({})} />
+        <Botao titulo="+ Nova conta" onPress={() => setFormulario({})} />
         {dados.contas.length === 0 ? (
           <Text className="text-center text-suave">Nenhuma conta cadastrada</Text>
         ) : (

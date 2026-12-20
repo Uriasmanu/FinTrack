@@ -104,3 +104,19 @@ export function filtrosValidos(
     categoriaId: categoriaExiste ? filtros.categoriaId : "todas",
   };
 }
+
+export type GrupoCategoria = { categoriaId: string; total: number; transacoes: Transacao[] };
+
+/** Total com sinal (receita soma, despesa subtrai); grupos com maior movimento primeiro. */
+export function agruparPorCategoria(transacoes: Transacao[]): GrupoCategoria[] {
+  const grupos = new Map<string, GrupoCategoria>();
+  for (const t of transacoes) {
+    const grupo = grupos.get(t.categoriaId) ?? { categoriaId: t.categoriaId, total: 0, transacoes: [] };
+    grupo.total += efeito(t);
+    grupo.transacoes.push(t);
+    grupos.set(t.categoriaId, grupo);
+  }
+  return [...grupos.values()]
+    .map((g) => ({ ...g, transacoes: [...g.transacoes].sort((a, b) => b.data.localeCompare(a.data)) }))
+    .sort((a, b) => Math.abs(b.total) - Math.abs(a.total));
+}

@@ -134,16 +134,46 @@ export function formatarDuracao(segundos: number): string {
 export interface PontoEvolucao {
   data: string;
   cargaMaxima: number;
+  /** Soma de carga × reps das séries do dia. */
+  volume: number;
 }
 
-/** Maior carga registrada por dia nesse aparelho, em ordem cronológica — base do gráfico de evolução. */
+/** Maior carga e volume por dia nesse aparelho, em ordem cronológica — base do gráfico de evolução. */
 export function evolucaoPorAparelho(series: SerieAcademia[], aparelhoId: string): PontoEvolucao[] {
-  const maximoPorDia = new Map<string, number>();
+  const porDia = new Map<string, PontoEvolucao>();
   for (const s of series) {
     if (s.aparelhoId !== aparelhoId) continue;
-    maximoPorDia.set(s.data, Math.max(maximoPorDia.get(s.data) ?? 0, s.carga));
+    const ponto = porDia.get(s.data) ?? { data: s.data, cargaMaxima: 0, volume: 0 };
+    ponto.cargaMaxima = Math.max(ponto.cargaMaxima, s.carga);
+    ponto.volume += s.carga * s.reps;
+    porDia.set(s.data, ponto);
   }
-  return [...maximoPorDia.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([data, cargaMaxima]) => ({ data, cargaMaxima }));
+  return [...porDia.values()].sort((a, b) => a.data.localeCompare(b.data));
+}
+
+export interface ResumoHistoricoAparelho {
+  recorde: number | null;
+  /** Variação percentual da carga máxima do primeiro dia para a do último; null com menos de 2 dias. */
+  variacaoDesdeInicio: number | null;
+  sessoes: number;
+}
+
+export function resumoHistoricoAparelho(series: SerieAcademia[], aparelhoId: string): ResumoHistoricoAparelho {
+  const pontos = evolucaoPorAparelho(series, aparelhoId);
+  if (pontos.length === 0) return { recorde: null, variacaoDesdeInicio: null, sessoes: 0 };
+  const primeiro = pontos[0].cargaMaxima;
+  const ultimo = pontos[pontos.length - 1].cargaMaxima;
+  return {
+    recorde: Math.max(...pontos.map((p) => p.cargaMaxima)),
+    variacaoDesdeInicio: pontos.length > 1 && primeiro > 0 ? ((ultimo - primeiro) / primeiro) * 100 : null,
+    sessoes: pontos.length,
+  };
+}
+
+/** Um booleano por dia, do mais antigo a hoje: true se o treino foi concluído naquele dia. */
+export function frequenciaRecente(execucoes: ExecucaoTreino[], treinoId: string, hoje: string, dias = 7): boolean[] {
+  const diasAtras = new Set(execucoes.filter((e) => e.treinoId === treinoId && e.fim).map((e) => diasEntre(e.data, hoje)));
+  return Array.from({ length: dias }, (_, i) => diasAtras.has(dias - 1 - i));
 }
 
 /** Conta séries dos últimos JANELA_FADIGA_DIAS dias (hoje incluso) por grupo muscular. */

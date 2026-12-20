@@ -7,7 +7,6 @@ import { Cartao } from "@/components/cartao";
 import { FolhaSessao } from "@/components/jiujitsu/folha-sessao";
 import { FolhaTecnica } from "@/components/jiujitsu/folha-tecnica";
 import { Radar } from "@/components/jiujitsu/radar";
-import { Segmento } from "@/components/segmento";
 import { Seletor } from "@/components/seletor";
 import { hojeISO } from "@/lib/datas";
 import {
@@ -21,9 +20,12 @@ import {
   PONTAS_MINIMAS,
   ROTULOS_CONTEXTO,
   ROTULOS_TIPO_TECNICA,
+  resumoJiujitsu,
+  rotuloDiasAtras,
   serieGeralNoContexto,
   TIPOS_TECNICA,
   tecnicasDoTipo,
+  ultimaSessaoAnterior,
   type ContextoRadar,
   type NotaRadar,
 } from "@/lib/jiujitsu";
@@ -37,6 +39,17 @@ function numero(n: number): string {
   return String(Math.round(n * 10) / 10).replace(".", ",");
 }
 
+function Estatistica({ valor, rotulo }: { valor: string; rotulo: string }) {
+  return (
+    <View className="flex-1 items-center rounded-2xl border border-borda bg-superficie p-3">
+      <Text className="text-xl font-extrabold text-marca" numberOfLines={1} adjustsFontSizeToFit>
+        {valor}
+      </Text>
+      <Text className="text-center text-[9.5px] uppercase text-suave">{rotulo}</Text>
+    </View>
+  );
+}
+
 export function TelaJiujitsu() {
   const dados = useFinanceStore((s) => s.dados);
   const adicionarTecnica = useFinanceStore((s) => s.adicionarTecnica);
@@ -48,7 +61,7 @@ export function TelaJiujitsu() {
   const [contextoEscolhido, setContextoEscolhido] = useState<ContextoRadar>("base");
   const [defesaAtiva, setDefesaAtiva] = useState(false);
   const contexto: NotaRadar = defesaAtiva ? "defesa" : contextoEscolhido;
-  const [folha, setFolha] = useState<{ tecnica?: Tecnica } | null>(null);
+  const [folha, setFolha] = useState<{ tecnica?: Tecnica; abrirCatalogo?: boolean } | null>(null);
   const [folhaSessao, setFolhaSessao] = useState(false);
   const cores = useCores();
 
@@ -67,11 +80,16 @@ export function TelaJiujitsu() {
     [tecnicas, tipoAberto, contexto]
   );
   const placar = useMemo(() => (tecnicas ? eixosFinalizacoes(tecnicas) : null), [tecnicas]);
-  if (!dados || !tecnicas || !medias || !base || !dominio) return null;
+  const sessoes = dados?.sessoesJiujitsu;
+  const hoje = hojeISO();
+  const resumo = useMemo(
+    () => (tecnicas && sessoes ? resumoJiujitsu(tecnicas, sessoes, hoje) : null),
+    [tecnicas, sessoes, hoje]
+  );
+  if (!dados || !tecnicas || !medias || !base || !dominio || !resumo) return null;
 
   const comContagem = tecnicasDoTipo(tecnicas, "finalizacao").filter((t) => t.finalizei || t.finalizaram);
   const mostrarControlesContexto = abaPrincipal === "geral";
-  const hoje = hojeISO();
   const sessaoHoje = dados.sessoesJiujitsu.find((s) => s.data === hoje);
   const tecnicaIdsHoje = sessaoHoje?.tecnicaIds ?? [];
   const gruposMuscularesHoje = sessaoHoje?.gruposMusculares ?? [];
@@ -79,12 +97,36 @@ export function TelaJiujitsu() {
   return (
     <View className="flex-1 bg-fundo">
       <ScrollView className="flex-1" contentContainerClassName="gap-3 p-4" keyboardShouldPersistTaps="handled">
+      {abaPrincipal === "geral" && tipoAberto === null ? (
+        <>
+          <View className="flex-row gap-2.5">
+            <Estatistica valor={String(resumo.totalTecnicas)} rotulo="Técnicas totais" />
+            <Estatistica valor={resumo.confiancaMedia === null ? "—" : numero(resumo.confiancaMedia)} rotulo="Confiança média" />
+            <Estatistica
+              valor={resumo.diasDesdeUltimoTreino === null ? "—" : rotuloDiasAtras(resumo.diasDesdeUltimoTreino)}
+              rotulo="Último treino"
+            />
+          </View>
+          <View className="rounded-[20px] border border-borda bg-marca-clara p-4">
+            <Text className="text-[10.5px] font-bold uppercase text-marca">Mais treinada na semana</Text>
+            <Text className="mb-0.5 mt-1 text-[17px] font-bold text-texto">
+              {resumo.maisTreinadaSemana?.tecnica.nome ?? "Nenhuma ainda"}
+            </Text>
+            <Text className="text-xs text-suave">
+              {resumo.maisTreinadaSemana
+                ? `${resumo.maisTreinadaSemana.vezes} ${resumo.maisTreinadaSemana.vezes === 1 ? "treino" : "treinos"} nos últimos 7 dias · ${ROTULOS_TIPO_TECNICA[resumo.maisTreinadaSemana.tecnica.tipo]}`
+                : 'Marque técnicas no "Treino de hoje" pra ver o destaque aqui'}
+            </Text>
+          </View>
+        </>
+      ) : null}
+
       <Pressable
         onPress={() => setFolhaSessao(true)}
-        className="flex-row items-center justify-between rounded-2xl border border-borda bg-superficie px-4 py-3 active:opacity-70"
+        className="flex-row items-center justify-between rounded-[18px] border border-borda bg-superficie p-[15px] active:opacity-70"
       >
         <View>
-          <Text className="text-base font-semibold text-texto">Treino de hoje</Text>
+          <Text className="text-[15px] font-bold text-texto">Treino de hoje</Text>
           <Text className="text-xs text-suave">
             {tecnicaIdsHoje.length > 0 ? `${tecnicaIdsHoje.length} técnicas marcadas` : "Marque o que você treinou hoje"}
           </Text>
@@ -93,14 +135,22 @@ export function TelaJiujitsu() {
       </Pressable>
 
       {mostrarControlesContexto ? (
-        <Segmento<"execucao" | "defesa">
-          opcoes={[
-            { valor: "execucao", texto: "Execução" },
-            { valor: "defesa", texto: "Defesa" },
-          ]}
-          valor={defesaAtiva ? "defesa" : "execucao"}
-          onChange={(v) => setDefesaAtiva(v === "defesa")}
-        />
+        <View className="flex-row rounded-[14px] bg-elevada p-1">
+          {(["execucao", "defesa"] as const).map((v) => {
+            const ativo = (v === "defesa") === defesaAtiva;
+            return (
+              <Pressable
+                key={v}
+                onPress={() => setDefesaAtiva(v === "defesa")}
+                className={`flex-1 rounded-[11px] p-2.5 ${ativo ? "bg-marca" : ""}`}
+              >
+                <Text className={`text-center text-[13.5px] font-bold ${ativo ? "text-marca-sobre" : "text-suave"}`}>
+                  {v === "defesa" ? "Defesa" : "Execução"}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       ) : null}
       {mostrarControlesContexto && !defesaAtiva ? (
         <Seletor<ContextoRadar>
@@ -141,23 +191,22 @@ export function TelaJiujitsu() {
               <Text className="text-xs text-suave">Domínio: técnicas com nota 6 ou mais contra pesados, de 0 a 10 por tipo.</Text>
             ) : null}
           </Cartao>
-          <Cartao>
-            {TIPOS_TECNICA.map((t) => (
-              <Pressable
-                key={t}
-                onPress={() => setTipoAberto(t)}
-                className="flex-row items-center justify-between py-2 active:opacity-70"
-              >
-                <Text className="text-base text-texto">{ROTULOS_TIPO_TECNICA[t]}</Text>
-                <View className="flex-row items-center gap-1">
-                  <Text className="text-sm text-suave">
-                    média {numero(medias[t].media)} · {medias[t].quantidade} {medias[t].quantidade === 1 ? "técnica" : "técnicas"}
-                  </Text>
-                  <Ionicons name="chevron-forward" size={16} color={cores.suave} />
-                </View>
-              </Pressable>
-            ))}
-          </Cartao>
+          {TIPOS_TECNICA.map((t) => (
+            <Pressable
+              key={t}
+              onPress={() => setTipoAberto(t)}
+              className="flex-row items-center justify-between rounded-[14px] border border-borda bg-superficie px-[15px] py-[13px] active:opacity-70"
+            >
+              <Text className="text-sm font-semibold text-texto">{ROTULOS_TIPO_TECNICA[t]}</Text>
+              <View className="flex-row items-center gap-1">
+                <Text className="text-xs text-suave">
+                  {medias[t].quantidade > 0 ? `média ${numero(medias[t].media)} · ` : ""}
+                  {medias[t].quantidade} {medias[t].quantidade === 1 ? "técnica" : "técnicas"}
+                </Text>
+                <Ionicons name="chevron-forward" size={14} color={cores.suave} />
+              </View>
+            </Pressable>
+          ))}
         </>
       ) : abaPrincipal === "placar" ? (
         <>
@@ -245,6 +294,7 @@ export function TelaJiujitsu() {
         <FolhaTecnica
           tecnica={folha.tecnica}
           tipoInicial={tipoAberto ?? "guarda"}
+          abrirCatalogo={folha.abrirCatalogo}
           onFechar={() => setFolha(null)}
           onSalvar={(entrada) => (folha.tecnica ? editarTecnica(folha.tecnica.id, entrada) : adicionarTecnica(entrada))}
           onExcluir={folha.tecnica ? () => excluirTecnica(folha.tecnica!.id) : undefined}
@@ -258,6 +308,12 @@ export function TelaJiujitsu() {
           gruposMuscularesHoje={gruposMuscularesHoje}
           onFechar={() => setFolhaSessao(false)}
           onSalvar={registrarSessaoJiujitsu}
+          ultimaSessao={ultimaSessaoAnterior(dados.sessoesJiujitsu, hoje)}
+          hoje={hoje}
+          onAbrirCatalogo={() => {
+            setFolhaSessao(false);
+            setFolha({ abrirCatalogo: true });
+          }}
         />
       ) : null}
     </View>

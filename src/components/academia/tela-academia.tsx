@@ -6,7 +6,7 @@ import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
 import { CorpoAcademia } from "@/components/academia/corpo-academia";
 import { FolhaTreino } from "@/components/academia/folha-treino";
-import { GraficoEvolucao } from "@/components/academia/grafico-evolucao";
+import { GraficoEvolucao, type MetricaEvolucao } from "@/components/academia/grafico-evolucao";
 import { IMAGENS_APARELHOS } from "@/components/academia/imagens-aparelhos";
 import { PainelExecucao } from "@/components/academia/painel-execucao";
 import { EscolhaProduto } from "@/components/mercado/escolha-produto";
@@ -20,6 +20,8 @@ import {
   execucaoAtivaDoTreino,
   fadigaPorGrupo,
   formatarDuracao,
+  frequenciaRecente,
+  resumoHistoricoAparelho,
   rotuloUltimoTreino,
   ultimaSerie,
 } from "@/lib/academia";
@@ -51,6 +53,21 @@ function BarraFadiga({ grupo, nivel }: { grupo: string; nivel: NivelFadiga }) {
   );
 }
 
+function Estatistica({ valor, rotulo, destaque, cor }: { valor: string; rotulo: string; destaque?: boolean; cor?: string }) {
+  return (
+    <View className="flex-1 items-center rounded-2xl border border-borda bg-superficie px-2 py-3">
+      <Text
+        className={`text-lg font-extrabold ${cor ?? (destaque ? "text-marca" : "text-texto")}`}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {valor}
+      </Text>
+      <Text className="mt-0.5 text-center text-[9.5px] uppercase text-suave">{rotulo}</Text>
+    </View>
+  );
+}
+
 export function TelaAcademia() {
   const dados = useFinanceStore((s) => s.dados);
   const criarTreinoAcademia = useFinanceStore((s) => s.criarTreinoAcademia);
@@ -65,6 +82,7 @@ export function TelaAcademia() {
   const [aparelhoAberto, setAparelhoAberto] = useState<string | null>(null);
   const [aparelhoHistorico, setAparelhoHistorico] = useState(CATALOGO_APARELHOS[0].id);
   const [escolhendoAparelhoHistorico, setEscolhendoAparelhoHistorico] = useState(false);
+  const [metrica, setMetrica] = useState<MetricaEvolucao>("carga");
   const cores = useCores();
 
   const treinos = dados?.treinosAcademia;
@@ -79,6 +97,9 @@ export function TelaAcademia() {
 
   if (!dados || !treinos || !series || !execucoes || !fadiga) return null;
 
+  const concluidas = execucoes.filter((e) => e.fim);
+  const ultimaConcluida = concluidas.reduce<(typeof concluidas)[number] | null>((a, e) => (!a || e.inicio > a.inicio ? e : a), null);
+  const historico = resumoHistoricoAparelho(series, aparelhoHistorico);
   const treinoAberto = treinoAbertoId ? treinos.find((t) => t.id === treinoAbertoId) ?? null : null;
   const execucaoAberta = treinoAberto ? execucaoAtivaDoTreino(execucoes, treinoAberto.id) : undefined;
   const execucoesPassadas = treinoAberto
@@ -123,24 +144,46 @@ export function TelaAcademia() {
       {aba === "treinos" ? (
         treinoAberto === null ? (
           <>
-            <Cartao>
-              <Text className="pb-1 text-sm font-semibold text-suave">Meus treinos</Text>
-              {treinos.map((t) => (
+            <View className="flex-row gap-2.5">
+              <Estatistica valor={String(treinos.length)} rotulo="Treinos" />
+              <Estatistica valor={String(concluidas.length)} rotulo="Execuções no total" destaque />
+              <Estatistica valor={ultimaConcluida ? rotuloUltimoTreino(ultimaConcluida.data, hoje) : "—"} rotulo="Último treino" />
+            </View>
+            <Text className="-mb-0.5 mt-0.5 text-xs font-bold uppercase text-suave">Seus treinos</Text>
+            {treinos.map((t) => {
+              const execucoesDoTreino = concluidas.filter((e) => e.treinoId === t.id).length;
+              return (
                 <Pressable
                   key={t.id}
                   onPress={() => setTreinoAbertoId(t.id)}
-                  className="flex-row items-center justify-between py-2.5 active:opacity-70"
+                  className="flex-row items-center gap-3.5 rounded-[20px] border border-borda bg-superficie p-4 active:opacity-70"
                 >
-                  <View>
-                    <Text className="text-base text-texto">{t.nome}</Text>
-                    <Text className="text-xs text-suave">{t.aparelhoIds.length} aparelhos</Text>
+                  <View className="h-12 w-12 items-center justify-center rounded-[14px] bg-marca-clara">
+                    <Ionicons name="barbell-outline" size={20} color={cores.marca} />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="text-[17px] font-extrabold text-texto">{t.nome}</Text>
+                    <Text className="mt-0.5 text-xs text-suave">
+                      {t.aparelhoIds.length} {t.aparelhoIds.length === 1 ? "aparelho" : "aparelhos"} · {execucoesDoTreino}{" "}
+                      {execucoesDoTreino === 1 ? "execução" : "execuções"}
+                    </Text>
+                    <View className="mt-[7px] flex-row gap-0.5">
+                      {frequenciaRecente(execucoes, t.id, hoje).map((feito, i) => (
+                        <View key={i} className={`h-[5px] w-3.5 rounded-[3px] ${feito ? "bg-marca" : "bg-elevada"}`} />
+                      ))}
+                    </View>
                   </View>
                   <Ionicons name="chevron-forward" size={16} color={cores.suave} />
                 </Pressable>
-              ))}
-              {treinos.length === 0 ? <Text className="py-2 text-sm text-suave">Nenhum treino criado ainda.</Text> : null}
-            </Cartao>
-            <Botao titulo="+ Novo treino" onPress={() => setFolhaTreino({})} />
+              );
+            })}
+            {treinos.length === 0 ? <Text className="py-2 text-sm text-suave">Nenhum treino criado ainda.</Text> : null}
+            <Pressable
+              onPress={() => setFolhaTreino({})}
+              className="items-center rounded-[20px] border-[1.5px] border-dashed border-borda p-5 active:opacity-70"
+            >
+              <Text className="text-[15px] font-bold text-marca">+ Novo treino</Text>
+            </Pressable>
           </>
         ) : (
           <>
@@ -250,13 +293,38 @@ export function TelaAcademia() {
             <Ionicons name="chevron-down" size={18} color={cores.suave} />
           </Pressable>
 
+          <View className="flex-row gap-2.5">
+            <Estatistica valor={historico.recorde === null ? "—" : `${historico.recorde}kg`} rotulo="Recorde" />
+            <Estatistica
+              valor={
+                historico.variacaoDesdeInicio === null
+                  ? "—"
+                  : `${historico.variacaoDesdeInicio >= 0 ? "▲" : "▼"} ${Math.abs(Math.round(historico.variacaoDesdeInicio))}%`
+              }
+              rotulo="Desde o início"
+              cor={historico.variacaoDesdeInicio === null ? undefined : historico.variacaoDesdeInicio >= 0 ? "text-receita" : "text-despesa"}
+            />
+            <Estatistica valor={String(historico.sessoes)} rotulo="Sessões" />
+          </View>
+
           <Cartao>
-            <Text className="pb-1 text-sm font-semibold text-suave">Evolução de carga máxima por dia</Text>
-            <GraficoEvolucao pontos={evolucaoPorAparelho(series, aparelhoHistorico)} />
+            <View className="mb-1 flex-row rounded-xl bg-elevada p-[3px]">
+              {(["carga", "volume"] as const).map((m) => {
+                const ativo = metrica === m;
+                return (
+                  <Pressable key={m} onPress={() => setMetrica(m)} className={`flex-1 rounded-[10px] p-2 ${ativo ? "bg-marca" : ""}`}>
+                    <Text className={`text-center text-[12.5px] font-bold ${ativo ? "text-marca-sobre" : "text-suave"}`}>
+                      {m === "carga" ? "Carga máxima" : "Volume total"}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <GraficoEvolucao pontos={evolucaoPorAparelho(series, aparelhoHistorico)} metrica={metrica} />
           </Cartao>
 
           <Cartao>
-            <Text className="pb-1 text-sm font-semibold text-suave">Registros</Text>
+            <Text className="pb-1 text-xs font-bold uppercase text-suave">Registros</Text>
             {[...series]
               .filter((s) => s.aparelhoId === aparelhoHistorico)
               .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))

@@ -311,3 +311,49 @@ export function eixosDoTipo(
     total: contexto === "defesa" ? doTipo.length : executadas(doTipo).length,
   };
 }
+
+export function rotuloDiasAtras(dias: number): string {
+  if (dias === 0) return "Hoje";
+  if (dias === 1) return "Ontem";
+  return `há ${dias} dias`;
+}
+
+export interface ResumoJiujitsu {
+  totalTecnicas: number;
+  confiancaMedia: number | null;
+  diasDesdeUltimoTreino: number | null;
+  maisTreinadaSemana: { tecnica: Tecnica; vezes: number } | null;
+}
+
+const JANELA_SEMANA_DIAS = 7;
+
+/** Confiança média ignora técnicas só de defesa, como os radares. */
+export function resumoJiujitsu(tecnicas: Tecnica[], sessoes: SessaoJiujitsu[], hoje: string): ResumoJiujitsu {
+  const comConfianca = tecnicas.filter((t) => !t.soDefesa);
+  const passadas = sessoes.filter((s) => diasEntre(s.data, hoje) >= 0);
+  const ultima = passadas.reduce<SessaoJiujitsu | null>((a, s) => (!a || s.data > a.data ? s : a), null);
+
+  const vezes = new Map<string, number>();
+  for (const s of passadas) {
+    if (diasEntre(s.data, hoje) >= JANELA_SEMANA_DIAS) continue;
+    for (const id of s.tecnicaIds) vezes.set(id, (vezes.get(id) ?? 0) + 1);
+  }
+  const ranking = [...vezes]
+    .map(([id, n]) => ({ tecnica: tecnicas.find((t) => t.id === id), vezes: n }))
+    .filter((r): r is { tecnica: Tecnica; vezes: number } => r.tecnica !== undefined)
+    .sort((a, b) => b.vezes - a.vezes || a.tecnica.nome.localeCompare(b.tecnica.nome));
+
+  return {
+    totalTecnicas: tecnicas.length,
+    confiancaMedia: comConfianca.length ? comConfianca.reduce((s, t) => s + t.confianca, 0) / comConfianca.length : null,
+    diasDesdeUltimoTreino: ultima ? diasEntre(ultima.data, hoje) : null,
+    maisTreinadaSemana: ranking[0] ?? null,
+  };
+}
+
+/** Sessão mais recente antes de hoje, base do "Repetir as mesmas técnicas". */
+export function ultimaSessaoAnterior(sessoes: SessaoJiujitsu[], hoje: string): SessaoJiujitsu | null {
+  return sessoes
+    .filter((s) => s.data < hoje)
+    .reduce<SessaoJiujitsu | null>((a, s) => (!a || s.data > a.data ? s : a), null);
+}

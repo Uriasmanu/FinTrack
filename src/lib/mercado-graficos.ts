@@ -47,3 +47,26 @@ export function gastoPorDepartamento(compras: CompraMercado[], produtos: Produto
     }))
     .sort((a, b) => b.valor - a.valor);
 }
+
+export interface ResumoMercadoMes {
+  gasto: number;
+  compras: number;
+  maisComprado: string | null;
+}
+
+/** "Mais comprado" é o Produto presente no maior número de Compras do mês, não o de maior quantidade. */
+export function resumoMercadoDoMes(compras: CompraMercado[], produtos: ProdutoMercado[], p: Periodo): ResumoMercadoMes {
+  const doPeriodo = compras.filter((c) => doMes(c.data, p));
+  const presencas = new Map<string, number>();
+  for (const c of doPeriodo) {
+    for (const produtoId of new Set(c.itens.map((i) => i.produtoId))) {
+      presencas.set(produtoId, (presencas.get(produtoId) ?? 0) + 1);
+    }
+  }
+  const [topoId] = [...presencas].sort((a, b) => b[1] - a[1])[0] ?? [];
+  return {
+    gasto: doPeriodo.reduce((soma, c) => soma + calcularTotalCompra(c), 0),
+    compras: doPeriodo.length,
+    maisComprado: topoId ? (produtos.find((x) => x.id === topoId)?.nome ?? null) : null,
+  };
+}
