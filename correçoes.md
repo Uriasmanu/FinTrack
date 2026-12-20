@@ -268,3 +268,29 @@ Mockup final combinado da Lista (4 + 10 + 3 + 1): `lista-final-combinado-4-10-3-
 - Como validar: Mercado > Lista de Compras: titulo "Lista de Compras" no cabecalho; em Planejar, toque em Batata (entra destacada com quantidade e subtotal) e veja a estimativa subir; troque para No mercado: o item aparece em "Falta pegar", digite um preco e toque no item para ir a "No carrinho"; veja o progresso; "Fechar compra em casa" abre a Compra com o preco preenchido. Segure o dedo num item para editar.
 - Observacao de formatacao: o projeto nao tem configuracao do Prettier; usei o Prettier padrao (80 colunas) em varios arquivos nas etapas anteriores, o que pode ter gerado diferenca de formatacao alem do conteudo. Nos arquivos desta etapa reaplicei 120 colunas, sem virgula final.
 - Pendente: testes (aguardando voce) e apagar `mockup/`.
+
+## Etapa 5 - Selecao de categoria ao adicionar a lista (`FormularioProduto` > `Seletor`)
+Hoje a categoria e um seletor que abre uma janela com 13 opcoes em lista rolavel (2 toques e rolagem), sem destacar as mais usadas.
+Mockups (pasta `mockup/`):
+- `categoria-1-chips-visiveis.html`
+- `categoria-2-grade-de-blocos.html`
+- `categoria-3-sugestao-automatica-pelo-nome.html`
+- `categoria-4-folha-com-busca-e-mais-usadas.html`
+- `categoria-5-mais-usadas-e-ver-todas.html`
+
+### Adicionar a lista: sugestoes do catalogo (pedido)
+Hoje `Adicionar a lista` (`FormularioProduto` via `adicionarProdutoCatalogoMercado`) so cria produto novo; se o nome+marca ja existe no catalogo, so avisa "Ja existe" depois de salvar. Pedido: trazer as sugestoes do catalogo. Reaproveitaria `buscarProdutos` (prefixo primeiro), `sugerirProdutosParecidos` e `definirRepoeRegularmente` (tocar na sugestao so marca "Repoe regularmente", sem criar duplicado).
+Mockups (pasta `mockup/`):
+- `sugestao-1-sob-o-campo-nome.html`
+- `sugestao-2-busca-primeiro-com-catalogo-completo.html`
+- `sugestao-3-um-item-por-nome.html`
+- `sugestao-4-escolher-varios-do-catalogo.html`
+- `sugestao-5-aviso-de-ja-existe.html`
+
+
+### Feito: Adicionar a lista com sugestoes do catalogo (`sugestao-3`) + categoria sugerida pelo nome (`categoria-3`)
+- Novo componente `src/components/mercado/formulario-adicionar-lista.tsx`, usado por `lista.tsx` no lugar do `FormularioProduto` (que continua so para editar).
+- Ao digitar o nome: aparecem os itens do catalogo que combinam (um por nome; mostra categoria, "N marcas" e ultimo preco por kg/L). "Adicionar" marca Repoe regularmente na marca da ultima compra (mesma regra do detalhe), sem criar duplicado; item que ja esta na lista mostra "Ja na lista". "Criar X como produto novo" abre Marca e Categoria.
+- Categoria sugerida pelo nome: `sugerirDepartamento` pega a categoria mais comum entre produtos de nome igual ou parecido (um contem o outro, minimo 3 letras) e ja vem selecionada, com a nota "Sugerida pelo nome, como ...". Pode trocar. Se nao ha produto parecido, fica "Sem categoria". Limite: o mockup mostrava "Tomate, Alface, Cebola", mas a sugestao so usa nomes parecidos (Leite -> Leite de rosa), nao relaciona produtos diferentes.
+- Logica nova pequena e pura, em `mercado-catalogo.ts`: `buscarItensCatalogo` e `sugerirDepartamento`, com testes escritos (nao rodados). Reaproveitado: `montarCatalogo`, `chaveNome`, `definirRepoeRegularmenteMercado`, `adicionarProdutoCatalogoMercado`, `Seletor`, `ModalFormulario`.
+- Como validar: Lista de Compras > +: digite "Tap": aparece Tapioca (2 marcas) com Adicionar; toque e ela entra na lista. Digite "Leite de coco" (ou um nome parecido com um produto categorizado), toque em Criar: a categoria ja vem preenchida. Digite um item ja na lista: aparece "Ja na lista".

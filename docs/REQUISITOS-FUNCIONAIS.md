@@ -95,7 +95,7 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 - Produtos cujo estoque estimado pede reposição devem aparecer com a etiqueta "acabando" e na seção "Sugeridos agora".
 - Segurar o dedo num produto deve abrir as ações: editar produto (nome, marca, departamento), definir a quantidade costumeira (valor e unidade) e "Tirar da lista" (remove a marca "Repõe Regularmente").
 - O botão fixo no rodapé ("Ir para a compra (N)" no Planejar e "Fechar compra em casa" no mercado) só fica habilitado com itens na compra e leva ao formulário de Compra de Mercado com as linhas já montadas.
-- O sistema deve permitir adicionar à lista um produto novo (sem compra ainda), que passa a existir no catálogo marcado como "Repõe Regularmente".
+- Ao adicionar à lista, o sistema deve buscar no catálogo, conforme o usuário digita o nome, os itens (um por nome, com as marcas dentro) que contêm o texto, com os que começam por ele primeiro; tocar em "Adicionar" marca "Repõe Regularmente" na marca da última compra do item, sem criar produto duplicado, e itens já na lista aparecem como "Já na lista". Se nenhum serve, o usuário pode criar um produto novo (nome, marca opcional e categoria), e a categoria já vem sugerida pelos produtos de nome igual ou parecido (um contendo o outro, com pelo menos 3 letras), podendo ser trocada.
 - A rodada em andamento (rascunho da compra) deve ser guardada no aparelho enquanto o usuário monta a compra, para não se perder ao sair da tela; linhas em branco são descartadas ao incluir produtos e ao converter o rascunho em compra.
 
 ### 6.2 Compra de Mercado

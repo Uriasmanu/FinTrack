@@ -6,6 +6,7 @@ import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
 import { Chips } from "@/components/chips";
 import { FolhaAcoes } from "@/components/folha-acoes";
+import { FormularioAdicionarLista } from "@/components/mercado/formulario-adicionar-lista";
 import { FormularioProduto } from "@/components/mercado/formulario-produto";
 import { FormularioQuantidadeCostumeira } from "@/components/mercado/formulario-quantidade-costumeira";
 import {
@@ -41,7 +42,6 @@ import { storage } from "@/lib/storage";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import type { ProdutoMercado } from "@/types";
 
-const PRODUTO_NOVO: ProdutoMercado = { id: "", nome: "" };
 const FASES = [
   { valor: "planejar", texto: "Planejar" },
   { valor: "mercado", texto: "No mercado" }
@@ -371,11 +371,12 @@ export default function ListaDeCompras() {
       <FolhaAcoes visivel={selecionado !== null} acoes={acoes} onFechar={() => setSelecionado(null)} />
 
       {adicionando ? (
-        <FormularioProduto
-          titulo="Adicionar à lista"
-          inicial={PRODUTO_NOVO}
+        <FormularioAdicionarLista
+          produtos={produtos}
+          compras={compras}
           onFechar={() => setAdicionando(false)}
-          onSalvar={adicionarAoCatalogo}
+          onAdicionarExistente={(id) => definirRepoeRegularmente(id, true)}
+          onCriar={adicionarAoCatalogo}
         />
       ) : null}
 
