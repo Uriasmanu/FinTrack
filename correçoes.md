@@ -220,3 +220,5 @@ Pergunta tecnica pendente: o item abre como rota propria ou como tela cheia (mod
 - Raciocinio (analogia): o card e a capa da pasta (so o resumo); a tela do item e a pasta aberta. A conta do resumo e a mesma nos dois, por isso foi extraida em vez de copiada. O formato salvo nao mudou.
 - Como validar: Mercado > Nova compra: ver os cards fechados e "sem preco" nos que faltam; tocar num item, trocar para "Por quilo" (peso + preco por kg preenchem o total) e voltar para "Por embalagem"; Concluir; conferir total fixo no rodape. Despesa gerada: tocar em Alterar. Abrir uma compra existente pelo historico (modo edicao). Typecheck sem erros.
 - Pendente: testes (aguardando voce) e apagar `mockup/`.
+
+- Ajuste (versao final): em Despesa gerada, Conta e Cartao viraram UM seletor so, com as contas e, depois, os cartoes ("Cartao · nome"), igual ao formulario de transacao (mesmo padrao `conta:`/`cartao:`). Escolher um cartao grava o cartao e a conta que a fatura debita, e marca a despesa como efetivada (o interruptor some). Escolher uma conta limpa o cartao. O resumo mostra a conta ou o cartao escolhido. Alterado: `campos-despesa.tsx` e `compra.tsx`.

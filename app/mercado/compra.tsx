@@ -147,6 +147,9 @@ export default function TelaCompra() {
   const conta = opcoesDespesa
     ? dados.contas.find((c) => c.id === opcoesDespesa.contaId)
     : undefined;
+  const cartaoDespesa = opcoesDespesa?.cartaoId
+    ? dados.cartoes.find((c) => c.id === opcoesDespesa.cartaoId)
+    : undefined;
   const categoriaDespesa = opcoesDespesa
     ? dados.categorias.find((c) => c.id === opcoesDespesa.categoriaId)
     : undefined;
@@ -219,7 +222,11 @@ export default function TelaCompra() {
                     </Text>
                     <Text className="text-sm text-suave">
                       {[
-                        conta ? rotuloConta(conta) : "Sem conta",
+                        cartaoDespesa
+                          ? `Cartão · ${cartaoDespesa.nome}`
+                          : conta
+                            ? rotuloConta(conta)
+                            : "Sem conta",
                         categoriaDespesa?.nome ?? "Sem categoria",
                         opcoesDespesa.confirmada ? "efetivada" : "pendente",
                       ].join(" · ")}
