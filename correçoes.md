@@ -324,3 +324,7 @@ Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` dep
 - Com "Só defesa" ligado, só a Defesa é editável.
 - Salvar, Cancelar e Excluir ficam fixos embaixo.
 - Não muda como as notas são salvas nem calculadas.
+
+---
+
+- [x] Requisito funcional consolidado: `docs/REQUISITOS-FUNCIONAIS.md` atualizado (seções 7, 12 e 13) com tudo desta sessão: ranking por DY em tela própria, "Lutei" e peso de fadiga 10/7, cartão Semana, nova ordem da tela do Jiu-jitsu, "Faixa branca" no lugar de "Base", "Adicionar posição" e catálogo agrupado e recolhível no Treino de hoje, e a nova tela de edição da técnica. Os requisitos listados em cada item acima continuam como resumo por mudança. O `docs/REQUISITOS.md` é do app web antigo e não foi alterado.
