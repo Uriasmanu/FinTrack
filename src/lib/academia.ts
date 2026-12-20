@@ -170,6 +170,19 @@ export function resumoHistoricoAparelho(series: SerieAcademia[], aparelhoId: str
   };
 }
 
+/** Conta as séries dos últimos JANELA_FADIGA_DIAS dias (hoje incluso) por grupo muscular. */
+export function seriesPorGrupo(series: SerieAcademia[], hoje: string): Record<GrupoMuscular, number> {
+  const total = {} as Record<GrupoMuscular, number>;
+  for (const g of GRUPOS_MUSCULARES) total[g] = 0;
+  for (const s of series) {
+    const dias = diasEntre(s.data, hoje);
+    if (dias < 0 || dias >= JANELA_FADIGA_DIAS) continue;
+    const aparelho = aparelhoPorId(s.aparelhoId);
+    if (aparelho) total[aparelho.grupo] += 1;
+  }
+  return total;
+}
+
 /** Conta séries dos últimos JANELA_FADIGA_DIAS dias (hoje incluso) por grupo muscular. */
 export function fadigaPorGrupo(series: SerieAcademia[], hoje: string): Record<GrupoMuscular, NivelFadiga> {
   const contagem = {} as Record<GrupoMuscular, number>;

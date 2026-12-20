@@ -20,6 +20,7 @@ import {
   execucaoAtivaDoTreino,
   fadigaPorGrupo,
   formatarDuracao,
+  seriesPorGrupo,
   resumoHistoricoAparelho,
   rotuloUltimoTreino,
   ultimaSerie,
@@ -100,6 +101,9 @@ export function TelaAcademia() {
 
   if (!dados || !treinos || !series || !execucoes || !fadiga) return null;
 
+  const seriesGrupos = seriesPorGrupo(series, hoje);
+  const maiorVolume = Math.max(...GRUPOS_MUSCULARES.map((g) => seriesGrupos[g]), 0);
+
   const concluidas = execucoes.filter((e) => e.fim);
   const ultimaConcluida = concluidas.reduce<(typeof concluidas)[number] | null>((a, e) => (!a || e.inicio > a.inicio ? e : a), null);
   const aparelhosComHistorico = CATALOGO_APARELHOS.filter((a) => series.some((s) => s.aparelhoId === a.id));
@@ -141,6 +145,25 @@ export function TelaAcademia() {
             <Text className="pb-1 text-sm font-semibold text-suave">Fadiga por grupo</Text>
             {GRUPOS_MUSCULARES.map((g) => (
               <BarraFadiga key={g} grupo={ROTULOS_GRUPO[g]} nivel={fadiga[g]} />
+            ))}
+          </Cartao>
+
+          <Cartao>
+            <Text className="text-sm font-semibold text-suave">Volume por grupo muscular</Text>
+            <Text className="pb-1 text-xs text-suave">
+              Quantidade de séries feitas nos últimos {JANELA_FADIGA_DIAS} dias.
+            </Text>
+            {GRUPOS_MUSCULARES.map((g) => (
+              <View key={g} className="flex-row items-center justify-between gap-3 py-2">
+                <Text className="w-28 text-base text-texto">{ROTULOS_GRUPO[g]}</Text>
+                <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-elevada">
+                  <View
+                    className="h-full rounded-full bg-marca"
+                    style={{ width: `${maiorVolume > 0 ? (seriesGrupos[g] / maiorVolume) * 100 : 0}%` }}
+                  />
+                </View>
+                <Text className="w-20 text-right text-xs font-semibold text-suave">{seriesGrupos[g]} {seriesGrupos[g] === 1 ? "série" : "séries"}</Text>
+              </View>
             ))}
           </Cartao>
         </>

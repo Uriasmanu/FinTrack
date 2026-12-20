@@ -159,3 +159,17 @@ Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` dep
 - Os grupos só são salvos se ao menos uma técnica estiver marcada.
 - Os grupos salvos alimentam a fadiga exibida na aba Visão da Academia.
 - Não cria grupos por técnica; a escolha é por treino.
+
+---
+
+- [x] Academia, aba Visão: volume de treino por grupo muscular, medido em quantidade de séries.
+
+**Raciocínio:** na primeira versão o volume era carga × repetições (kg). Você corrigiu: volume é a quantidade de séries. Por isso a função virou `seriesPorGrupo` (`src/lib/academia.ts`), que apenas conta as séries por grupo muscular, na mesma janela de `JANELA_FADIGA_DIAS` dias da fadiga; o grupo vem do aparelho do catálogo. O card fica na Visão, abaixo de "Fadiga por grupo". Analogia: em vez de pesar a mala (kg), contamos quantas malas (séries) cada grupo carregou.
+
+**Como validar:** Academia > Visão, card "Volume por grupo muscular". Registre 3 séries em aparelhos de peitoral: Peitoral deve mostrar "3 séries" com a barra cheia; os demais "0 séries". Séries fora da janela de dias não entram. O número deve ser o mesmo que alimenta o nível de fadiga.
+
+**Requisito funcional:**
+- Mostra, por grupo muscular, a quantidade de séries dos últimos `JANELA_FADIGA_DIAS` dias.
+- A barra é proporcional ao grupo com mais séries.
+- Não considera carga nem repetições, séries de aparelhos fora do catálogo, nem o Jiu-jitsu.
+- Não altera dados.
