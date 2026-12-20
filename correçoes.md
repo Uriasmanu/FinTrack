@@ -17,4 +17,7 @@
 
 # minhas orientações
 
-adicione a categoria de investimento em transação
+- adicione a categoria de investimento em transação
+- quando é parcelado eu tenho que colocar o valor da parcela e ele mostra o valor total
+- transação parcelada não deveria trazer no nome a quantidade da parcela, a quantidade deve aparecer em algum no extrato
+qual o caminho que eu coloco o JSON no emulador para usar ele no import?
