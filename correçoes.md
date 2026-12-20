@@ -58,3 +58,21 @@ Fora do escopo (ainda em px, outras telas/abas): detalhe do treino, aba Históri
 - Não roda testes nem altera dados.
 
 Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` depois que você validar? E os testes: quer que eu rode agora?
+---
+
+- [x] Jiu-jitsu, tela "Treino de hoje": o botão "Ver catálogo de técnicas BJJ" levava para "Nova técnica" em vez de mostrar o catálogo.
+
+**Causa:** o botão abria o formulário "Nova técnica" já pedindo para abrir a lista de técnicas dentro dele (um modal dentro de outro, aberto na hora). O formulário aparecia e a lista não, então parecia que o botão só abria "Nova técnica".
+
+**Linha de raciocínio:** em vez de depender de um modal dentro de outro, a própria tela do Jiu-jitsu abre a lista (`EscolhaProduto`, o mesmo componente que já era usado no formulário, então nada novo foi criado). Analogia: antes você pedia o cardápio e o garçom te levava até a cozinha para pegar o cardápio lá dentro; agora ele entrega o cardápio na mesa e só depois que você escolhe o prato abre a comanda.
+
+**O que mudou:**
+- `tela-jiujitsu.tsx`: novo estado `catalogoAberto`; o botão fecha a folha da sessão e abre a lista do catálogo. Ao escolher uma técnica, abre "Nova técnica" já com nome e tipo preenchidos.
+- `folha-tecnica.tsx`: a prop `abrirCatalogo` foi trocada por `nomeInicial`. O link "Escolher de uma lista de técnicas comuns" dentro do formulário continua funcionando.
+
+**Como validar:** Jiu-jitsu > Treino de hoje, sem técnicas cadastradas > "Ver catálogo de técnicas BJJ". Deve abrir a lista; ao escolher uma, abre "Nova técnica" com nome e tipo preenchidos; salvar deve adicioná-la.
+
+**Requisito funcional:**
+- Abre o catálogo de técnicas comuns do BJJ a partir do treino de hoje.
+- Escolher uma técnica abre o cadastro com nome e tipo preenchidos, e o usuário ainda pode ajustar antes de salvar.
+- Não salva a técnica automaticamente e não altera o catálogo.
