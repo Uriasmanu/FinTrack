@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Alert, FlatList, Image, Modal, Pressable, Text, View } from "react-native";
+import { FlatList, Image, Modal, Pressable, Text, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { IMAGENS_APARELHOS } from "@/components/academia/imagens-aparelhos";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
-import { confirmar } from "@/components/confirmacao";
+import { alertar, confirmar } from "@/components/confirmacao";
 import { CATALOGO_APARELHOS, ROTULOS_GRUPO, type AparelhoAcademia } from "@/lib/academia";
 import { useCores } from "@/tema";
 import type { EntradaTreinoAcademia, TreinoAcademia } from "@/types";
@@ -59,7 +59,7 @@ export function FolhaTreino({ treino, onFechar, onSalvar, onExcluir }: Props) {
       await onExcluir();
       onFechar();
     } catch {
-      Alert.alert("Não foi possível excluir", "Nada foi alterado.");
+      void alertar("Não foi possível excluir", "Nada foi alterado.");
     }
   }
 

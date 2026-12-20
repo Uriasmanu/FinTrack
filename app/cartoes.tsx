@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { FolhaAcoes } from "@/components/folha-acoes";
 import { Botao } from "@/components/botao";
 import { RolagemSegura } from "@/components/pagina";
-import { confirmar } from "@/components/confirmacao";
+import { alertar, confirmar } from "@/components/confirmacao";
 import { CartaoCredito } from "@/components/cartoes/cartao-credito";
 import { FormularioCartao } from "@/components/cartoes/formulario-cartao";
 import { hojeISO } from "@/lib/datas";
@@ -32,7 +32,7 @@ export default function TelaCartoes() {
     try {
       await excluirCartao(cartao.id);
     } catch {
-      Alert.alert("Não foi possível excluir", "Nada foi alterado.");
+      void alertar("Não foi possível excluir", "Nada foi alterado.");
     }
   }
 

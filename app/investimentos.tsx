@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { Cartao } from "@/components/cartao";
-import { confirmar } from "@/components/confirmacao";
+import { alertar, confirmar } from "@/components/confirmacao";
 import { FormularioAtivoFii } from "@/components/investimentos/formulario-ativo-fii";
 import { FormularioCompraFii } from "@/components/investimentos/formulario-compra-fii";
 import { FormularioDividendoFii } from "@/components/investimentos/formulario-dividendo-fii";
@@ -53,7 +53,7 @@ export default function TelaInvestimentos() {
     try {
       await excluirAtivoFii(ativo.id);
     } catch {
-      Alert.alert("Não foi possível excluir", "Nada foi alterado.");
+      void alertar("Não foi possível excluir", "Nada foi alterado.");
     }
   }
 

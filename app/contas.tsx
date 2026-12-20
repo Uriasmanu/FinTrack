@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { FolhaAcoes } from "@/components/folha-acoes";
 import { Botao } from "@/components/botao";
 import { RolagemSegura } from "@/components/pagina";
-import { confirmar } from "@/components/confirmacao";
+import { alertar, confirmar } from "@/components/confirmacao";
 import { CartaoConta } from "@/components/contas/cartao-conta";
 import { FormularioConta } from "@/components/contas/formulario-conta";
 import { hojeISO } from "@/lib/datas";
@@ -27,7 +27,7 @@ export default function TelaContas() {
   async function excluir(conta: Conta) {
     const cartoesVinculados = dados!.cartoes.filter((c) => c.contaId === conta.id).length;
     if (cartoesVinculados > 0) {
-      Alert.alert("Não é possível excluir", "Esta conta tem cartão(ões) vinculado(s). Exclua ou migre o(s) cartão(ões) antes.");
+      void alertar("Não é possível excluir", "Esta conta tem cartão(ões) vinculado(s). Exclua ou migre o(s) cartão(ões) antes.");
       return;
     }
     const quantidade = dados!.transacoes.filter((t) => t.contaId === conta.id).length;
@@ -39,7 +39,7 @@ export default function TelaContas() {
     try {
       await excluirConta(conta.id);
     } catch {
-      Alert.alert("Não foi possível excluir", "Nada foi alterado.");
+      void alertar("Não foi possível excluir", "Nada foi alterado.");
     }
   }
 

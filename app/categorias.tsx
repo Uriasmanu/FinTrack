@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Alert, Text } from "react-native";
+import { Text } from "react-native";
 import { Botao } from "@/components/botao";
 import { FolhaAcoes } from "@/components/folha-acoes";
 import { RolagemSegura } from "@/components/pagina";
-import { confirmar } from "@/components/confirmacao";
+import { alertar, confirmar } from "@/components/confirmacao";
 import { CartaoCategoria } from "@/components/categorias/cartao-categoria";
 import { FormularioCategoria } from "@/components/categorias/formulario-categoria";
 import { categoriaEmUso, contarTransacoesDaCategoria, ehCategoriaPadrao } from "@/lib/categorias-uso";
@@ -22,7 +22,7 @@ export default function TelaCategorias() {
 
   async function excluir(categoria: Categoria) {
     if (categoriaEmUso(dados!.transacoes, categoria.id)) {
-      Alert.alert("Não é possível excluir", "Não é possível excluir uma categoria com transações vinculadas.");
+      void alertar("Não é possível excluir", "Não é possível excluir uma categoria com transações vinculadas.");
       return;
     }
     const ok = await confirmar("Excluir categoria", "Tem certeza que deseja excluir esta categoria? Esta ação não pode ser desfeita.", "Excluir");
@@ -30,7 +30,7 @@ export default function TelaCategorias() {
     try {
       await excluirCategoria(categoria.id);
     } catch {
-      Alert.alert("Não foi possível excluir", "Nada foi alterado.");
+      void alertar("Não foi possível excluir", "Nada foi alterado.");
     }
   }
 

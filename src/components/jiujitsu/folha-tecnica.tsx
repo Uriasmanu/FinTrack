@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
-import { confirmar } from "@/components/confirmacao";
+import { alertar, confirmar } from "@/components/confirmacao";
 import { EscolhaProduto } from "@/components/mercado/escolha-produto";
 import { Interruptor } from "@/components/interruptor";
 import { ModalFormulario } from "@/components/modal-formulario";
@@ -120,7 +120,7 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
       await onExcluir();
       onFechar();
     } catch {
-      Alert.alert("Não foi possível excluir", "Nada foi alterado.");
+      void alertar("Não foi possível excluir", "Nada foi alterado.");
     }
   }
 

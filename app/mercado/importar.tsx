@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { Alert, Share, Text, TextInput, View } from "react-native";
+import { Share, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { Cartao } from "@/components/cartao";
+import { alertar } from "@/components/confirmacao";
 import { CamposDespesa } from "@/components/mercado/campos-despesa";
 import { RolagemSegura } from "@/components/pagina";
 import { formatarData, formatarMoeda } from "@/lib/calculos";
@@ -48,7 +49,7 @@ export default function ImportarCompra() {
       setTexto(await new File(escolha.assets[0].uri).text());
       setErro(null);
     } catch {
-      Alert.alert("Importação", "Não foi possível ler o arquivo.");
+      void alertar("Importação", "Não foi possível ler o arquivo.");
     }
   }
 
@@ -84,7 +85,7 @@ export default function ImportarCompra() {
   async function salvar() {
     if (!importacao || !opcoesDespesa) return;
     if (!opcoesDespesa.contaId || !opcoesDespesa.categoriaId) {
-      Alert.alert("Confira os dados", "Escolha a conta e a categoria da despesa.");
+      void alertar("Confira os dados", "Escolha a conta e a categoria da despesa.");
       return;
     }
     setSalvando(true);
@@ -96,7 +97,7 @@ export default function ImportarCompra() {
       );
       router.back();
     } catch {
-      Alert.alert("Não foi possível salvar", "A compra não foi salva.");
+      void alertar("Não foi possível salvar", "A compra não foi salva.");
     } finally {
       setSalvando(false);
     }

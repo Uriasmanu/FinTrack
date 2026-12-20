@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Cartao } from "@/components/cartao";
-import { confirmar } from "@/components/confirmacao";
+import { alertar, confirmar } from "@/components/confirmacao";
 import { FolhaAcoes } from "@/components/folha-acoes";
 import { RolagemSegura } from "@/components/pagina";
 import { formatarData, formatarMoeda } from "@/lib/calculos";
@@ -31,7 +31,7 @@ export default function HistoricoCompras() {
     try {
       await excluirCompra(compra.id);
     } catch {
-      Alert.alert("Não foi possível excluir", "Nada foi alterado.");
+      void alertar("Não foi possível excluir", "Nada foi alterado.");
     }
   }
 

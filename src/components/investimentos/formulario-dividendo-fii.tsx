@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Alert, Text } from "react-native";
+import { Text } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
+import { alertar } from "@/components/confirmacao";
 import { Interruptor } from "@/components/interruptor";
 import { ModalFormulario } from "@/components/modal-formulario";
 import { Seletor } from "@/components/seletor";
@@ -47,7 +48,7 @@ export function FormularioDividendoFii({ ativo, contas, opcoesIniciais, onFechar
       await onSalvar({ competencia, dataRecebimento, valorPorCota: valor, daApi: false }, { contaId, confirmada });
       onFechar();
     } catch {
-      Alert.alert("Não foi possível salvar", "O dividendo não foi salvo.");
+      void alertar("Não foi possível salvar", "O dividendo não foi salvo.");
     } finally {
       setSalvando(false);
     }

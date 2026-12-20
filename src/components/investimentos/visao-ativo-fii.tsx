@@ -1,9 +1,9 @@
 import type { ComponentProps, ReactNode } from "react";
 import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { ModalFormulario } from "@/components/modal-formulario";
-import { confirmar } from "@/components/confirmacao";
+import { alertar, confirmar } from "@/components/confirmacao";
 import { GraficoFii } from "@/components/investimentos/grafico-fii";
 import { formatarMoeda, formatarData } from "@/lib/calculos";
 import {
@@ -56,7 +56,7 @@ export function VisaoAtivoFii({
     try {
       await onExcluirCompra(id);
     } catch {
-      Alert.alert("Não foi possível excluir", "Nada foi alterado.");
+      void alertar("Não foi possível excluir", "Nada foi alterado.");
     }
   }
 
@@ -65,7 +65,7 @@ export function VisaoAtivoFii({
     try {
       await onExcluirDividendo(id);
     } catch {
-      Alert.alert("Não foi possível excluir", "Nada foi alterado.");
+      void alertar("Não foi possível excluir", "Nada foi alterado.");
     }
   }
 

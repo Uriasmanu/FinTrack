@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Alert } from "react-native";
+import { alertar } from "@/components/confirmacao";
 import { FolhaConfirmar } from "@/components/transacoes/folha-confirmar";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import type { Transacao } from "@/types";
@@ -14,7 +14,7 @@ export function useEfetivar(): { efetivar: (t: Transacao) => void; folha: ReactN
     try {
       await editarTransacao(id, campos);
     } catch {
-      Alert.alert("Não foi possível confirmar", "A transação não foi alterada.");
+      void alertar("Não foi possível confirmar", "A transação não foi alterada.");
     }
   }
 

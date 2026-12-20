@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
 import { FolhaCalibragem } from "@/components/carro/folha-calibragem";
 import { FolhaKm } from "@/components/carro/folha-km";
@@ -7,7 +7,7 @@ import { FolhaPlaca } from "@/components/carro/folha-placa";
 import { TanqueAnimado } from "@/components/carro/tanque-animado";
 import { GraficoConsumo } from "@/components/carro/grafico-consumo";
 import { Cartao } from "@/components/cartao";
-import { confirmar } from "@/components/confirmacao";
+import { alertar, confirmar } from "@/components/confirmacao";
 import { RolagemSegura } from "@/components/pagina";
 import { formatarData, formatarMoeda } from "@/lib/calculos";
 import {
@@ -67,7 +67,7 @@ export default function Carro() {
     try {
       await excluirCalibragem(id);
     } catch {
-      Alert.alert("Não foi possível excluir", "Nada foi alterado.");
+      void alertar("Não foi possível excluir", "Nada foi alterado.");
     }
   }
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Botao } from "@/components/botao";
+import { alertar } from "@/components/confirmacao";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
 import { ModalFormulario } from "@/components/modal-formulario";
@@ -34,7 +35,7 @@ export function FormularioCategoria({ inicial, onFechar, onSalvar }: Props) {
       await onSalvar({ nome: nome.trim(), cor, tipo });
       onFechar();
     } catch {
-      Alert.alert("Não foi possível salvar", "A categoria não foi salva.");
+      void alertar("Não foi possível salvar", "A categoria não foi salva.");
     } finally {
       setSalvando(false);
     }

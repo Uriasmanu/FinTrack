@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
+import { alertar } from "@/components/confirmacao";
 import { CamposDespesa } from "@/components/mercado/campos-despesa";
 import { LinhaCompra } from "@/components/mercado/linha-compra";
 import { SecaoAjustes } from "@/components/mercado/secao-ajustes";
@@ -65,11 +66,11 @@ export default function TelaCompra() {
   async function salvar() {
     const { entrada, erros } = converterRascunho(rascunho);
     if (!entrada) {
-      Alert.alert("Confira os dados", erros.join("\n"));
+      void alertar("Confira os dados", erros.join("\n"));
       return;
     }
     if (!id && (!opcoesDespesa?.contaId || !opcoesDespesa.categoriaId)) {
-      Alert.alert("Confira os dados", "Escolha a conta e a categoria da despesa.");
+      void alertar("Confira os dados", "Escolha a conta e a categoria da despesa.");
       return;
     }
     setSalvando(true);
@@ -81,7 +82,7 @@ export default function TelaCompra() {
       }
       router.back();
     } catch {
-      Alert.alert("Não foi possível salvar", "A compra não foi salva.");
+      void alertar("Não foi possível salvar", "A compra não foi salva.");
     } finally {
       setSalvando(false);
     }

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Alert, Text } from "react-native";
+import { Text } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { alertar, escolher } from "@/components/confirmacao";
 import { RolagemSegura } from "@/components/pagina";
 import { Formulario } from "@/components/transacoes/formulario";
 import { aplicarEdicao, exigeEscopo, type DadosFormTransacao, type EscopoEdicao } from "@/lib/edicao-transacao";
@@ -27,7 +28,7 @@ export default function EditarTransacao() {
     try {
       await gravar(dados, escopo);
     } catch {
-      Alert.alert("Erro ao salvar", "Suas alterações não foram persistidas.");
+      void alertar("Erro ao salvar", "Suas alterações não foram persistidas.");
     }
   }
 
@@ -36,13 +37,13 @@ export default function EditarTransacao() {
       await gravar(dados);
       return;
     }
-    Alert.alert(
+    escolher(
       "Editar série",
       "Esta transação faz parte de um grupo. Deseja alterar apenas esta ocorrência ou todas as seguintes?",
       [
-        { text: "Cancelar", style: "cancel" },
-        { text: "Só esta", onPress: () => void gravarComAviso(dados, "so_esta") },
-        { text: "Todas as seguintes", onPress: () => void gravarComAviso(dados, "seguintes") },
+        { texto: "Só esta", onPress: () => void gravarComAviso(dados, "so_esta") },
+        { texto: "Todas as seguintes", onPress: () => void gravarComAviso(dados, "seguintes") },
+        { texto: "Cancelar", estilo: "cancelar" },
       ]
     );
   }

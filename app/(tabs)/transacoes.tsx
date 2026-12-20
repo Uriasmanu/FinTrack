@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Alert, SectionList, Text, View } from "react-native";
+import { SectionList, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Botao } from "@/components/botao";
 import { useEfetivar } from "@/components/carro/use-efetivar";
@@ -7,7 +7,7 @@ import { Cartao } from "@/components/cartao";
 import { FolhaAcoes } from "@/components/folha-acoes";
 import { Cabecalho, Pagina } from "@/components/pagina";
 import { SeletorMes } from "@/components/seletor-mes";
-import { confirmar } from "@/components/confirmacao";
+import { alertar, confirmar, escolher } from "@/components/confirmacao";
 import { Filtros } from "@/components/transacoes/filtros";
 import { ItemTransacao } from "@/components/transacoes/item-transacao";
 import { formatarData, formatarMoeda } from "@/lib/calculos";
@@ -71,7 +71,7 @@ export default function TelaTransacoes() {
     try {
       await substituirTransacoes(proximas);
     } catch {
-      Alert.alert("Não foi possível excluir", "Nada foi alterado.");
+      void alertar("Não foi possível excluir", "Nada foi alterado.");
     }
   }
 
@@ -79,20 +79,20 @@ export default function TelaTransacoes() {
     try {
       await excluirDespesaDeCompra(id, excluirCompra);
     } catch {
-      Alert.alert("Não foi possível excluir", "Nada foi alterado.");
+      void alertar("Não foi possível excluir", "Nada foi alterado.");
     }
   }
 
   async function excluir(t: Transacao) {
     const atuais = useFinanceStore.getState().dados?.transacoes ?? [];
     if (t.compraMercadoId) {
-      Alert.alert(
+      escolher(
         "Excluir transação",
         "Esta despesa veio de uma compra de mercado. Excluir a compra também tira os itens do histórico de preços.",
         [
-          { text: "Cancelar", style: "cancel" },
-          { text: "Só a despesa", onPress: () => void excluirLigada(t.id, false) },
-          { text: "Despesa e compra", style: "destructive", onPress: () => void excluirLigada(t.id, true) },
+          { texto: "Só a despesa", onPress: () => void excluirLigada(t.id, false) },
+          { texto: "Despesa e compra", estilo: "perigo", onPress: () => void excluirLigada(t.id, true) },
+          { texto: "Cancelar", estilo: "cancelar" },
         ]
       );
       return;
@@ -102,10 +102,10 @@ export default function TelaTransacoes() {
       if (ok) await aplicar(excluirSomenteEsta(atuais, t.id));
       return;
     }
-    Alert.alert("Excluir transação", "Esta transação faz parte de um grupo. O que deseja fazer?", [
-      { text: "Cancelar", style: "cancel" },
-      { text: "Só esta", onPress: () => void aplicar(excluirSomenteEsta(atuais, t.id)) },
-      { text: "Todas as seguintes", style: "destructive", onPress: () => void aplicar(excluirEstaEAsSeguintes(atuais, t)) },
+    escolher("Excluir transação", "Esta transação faz parte de um grupo. O que deseja fazer?", [
+      { texto: "Só esta", onPress: () => void aplicar(excluirSomenteEsta(atuais, t.id)) },
+      { texto: "Todas as seguintes", estilo: "perigo", onPress: () => void aplicar(excluirEstaEAsSeguintes(atuais, t)) },
+      { texto: "Cancelar", estilo: "cancelar" },
     ]);
   }
 

@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as Sharing from "expo-sharing";
 import { File, Paths } from "expo-file-system";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
-import { confirmar } from "@/components/confirmacao";
+import { alertar, confirmar, escolher } from "@/components/confirmacao";
 import { Interruptor } from "@/components/interruptor";
 import { RolagemSegura } from "@/components/pagina";
 import { storage } from "@/lib/storage";
@@ -26,7 +26,7 @@ async function compartilhar(json: string, nomeArquivo: string): Promise<boolean>
     await Sharing.shareAsync(arquivo.uri, { mimeType: "application/json" });
     return true;
   } catch {
-    Alert.alert("Exportação", "Não foi possível exportar o arquivo.");
+    void alertar("Exportação", "Não foi possível exportar o arquivo.");
     return false;
   }
 }
@@ -39,28 +39,23 @@ async function substituir(texto: string) {
   try {
     const dados = await storage.importarDados(texto);
     if (!dados) {
-      Alert.alert("Importação", "Não foi possível gravar os dados.");
+      void alertar("Importação", "Não foi possível gravar os dados.");
       return;
     }
     await useFinanceStore.getState().inicializar();
-    Alert.alert("Importação", "Backup importado com sucesso.");
+    void alertar("Importação", "Backup importado com sucesso.");
   } catch {
-    Alert.alert("Importação", "A importação falhou. Reabra o app e confira seus dados.");
+    void alertar("Importação", "A importação falhou. Reabra o app e confira seus dados.");
   }
 }
 
 function perguntarSubstituicao(): Promise<Escolha> {
   return new Promise((resolver) => {
-    Alert.alert(
-      "Substituir dados?",
-      "Isto substitui todos os dados do aparelho.",
-      [
-        { text: "Cancelar", style: "cancel", onPress: () => resolver("cancelar") },
-        { text: "Exportar e substituir", onPress: () => resolver("exportar") },
-        { text: "Substituir", style: "destructive", onPress: () => resolver("substituir") },
-      ],
-      { cancelable: true, onDismiss: () => resolver("cancelar") }
-    );
+    escolher("Substituir dados?", "Isto substitui todos os dados do aparelho.", [
+      { texto: "Exportar e substituir", onPress: () => resolver("exportar") },
+      { texto: "Substituir", estilo: "perigo", onPress: () => resolver("substituir") },
+      { texto: "Cancelar", estilo: "cancelar", onPress: () => resolver("cancelar") },
+    ]);
   });
 }
 
@@ -71,12 +66,12 @@ async function importar() {
     if (escolha.canceled) return;
     texto = await new File(escolha.assets[0].uri).text();
   } catch {
-    Alert.alert("Importação", "Não foi possível ler o arquivo. Nada foi alterado.");
+    void alertar("Importação", "Não foi possível ler o arquivo. Nada foi alterado.");
     return;
   }
 
   if (!parseBackup(texto)) {
-    Alert.alert("Importação", "O arquivo não é um backup válido do FinTrack. Nada foi alterado.");
+    void alertar("Importação", "O arquivo não é um backup válido do FinTrack. Nada foi alterado.");
     return;
   }
 
@@ -141,7 +136,7 @@ function SecaoLembretes() {
     try {
       await atualizarConfig(parcial);
     } catch {
-      Alert.alert("Não foi possível salvar", "A alteração não foi salva.");
+      void alertar("Não foi possível salvar", "A alteração não foi salva.");
     }
   }
 

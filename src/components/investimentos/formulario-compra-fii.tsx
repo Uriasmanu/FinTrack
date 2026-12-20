@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Alert, Text } from "react-native";
+import { Text } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
+import { alertar } from "@/components/confirmacao";
 import { Interruptor } from "@/components/interruptor";
 import { ModalFormulario } from "@/components/modal-formulario";
 import { Seletor } from "@/components/seletor";
@@ -49,7 +50,7 @@ export function FormularioCompraFii({ ativo, contas, opcoesIniciais, onFechar, o
       );
       onFechar();
     } catch {
-      Alert.alert("Não foi possível salvar", "A compra não foi salva.");
+      void alertar("Não foi possível salvar", "A compra não foi salva.");
     } finally {
       setSalvando(false);
     }

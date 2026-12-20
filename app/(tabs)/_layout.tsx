@@ -1,8 +1,9 @@
 import type { ComponentProps } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { alertar } from "@/components/confirmacao";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import { useCores } from "@/tema";
 
@@ -35,7 +36,7 @@ function BarraAbas({ state, navigation }: BarraProps) {
       router.push("/transacoes/nova" as never);
       return;
     }
-    Alert.alert("Cadastre uma conta", "Para lançar uma transação, crie uma conta primeiro.");
+    void alertar("Cadastre uma conta", "Para lançar uma transação, crie uma conta primeiro.");
     router.push("/contas" as never);
   }
 

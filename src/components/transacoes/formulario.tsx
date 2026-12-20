@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Alert, Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useRouter } from "expo-router";
 import { Botao } from "@/components/botao";
+import { alertar } from "@/components/confirmacao";
 import { CalculadoraValor } from "@/components/transacoes/calculadora-valor";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
@@ -152,7 +153,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
       });
       router.back();
     } catch {
-      Alert.alert("Não foi possível salvar", mensagemErro);
+      void alertar("Não foi possível salvar", mensagemErro);
     } finally {
       setSalvando(false);
     }
@@ -205,7 +206,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         kmRodados: combustivel && km.trim() ? valorDigitado(km) : undefined,
       });
     } catch {
-      Alert.alert("Não foi possível salvar", mensagemErro);
+      void alertar("Não foi possível salvar", mensagemErro);
     } finally {
       setSalvando(false);
     }

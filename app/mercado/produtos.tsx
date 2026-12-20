@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { Cartao } from "@/components/cartao";
-import { confirmar } from "@/components/confirmacao";
+import { alertar, confirmar } from "@/components/confirmacao";
 import { FolhaAcoes } from "@/components/folha-acoes";
 import { EscolhaProduto } from "@/components/mercado/escolha-produto";
 import { FormularioProduto } from "@/components/mercado/formulario-produto";
@@ -40,7 +40,7 @@ export default function GerenciarProdutos() {
     try {
       await mesclar(manter.id, absorver.id);
     } catch {
-      Alert.alert("Não foi possível mesclar", "Nada foi alterado.");
+      void alertar("Não foi possível mesclar", "Nada foi alterado.");
     }
   }
 

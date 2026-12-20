@@ -6,6 +6,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "nativewind";
 import { Botao } from "@/components/botao";
+import { ModalDialogo } from "@/components/confirmacao";
 import { iniciarLembretes, useAbrirDestinoDoLembrete } from "@/lib/notificacoes";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import { useCores } from "@/tema";
@@ -85,6 +86,7 @@ export default function RootLayout() {
         <Stack.Screen name="transacoes/nova" options={{ title: "Nova transação" }} />
         <Stack.Screen name="transacoes/[id]" options={{ title: "Editar transação" }} />
       </Stack>
+      <ModalDialogo />
     </>
   );
 }

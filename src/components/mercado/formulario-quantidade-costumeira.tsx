@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Alert, Text } from "react-native";
+import { Text } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
+import { alertar } from "@/components/confirmacao";
 import { ModalFormulario } from "@/components/modal-formulario";
 import type { ProdutoMercado, UnidadeMedida } from "@/types";
 
@@ -31,7 +32,7 @@ export function FormularioQuantidadeCostumeira({ produto, onFechar, onSalvar }: 
       await onSalvar(valor.trim() ? { valor: valor.trim(), unidade } : undefined);
       onFechar();
     } catch {
-      Alert.alert("Não foi possível salvar", "A quantidade costumeira não foi alterada.");
+      void alertar("Não foi possível salvar", "A quantidade costumeira não foi alterada.");
     } finally {
       setSalvando(false);
     }

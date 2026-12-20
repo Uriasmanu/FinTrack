@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Botao } from "@/components/botao";
+import { alertar } from "@/components/confirmacao";
 import { Campo } from "@/components/campo";
 import { Chips } from "@/components/chips";
 import { ModalFormulario } from "@/components/modal-formulario";
@@ -60,7 +61,7 @@ export function FormularioCartao({ inicial, contas, onFechar, onSalvar }: Props)
       });
       onFechar();
     } catch {
-      Alert.alert("Não foi possível salvar", "O cartão não foi salvo.");
+      void alertar("Não foi possível salvar", "O cartão não foi salvo.");
     } finally {
       setSalvando(false);
     }

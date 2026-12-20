@@ -1,8 +1,9 @@
 import type { ComponentProps } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Cartao } from "@/components/cartao";
+import { alertar } from "@/components/confirmacao";
 import { Pagina, Cabecalho } from "@/components/pagina";
 import { Segmento } from "@/components/segmento";
 import { useFinanceStore } from "@/stores/useFinanceStore";
@@ -33,7 +34,7 @@ export default function Mais() {
     try {
       await atualizarConfig({ tema: novo });
     } catch {
-      Alert.alert("Não foi possível trocar o tema", "A alteração não foi salva.");
+      void alertar("Não foi possível trocar o tema", "A alteração não foi salva.");
     }
   }
 

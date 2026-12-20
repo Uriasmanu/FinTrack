@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Alert, Text } from "react-native";
+import { Text } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
+import { alertar } from "@/components/confirmacao";
 import { ModalFormulario } from "@/components/modal-formulario";
 import { Seletor } from "@/components/seletor";
 import { DEPARTAMENTOS_MERCADO, ROTULO_SEM_DEPARTAMENTO } from "@/lib/departamentos-mercado";
@@ -45,7 +46,7 @@ export function FormularioProduto({ titulo = "Editar produto", inicial, onFechar
       }
       onFechar();
     } catch {
-      Alert.alert("Não foi possível salvar", "O produto não foi alterado.");
+      void alertar("Não foi possível salvar", "O produto não foi alterado.");
     } finally {
       setSalvando(false);
     }

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Alert, Text } from "react-native";
+import { Text } from "react-native";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
+import { alertar } from "@/components/confirmacao";
 import { ModalFormulario } from "@/components/modal-formulario";
 import { Seletor } from "@/components/seletor";
 import { opcoesSegmentoFii } from "@/lib/fii-formato";
@@ -50,7 +51,7 @@ export function FormularioAtivoFii({ inicial, onFechar, onSalvar }: Props) {
       });
       onFechar();
     } catch {
-      Alert.alert("Não foi possível salvar", "O ativo não foi salvo.");
+      void alertar("Não foi possível salvar", "O ativo não foi salvo.");
     } finally {
       setSalvando(false);
     }
