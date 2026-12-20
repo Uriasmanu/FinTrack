@@ -13,14 +13,20 @@ import { EscolhaProduto } from "@/components/mercado/escolha-produto";
 import { Segmento } from "@/components/segmento";
 import {
   CATALOGO_APARELHOS,
+  ehCardio,
   JANELA_FADIGA_DIAS,
+  JANELA_VOLUME_DIAS,
+  META_SERIES_SEMANA_MAX,
+  META_SERIES_SEMANA_MIN,
   ROTULOS_GRUPO,
   aparelhoPorId,
   evolucaoPorAparelho,
   execucaoAtivaDoTreino,
   cargasAcademiaPorGrupo,
+  descreverSerie,
   formatarDuracao,
   formatarHorario,
+  formatarSeries,
   seriesPorGrupo,
   resumoHistoricoAparelho,
   rotuloUltimoTreino,
@@ -103,13 +109,13 @@ export function TelaAcademia() {
   if (!dados || !treinos || !series || !execucoes || !fadiga) return null;
 
   const seriesGrupos = seriesPorGrupo(series, hoje);
-  const maiorVolume = Math.max(...GRUPOS_MUSCULARES.map((g) => seriesGrupos[g]), 0);
 
   const concluidas = execucoes.filter((e) => e.fim);
   const ultimaConcluida = concluidas.reduce<(typeof concluidas)[number] | null>((a, e) => (!a || e.inicio > a.inicio ? e : a), null);
   const aparelhosComHistorico = CATALOGO_APARELHOS.filter((a) => series.some((s) => s.aparelhoId === a.id));
   const aparelhoHistorico = aparelhosComHistorico.find((a) => a.id === aparelhoEscolhido)?.id ?? aparelhosComHistorico[0]?.id ?? null;
   const historico = aparelhoHistorico ? resumoHistoricoAparelho(series, aparelhoHistorico) : null;
+  const historicoCardio = aparelhoHistorico ? ehCardio(aparelhoHistorico) : false;
   const treinoAberto = treinoAbertoId ? treinos.find((t) => t.id === treinoAbertoId) ?? null : null;
   const execucaoAberta = treinoAberto ? execucaoAtivaDoTreino(execucoes, treinoAberto.id) : undefined;
   const execucoesPassadas = treinoAberto
@@ -137,8 +143,8 @@ export function TelaAcademia() {
               onChange={setLado}
             />
             <Text className="pt-2 text-xs text-suave">
-              Cada série da Academia e cada treino de Jiu-jitsu marcado somam fadiga no grupo muscular (últimos {JANELA_FADIGA_DIAS}{" "}
-              dias): quanto mais estímulo, mais escuro. Cada dia sem treinar o grupo baixa um nível.
+              Cada série da Academia, cada 10 minutos de cardio e cada treino de Jiu-jitsu marcado somam fadiga no grupo muscular
+              (últimos {JANELA_FADIGA_DIAS} dias): quanto mais estímulo, mais escuro. Cada dia sem treinar o grupo baixa um nível.
             </Text>
           </Cartao>
 
@@ -150,22 +156,29 @@ export function TelaAcademia() {
           </Cartao>
 
           <Cartao>
-            <Text className="text-sm font-semibold text-suave">Volume por grupo muscular</Text>
+            <Text className="text-sm font-semibold text-suave">Volume semanal por grupo muscular</Text>
             <Text className="pb-1 text-xs text-suave">
-              Quantidade de séries feitas nos últimos {JANELA_FADIGA_DIAS} dias.
+              Séries de musculação nos últimos {JANELA_VOLUME_DIAS} dias (cardio não entra; músculos que ajudam no movimento recebem meia série). Meta:{META_SERIES_SEMANA_MIN} a{" "}
+              {META_SERIES_SEMANA_MAX} séries por grupo, bem executadas até a falha mecânica.
             </Text>
-            {GRUPOS_MUSCULARES.map((g) => (
-              <View key={g} className="flex-row items-center justify-between gap-3 py-2">
-                <Text className="w-28 text-base text-texto">{ROTULOS_GRUPO[g]}</Text>
-                <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-elevada">
-                  <View
-                    className="h-full rounded-full bg-marca"
-                    style={{ width: `${maiorVolume > 0 ? (seriesGrupos[g] / maiorVolume) * 100 : 0}%` }}
-                  />
+            {GRUPOS_MUSCULARES.map((g) => {
+              const n = seriesGrupos[g];
+              const cor = n > META_SERIES_SEMANA_MAX ? cores.alerta : n >= META_SERIES_SEMANA_MIN ? cores.receita : cores.marca;
+              return (
+                <View key={g} className="flex-row items-center justify-between gap-3 py-2">
+                  <Text className="w-28 text-base text-texto">{ROTULOS_GRUPO[g]}</Text>
+                  <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-elevada">
+                    <View
+                      style={{ width: `${Math.min(n / META_SERIES_SEMANA_MAX, 1) * 100}%`, backgroundColor: cor }}
+                      className="h-full rounded-full"
+                    />
+                  </View>
+                  <Text className="w-24 text-right text-xs font-semibold text-suave">
+                    {formatarSeries(n)}/{META_SERIES_SEMANA_MIN}-{META_SERIES_SEMANA_MAX}
+                  </Text>
                 </View>
-                <Text className="w-20 text-right text-xs font-semibold text-suave">{seriesGrupos[g]} {seriesGrupos[g] === 1 ? "série" : "séries"}</Text>
-              </View>
-            ))}
+              );
+            })}
           </Cartao>
         </>
       ) : null}
@@ -274,7 +287,7 @@ export function TelaAcademia() {
                         <Text className="text-base text-texto">{aparelho.nome}</Text>
                         <Text className="text-xs text-suave">
                           {ROTULOS_GRUPO[aparelho.grupo]}
-                          {ultima ? ` · última vez ${ultima.carga}kg × ${ultima.reps}` : ""}
+                          {ultima ? ` · última vez ${descreverSerie(ultima)}` : ""}
                         </Text>
                       </View>
                     </View>
@@ -337,7 +350,10 @@ export function TelaAcademia() {
           </Pressable>
 
           <View className="flex-row gap-2.5">
-            <Estatistica valor={historico.recorde === null ? "—" : `${historico.recorde}kg`} rotulo="Recorde" />
+            <Estatistica
+              valor={historico.recorde === null || (historicoCardio && historico.recorde === 0) ? "—" : historicoCardio ? `nível ${historico.recorde}` : `${historico.recorde}kg`}
+              rotulo="Recorde"
+            />
             <Estatistica
               valor={
                 historico.variacaoDesdeInicio === null
@@ -357,13 +373,13 @@ export function TelaAcademia() {
                 return (
                   <Pressable key={m} onPress={() => setMetrica(m)} className={`flex-1 rounded-[10px] p-2 ${ativo ? "bg-marca" : ""}`}>
                     <Text className={`text-center text-[12.5px] font-bold ${ativo ? "text-marca-sobre" : "text-suave"}`}>
-                      {m === "carga" ? "Carga máxima" : "Volume total"}
+                      {m === "carga" ? (historicoCardio ? "Nível máximo" : "Carga máxima") : historicoCardio ? "Tempo total" : "Volume total"}
                     </Text>
                   </Pressable>
                 );
               })}
             </View>
-            <GraficoEvolucao pontos={evolucaoPorAparelho(series, aparelhoHistorico)} metrica={metrica} />
+            <GraficoEvolucao pontos={evolucaoPorAparelho(series, aparelhoHistorico)} metrica={metrica} cardio={historicoCardio} />
           </Cartao>
 
           <Cartao>
@@ -375,7 +391,7 @@ export function TelaAcademia() {
                 <View key={s.id} className={`flex-row items-center justify-between py-2 ${i > 0 ? "border-t border-borda" : ""}`}>
                   <Text className="text-sm text-texto">{s.data}</Text>
                   <Text className="text-xs text-suave">
-                    {s.carga}kg × {s.reps} (série {s.serie})
+                    {descreverSerie(s)} ({historicoCardio ? "registro" : "série"} {s.serie})
                   </Text>
                 </View>
               ))}

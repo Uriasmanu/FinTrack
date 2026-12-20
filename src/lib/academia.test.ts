@@ -3,6 +3,7 @@ import {
   adicionarAparelhoExecucao,
   CATALOGO_APARELHOS,
   criarTreino,
+  descreverSerie,
   editarTreino,
   evolucaoPorAparelho,
   execucaoAtivaDoTreino,
@@ -10,6 +11,7 @@ import {
   fadigaPorGrupo,
   finalizarExecucao,
   formatarDuracao,
+  formatarSeries,
   iniciarExecucao,
   nivelPorQuantidade,
   nomeTreinoDuplicado,
@@ -20,6 +22,7 @@ import {
   removerTreino,
   resumoHistoricoAparelho,
   rotuloUltimoTreino,
+  seriesPorGrupo,
   ultimaSerie,
 } from "@/lib/academia";
 import { cargasVazias, fadigaAcumulada } from "@/lib/corpo";
@@ -110,6 +113,68 @@ describe("fadigaPorGrupo", () => {
     const series = Array.from({ length: 8 }, (_, i) => serie({ id: `s${i}`, aparelhoId: PUXADA.id, data: "2026-12-19" }));
     const r = fadigaPorGrupo(series, "2026-12-19");
     expect(r.costas).toBe(2); // 8 séries -> média
+  });
+});
+
+describe("cardio", () => {
+  const cardio = (parcial: Partial<SerieAcademia>) => serie({ aparelhoId: "bicicleta", carga: 0, reps: 0, minutos: 30, ...parcial });
+
+  it("catálogo tem bicicleta e escada como cardio", () => {
+    expect(CATALOGO_APARELHOS.filter((a) => a.cardio).map((a) => a.id)).toEqual(["bicicleta", "escada"]);
+  });
+
+  it("30 minutos somam 3 pontos em quadríceps e posterior de coxa", () => {
+    const cargas = cargasAcademiaPorGrupo([cardio({})]);
+    expect(cargas.quadriceps).toEqual([{ data: "2026-12-19", pontos: 3 }]);
+    expect(cargas["posterior-coxa"]).toEqual([{ data: "2026-12-19", pontos: 3 }]);
+    expect(cargas.peitoral).toEqual([]);
+  });
+
+  it("minutos arredondam para cima e valem no mínimo 1 ponto", () => {
+    expect(cargasAcademiaPorGrupo([cardio({ minutos: 5 })]).quadriceps[0].pontos).toBe(1);
+    expect(cargasAcademiaPorGrupo([cardio({ minutos: 25 })]).quadriceps[0].pontos).toBe(3);
+  });
+
+  it("acumula com a musculação do mesmo grupo", () => {
+    const leg = Array.from({ length: 5 }, (_, i) => serie({ id: `l${i}`, aparelhoId: "leg-press" }));
+    expect(fadigaPorGrupo(leg, "2026-12-19").quadriceps).toBe(1);
+    expect(fadigaPorGrupo([...leg, cardio({ id: "c" })], "2026-12-19").quadriceps).toBe(2);
+  });
+
+  it("não entra na contagem de séries por grupo", () => {
+    expect(seriesPorGrupo([cardio({})], "2026-12-19").quadriceps).toBe(0);
+  });
+
+  it("supino soma 1 no peitoral e meia série em tríceps e ombros; bíceps não conta", () => {
+    const r = seriesPorGrupo([serie({}), serie({ id: "b" })], "2026-12-19");
+    expect(r.peitoral).toBe(2);
+    expect(r.triceps).toBe(1);
+    expect(r.ombros).toBe(1);
+    expect(r.biceps).toBe(0);
+  });
+
+  it("remada soma meia série no bíceps e formata decimais", () => {
+    const r = seriesPorGrupo([serie({ aparelhoId: PUXADA.id })], "2026-12-19");
+    expect(r.costas).toBe(1);
+    expect(r.biceps).toBe(0.5);
+    expect(formatarSeries(0.5)).toBe("0,5");
+    expect(formatarSeries(12)).toBe("12");
+  });
+
+  it("volume semanal conta 7 dias e ignora o dia 8", () => {
+    const series = [serie({ id: "a", data: "2026-12-19" }), serie({ id: "b", data: "2026-12-13" }), serie({ id: "c", data: "2026-12-12" })];
+    expect(seriesPorGrupo(series, "2026-12-19").peitoral).toBe(2);
+  });
+
+  it("evolução usa nível máximo e minutos totais", () => {
+    const pontos = evolucaoPorAparelho([cardio({ id: "a", nivel: 4 }), cardio({ id: "b", nivel: 6, minutos: 20 })], "bicicleta");
+    expect(pontos).toEqual([{ data: "2026-12-19", cargaMaxima: 6, volume: 50 }]);
+  });
+
+  it("descreve o registro", () => {
+    expect(descreverSerie(cardio({ nivel: 5 }))).toBe("30 min · nível 5");
+    expect(descreverSerie(cardio({}))).toBe("30 min");
+    expect(descreverSerie(serie({}))).toBe("40kg × 10");
   });
 });
 

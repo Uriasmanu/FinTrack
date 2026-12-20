@@ -8,6 +8,7 @@ import { EscolhaProduto } from "@/components/mercado/escolha-produto";
 import {
   aparelhoPorId,
   CATALOGO_APARELHOS,
+  descreverSerie,
   formatarDuracao,
   formatarHorario,
   proximaSerie,
@@ -22,9 +23,30 @@ import type { ExecucaoTreino, SerieAcademia } from "@/types";
 
 const PASSO_CARGA = 2.5;
 const PASSO_REPS = 1;
+const PASSO_MINUTOS = 5;
+const MINUTOS_INICIAIS = 20;
 
 function numero(n: number): string {
   return n % 1 === 0 ? String(n) : String(n.toFixed(1)).replace(".", ",");
+}
+
+type ContadorProps = { rotulo: string; valor: string; onMenos: () => void; onMais: () => void };
+
+function Contador({ rotulo, valor, onMenos, onMais }: ContadorProps) {
+  return (
+    <View className="flex-1 items-center gap-1.5 rounded-2xl bg-elevada py-3">
+      <Text className="text-[10px] font-semibold uppercase tracking-wide text-suave">{rotulo}</Text>
+      <View className="flex-row items-center gap-3">
+        <Pressable onPress={onMenos} className="h-8 w-8 items-center justify-center rounded-full bg-borda active:opacity-70">
+          <Text className="text-lg font-bold text-texto">−</Text>
+        </Pressable>
+        <Text className="w-12 text-center text-xl font-bold text-texto">{valor}</Text>
+        <Pressable onPress={onMais} className="h-8 w-8 items-center justify-center rounded-full bg-borda active:opacity-70">
+          <Text className="text-lg font-bold text-texto">+</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
 }
 
 type LinhaExercicioProps = {
@@ -48,8 +70,12 @@ function LinhaExercicio({ aparelho, execucao, series, extra, onRemover }: LinhaE
 
   const [aberto, setAberto] = useState(false);
   const [carga, setCarga] = useState(valoresBase?.carga ?? 0);
-  const [reps, setReps] = useState(valoresBase?.reps ?? 10);
+  const [reps, setReps] = useState(valoresBase?.reps || 10);
+  const [minutos, setMinutos] = useState(valoresBase?.minutos ?? MINUTOS_INICIAIS);
+  const [nivel, setNivel] = useState(valoresBase?.nivel ?? 1);
   const [registrando, setRegistrando] = useState(false);
+  const cardio = aparelho.cardio === true;
+  const unidadeSerie = cardio ? "registro" : "série";
 
   async function registrar() {
     setRegistrando(true);
@@ -58,8 +84,9 @@ function LinhaExercicio({ aparelho, execucao, series, extra, onRemover }: LinhaE
         treinoId: execucao.treinoId,
         aparelhoId: aparelho.id,
         data: hojeISO(),
-        carga,
-        reps,
+        carga: cardio ? 0 : carga,
+        reps: cardio ? 0 : reps,
+        ...(cardio ? { minutos, nivel } : {}),
         serie: proximaSerie(series, execucao.id, aparelho.id),
         execucaoId: execucao.id,
       });
@@ -91,7 +118,9 @@ function LinhaExercicio({ aparelho, execucao, series, extra, onRemover }: LinhaE
           </View>
           <Text className="text-xs text-suave">
             {ROTULOS_GRUPO[aparelho.grupo]} ·{" "}
-            {seriesDeHoje.length > 0 ? `${seriesDeHoje.length} série${seriesDeHoje.length > 1 ? "s" : ""} hoje` : "nenhuma série ainda"}
+            {seriesDeHoje.length > 0
+              ? `${seriesDeHoje.length} ${unidadeSerie}${seriesDeHoje.length > 1 ? "s" : ""} hoje`
+              : `nenhum${cardio ? "" : "a"} ${unidadeSerie} ainda`}
           </Text>
         </View>
         <Ionicons name={aberto ? "chevron-up" : "chevron-down"} size={16} color={cores.suave} />
@@ -104,7 +133,7 @@ function LinhaExercicio({ aparelho, execucao, series, extra, onRemover }: LinhaE
         <View className="gap-3 border-t border-borda p-3.5 pt-3">
           {ultima ? (
             <Text className="rounded-xl bg-elevada px-3 py-2 text-xs text-suave">
-              Última vez ({ultima.data}): <Text className="font-semibold text-texto">{numero(ultima.carga)}kg × {ultima.reps}</Text>
+              Última vez ({ultima.data}): <Text className="font-semibold text-texto">{descreverSerie(ultima)}</Text>
             </Text>
           ) : null}
 
@@ -112,10 +141,8 @@ function LinhaExercicio({ aparelho, execucao, series, extra, onRemover }: LinhaE
             <View className="gap-1.5">
               {seriesDeHoje.map((s) => (
                 <View key={s.id} className="flex-row items-center justify-between rounded-xl bg-elevada px-3 py-2">
-                  <Text className="text-xs font-semibold text-suave">Série {s.serie}</Text>
-                  <Text className="text-sm font-semibold text-texto">
-                    {numero(s.carga)}kg × {s.reps}
-                  </Text>
+                  <Text className="text-xs font-semibold text-suave">{cardio ? "Registro" : "Série"} {s.serie}</Text>
+                  <Text className="text-sm font-semibold text-texto">{descreverSerie(s)}</Text>
                   <Pressable onPress={() => void excluirSerieAcademia(s.id)} className="p-1 active:opacity-70">
                     <Ionicons name="trash-outline" size={15} color={cores.suave} />
                   </Pressable>
@@ -124,44 +151,20 @@ function LinhaExercicio({ aparelho, execucao, series, extra, onRemover }: LinhaE
             </View>
           ) : null}
 
-          <View className="flex-row gap-2">
-            <View className="flex-1 items-center gap-1.5 rounded-2xl bg-elevada py-3">
-              <Text className="text-[10px] font-semibold uppercase tracking-wide text-suave">Peso (kg)</Text>
-              <View className="flex-row items-center gap-3">
-                <Pressable
-                  onPress={() => setCarga((c) => Math.max(0, c - PASSO_CARGA))}
-                  className="h-8 w-8 items-center justify-center rounded-full bg-borda active:opacity-70"
-                >
-                  <Text className="text-lg font-bold text-texto">−</Text>
-                </Pressable>
-                <Text className="w-12 text-center text-xl font-bold text-texto">{numero(carga)}</Text>
-                <Pressable
-                  onPress={() => setCarga((c) => c + PASSO_CARGA)}
-                  className="h-8 w-8 items-center justify-center rounded-full bg-borda active:opacity-70"
-                >
-                  <Text className="text-lg font-bold text-texto">+</Text>
-                </Pressable>
-              </View>
+          {cardio ? (
+            <View className="flex-row gap-2">
+              <Contador rotulo="Tempo (min)" valor={String(minutos)} onMenos={() => setMinutos((m) => Math.max(PASSO_MINUTOS, m - PASSO_MINUTOS))} onMais={() => setMinutos((m) => m + PASSO_MINUTOS)} />
+              <Contador rotulo="Nível" valor={String(nivel)} onMenos={() => setNivel((n) => Math.max(0, n - 1))} onMais={() => setNivel((n) => n + 1)} />
             </View>
-            <View className="flex-1 items-center gap-1.5 rounded-2xl bg-elevada py-3">
-              <Text className="text-[10px] font-semibold uppercase tracking-wide text-suave">Reps</Text>
-              <View className="flex-row items-center gap-3">
-                <Pressable
-                  onPress={() => setReps((r) => Math.max(1, r - PASSO_REPS))}
-                  className="h-8 w-8 items-center justify-center rounded-full bg-borda active:opacity-70"
-                >
-                  <Text className="text-lg font-bold text-texto">−</Text>
-                </Pressable>
-                <Text className="w-12 text-center text-xl font-bold text-texto">{reps}</Text>
-                <Pressable onPress={() => setReps((r) => r + PASSO_REPS)} className="h-8 w-8 items-center justify-center rounded-full bg-borda active:opacity-70">
-                  <Text className="text-lg font-bold text-texto">+</Text>
-                </Pressable>
-              </View>
+          ) : (
+            <View className="flex-row gap-2">
+              <Contador rotulo="Peso (kg)" valor={numero(carga)} onMenos={() => setCarga((c) => Math.max(0, c - PASSO_CARGA))} onMais={() => setCarga((c) => c + PASSO_CARGA)} />
+              <Contador rotulo="Reps" valor={String(reps)} onMenos={() => setReps((r) => Math.max(1, r - PASSO_REPS))} onMais={() => setReps((r) => r + PASSO_REPS)} />
             </View>
-          </View>
+          )}
 
           <Botao
-            titulo={registrando ? "Registrando..." : `+ Registrar série ${proximaSerie(series, execucao.id, aparelho.id)}`}
+            titulo={registrando ? "Registrando..." : `+ Registrar ${unidadeSerie} ${proximaSerie(series, execucao.id, aparelho.id)}`}
             desabilitado={registrando}
             onPress={() => void registrar()}
           />

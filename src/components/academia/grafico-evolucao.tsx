@@ -12,9 +12,10 @@ const MARGEM_BASE = 24;
 
 export type MetricaEvolucao = "carga" | "volume";
 
-type Props = { pontos: PontoEvolucao[]; metrica?: MetricaEvolucao };
+type Props = { pontos: PontoEvolucao[]; metrica?: MetricaEvolucao; cardio?: boolean };
 
-export function GraficoEvolucao({ pontos, metrica = "carga" }: Props) {
+export function GraficoEvolucao({ pontos, metrica = "carga", cardio = false }: Props) {
+  const unidade = cardio ? (metrica === "carga" ? "" : "min") : "kg";
   const cores = useCores();
   const [largura, setLargura] = useState(0);
   const [selecionado, setSelecionado] = useState<number | null>(null);
@@ -55,10 +56,10 @@ export function GraficoEvolucao({ pontos, metrica = "carga" }: Props) {
             strokeWidth={1}
           />
           <SvgText x={2} y={MARGEM_TOPO + 4} fontSize={10} fill={cores.suave}>
-            {Math.round(topoEscala)}kg
+            {Math.round(topoEscala)}{unidade}
           </SvgText>
           <SvgText x={2} y={ALTURA - MARGEM_BASE + 4} fontSize={10} fill={cores.suave}>
-            0kg
+            0{unidade}
           </SvgText>
           <Defs>
             <LinearGradient id="preenchimento" x1="0" y1="0" x2="0" y2="1">
@@ -92,7 +93,11 @@ export function GraficoEvolucao({ pontos, metrica = "carga" }: Props) {
       )}
       {selecionado !== null ? (
         <Text className="text-center text-sm font-semibold text-texto">
-          {pontos[selecionado].data} · {Math.round(valor(pontos[selecionado]))}kg{metrica === "volume" ? " de volume" : ""}
+          {pontos[selecionado].data} · {cardio
+            ? metrica === "carga"
+              ? `nível ${Math.round(valor(pontos[selecionado]))}`
+              : `${Math.round(valor(pontos[selecionado]))} min`
+            : `${Math.round(valor(pontos[selecionado]))}kg${metrica === "volume" ? " de volume" : ""}`}
         </Text>
       ) : null}
     </View>

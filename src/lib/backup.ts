@@ -267,8 +267,11 @@ function normalizarTreinoAcademia(t: Objeto): TreinoAcademia | null {
 function normalizarSerieAcademia(s: Objeto): SerieAcademia | null {
   if (typeof s.id !== "string" || typeof s.treinoId !== "string" || typeof s.aparelhoId !== "string") return null;
   if (typeof s.data !== "string" || !dataExiste(s.data)) return null;
+  const cardio = s.minutos !== undefined;
+  if (cardio && (!ehNumeroFinito(s.minutos) || s.minutos <= 0)) return null;
+  if (s.nivel !== undefined && (!ehNumeroFinito(s.nivel) || s.nivel < 0)) return null;
   if (!ehNumeroFinito(s.carga) || s.carga < 0) return null;
-  if (!ehNumeroFinito(s.reps) || s.reps <= 0) return null;
+  if (!ehNumeroFinito(s.reps) || s.reps < 0 || (!cardio && s.reps === 0)) return null;
   if (!Number.isInteger(s.serie) || (s.serie as number) <= 0) return null;
   return {
     id: s.id,
@@ -277,6 +280,8 @@ function normalizarSerieAcademia(s: Objeto): SerieAcademia | null {
     data: s.data,
     carga: s.carga,
     reps: s.reps,
+    ...(cardio ? { minutos: s.minutos as number } : {}),
+    ...(cardio && s.nivel !== undefined ? { nivel: s.nivel as number } : {}),
     serie: s.serie as number,
     criadoEm: typeof s.criadoEm === "string" ? s.criadoEm : `${s.data}T00:00:00.000Z`,
     ...(typeof s.execucaoId === "string" ? { execucaoId: s.execucaoId } : {}),

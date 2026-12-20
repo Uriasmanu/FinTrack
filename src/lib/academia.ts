@@ -19,6 +19,12 @@ export interface AparelhoAcademia {
   id: string;
   nome: string;
   grupo: GrupoMuscular;
+  /** Cardio registra minutos e nível em vez de carga e reps. */
+  cardio?: boolean;
+  /** Grupos que ajudam no movimento: cada série vale meia série deles no volume semanal. */
+  secundarios?: readonly GrupoMuscular[];
+  /** Grupos que recebem fadiga; ausente usa só o grupo principal. */
+  gruposFadiga?: readonly GrupoMuscular[];
   execucao: string;
   /** Crédito da imagem de execução (quando existe), exigido pela licença Creative Commons do wger.de. */
   creditoImagem?: string;
@@ -27,20 +33,43 @@ export interface AparelhoAcademia {
 /** Catálogo fixo de aparelhos comuns de academia Bluefit; evoluir aqui conforme o usuário pedir.
  *  As imagens de execução vêm do banco aberto wger.de (CC-BY-SA); ver creditoImagem de cada uma. */
 export const CATALOGO_APARELHOS: readonly AparelhoAcademia[] = [
-  { id: "supino-reto", nome: "Supino reto (máquina)", grupo: "peitoral", execucao: "Sente-se com as costas apoiadas no encosto. Empurre as alças à frente até quase estender os cotovelos, sem travar, e volte controlando o peso.", creditoImagem: "roneydya via wger.de, CC BY-SA 4.0" },
-  { id: "supino-inclinado", nome: "Supino inclinado (máquina)", grupo: "peitoral", execucao: "Mesmo movimento do supino reto, banco inclinado a cerca de 30°, com foco na parte superior do peitoral.", creditoImagem: "Everkinetic via wger.de, CC BY-SA 3.0" },
+  { id: "supino-reto", nome: "Supino reto (máquina)", grupo: "peitoral", secundarios: ["triceps", "ombros"], execucao: "Sente-se com as costas apoiadas no encosto. Empurre as alças à frente até quase estender os cotovelos, sem travar, e volte controlando o peso.", creditoImagem: "roneydya via wger.de, CC BY-SA 4.0" },
+  { id: "supino-inclinado", nome: "Supino inclinado (máquina)", grupo: "peitoral", secundarios: ["triceps", "ombros"], execucao: "Mesmo movimento do supino reto, banco inclinado a cerca de 30°, com foco na parte superior do peitoral.", creditoImagem: "Everkinetic via wger.de, CC BY-SA 3.0" },
   { id: "peck-deck", nome: "Peck deck", grupo: "peitoral", execucao: "Cotovelos na altura do ombro; aproxime os braços à frente do corpo num arco, sem jogar o tronco para trás.", creditoImagem: "Everkinetic via wger.de, CC BY-SA 3.0" },
-  { id: "puxada-frente", nome: "Puxada frente", grupo: "costas", execucao: "Pegada aberta na barra; puxe até ela chegar perto do queixo ou peito, cotovelos apontando para baixo.", creditoImagem: "Franpol via wger.de, CC BY-SA 4.0" },
-  { id: "remada-baixa", nome: "Remada baixa (máquina)", grupo: "costas", execucao: "Tronco ereto; puxe o cabo em direção ao abdômen, cotovelos próximos ao corpo, apertando as escápulas no final.", creditoImagem: "Franpol via wger.de, CC BY-SA 4.0" },
+  { id: "puxada-frente", nome: "Puxada frente", grupo: "costas", secundarios: ["biceps"], execucao: "Pegada aberta na barra; puxe até ela chegar perto do queixo ou peito, cotovelos apontando para baixo.", creditoImagem: "Franpol via wger.de, CC BY-SA 4.0" },
+  { id: "remada-baixa", nome: "Remada baixa (máquina)", grupo: "costas", secundarios: ["biceps"], execucao: "Tronco ereto; puxe o cabo em direção ao abdômen, cotovelos próximos ao corpo, apertando as escápulas no final.", creditoImagem: "Franpol via wger.de, CC BY-SA 4.0" },
   { id: "leg-press", nome: "Leg press 45°", grupo: "quadriceps", execucao: "Pés na largura dos ombros na plataforma. Desça até cerca de 90° no joelho e empurre sem travar o joelho no topo.", creditoImagem: "wger.de, CC BY-SA 4.0" },
   { id: "cadeira-extensora", nome: "Cadeira extensora", grupo: "quadriceps", execucao: "Apoio no tornozelo; estenda o joelho até quase a extensão total e volte controlando o peso.", creditoImagem: "gustavo5 via wger.de, CC BY-SA 4.0" },
   { id: "mesa-flexora", nome: "Mesa flexora", grupo: "posterior-coxa", execucao: "Deitado de bruços, flexione o joelho trazendo o calcanhar em direção ao glúteo.", creditoImagem: "gustavo5 via wger.de, CC BY-SA 4.0" },
-  { id: "desenvolvimento", nome: "Desenvolvimento (máquina)", grupo: "ombros", execucao: "Empurre as alças para cima até quase estender os cotovelos, sem bater os pesos no topo.", creditoImagem: "wger.de, CC BY-SA 3.0" },
+  { id: "desenvolvimento", nome: "Desenvolvimento (máquina)", grupo: "ombros", secundarios: ["triceps"], execucao: "Empurre as alças para cima até quase estender os cotovelos, sem bater os pesos no topo.", creditoImagem: "wger.de, CC BY-SA 3.0" },
   { id: "elevacao-lateral", nome: "Elevação lateral", grupo: "ombros", execucao: "Com halteres ou na máquina, eleve os braços lateralmente até a altura do ombro, cotovelos levemente flexionados.", creditoImagem: "Everkinetic via wger.de, CC BY-SA 3.0" },
   { id: "rosca-polia", nome: "Rosca na polia", grupo: "biceps", execucao: "Cotovelos fixos ao lado do corpo; flexione trazendo a barra ou corda em direção ao ombro.", creditoImagem: "wger.de, CC BY-SA 4.0" },
   { id: "triceps-polia", nome: "Tríceps na polia", grupo: "triceps", execucao: "Cotovelos fixos ao lado do corpo; estenda os braços empurrando a barra ou corda para baixo.", creditoImagem: "Franpol via wger.de, CC BY-SA 4.0" },
   { id: "abdominal-maquina", nome: "Abdominal (máquina)", grupo: "abdomen", execucao: "Flexione o tronco em direção aos quadris contraindo o abdômen, sem puxar com o pescoço." },
+  { id: "bicicleta", nome: "Bicicleta", grupo: "quadriceps", cardio: true, gruposFadiga: ["quadriceps", "posterior-coxa"], execucao: "Banco na altura do quadril, joelho quase estendido no ponto mais baixo do pedal. Mantenha cadência constante e o tronco estável." },
+  { id: "escada", nome: "Escada (stair)", grupo: "quadriceps", cardio: true, gruposFadiga: ["quadriceps", "posterior-coxa"], execucao: "Suba os degraus com o tronco ereto, apoiando o pé inteiro e sem se segurar nos corrimãos mais do que o necessário." },
 ];
+
+/** Cada 10 minutos de cardio valem 1 ponto de fadiga em cada grupo envolvido. */
+export const MINUTOS_POR_PONTO_CARDIO = 10;
+
+export function gruposDoAparelho(a: AparelhoAcademia): readonly GrupoMuscular[] {
+  return a.gruposFadiga ?? [a.grupo];
+}
+
+export function ehCardio(aparelhoId: string): boolean {
+  return aparelhoPorId(aparelhoId)?.cardio === true;
+}
+
+function pontosDaSerie(s: SerieAcademia): number {
+  return s.minutos ? Math.max(1, Math.ceil(s.minutos / MINUTOS_POR_PONTO_CARDIO)) : 1;
+}
+
+/** "40kg × 10" na musculação; "20 min · nível 5" no cardio. */
+export function descreverSerie(s: SerieAcademia): string {
+  if (s.minutos === undefined) return `${s.carga}kg × ${s.reps}`;
+  return s.nivel ? `${s.minutos} min · nível ${s.nivel}` : `${s.minutos} min`;
+}
 
 export function aparelhoPorId(id: string): AparelhoAcademia | undefined {
   return CATALOGO_APARELHOS.find((a) => a.id === id);
@@ -149,8 +178,9 @@ export function formatarHorario(iso: string): string {
 
 export interface PontoEvolucao {
   data: string;
+  /** Maior carga do dia; no cardio, o maior nível. */
   cargaMaxima: number;
-  /** Soma de carga × reps das séries do dia. */
+  /** Soma de carga × reps das séries do dia; no cardio, a soma de minutos. */
   volume: number;
 }
 
@@ -160,8 +190,13 @@ export function evolucaoPorAparelho(series: SerieAcademia[], aparelhoId: string)
   for (const s of series) {
     if (s.aparelhoId !== aparelhoId) continue;
     const ponto = porDia.get(s.data) ?? { data: s.data, cargaMaxima: 0, volume: 0 };
-    ponto.cargaMaxima = Math.max(ponto.cargaMaxima, s.carga);
-    ponto.volume += s.carga * s.reps;
+    if (s.minutos !== undefined) {
+      ponto.cargaMaxima = Math.max(ponto.cargaMaxima, s.nivel ?? 0);
+      ponto.volume += s.minutos;
+    } else {
+      ponto.cargaMaxima = Math.max(ponto.cargaMaxima, s.carga);
+      ponto.volume += s.carga * s.reps;
+    }
     porDia.set(s.data, ponto);
   }
   return [...porDia.values()].sort((a, b) => a.data.localeCompare(b.data));
@@ -186,25 +221,39 @@ export function resumoHistoricoAparelho(series: SerieAcademia[], aparelhoId: str
   };
 }
 
-/** Conta as séries dos últimos JANELA_FADIGA_DIAS dias (hoje incluso) por grupo muscular. */
+export const JANELA_VOLUME_DIAS = 7;
+export const META_SERIES_SEMANA_MIN = 15;
+export const META_SERIES_SEMANA_MAX = 20;
+
+export const PESO_SERIE_SECUNDARIA = 0.5;
+
+export function formatarSeries(n: number): string {
+  return n % 1 === 0 ? String(n) : n.toFixed(1).replace(".", ",");
+}
+
+/** Séries de musculação dos últimos JANELA_VOLUME_DIAS dias por grupo: 1 no principal, 0,5 em cada secundário. */
 export function seriesPorGrupo(series: SerieAcademia[], hoje: string): Record<GrupoMuscular, number> {
   const total = {} as Record<GrupoMuscular, number>;
   for (const g of GRUPOS_MUSCULARES) total[g] = 0;
   for (const s of series) {
     const dias = diasEntre(s.data, hoje);
-    if (dias < 0 || dias >= JANELA_FADIGA_DIAS) continue;
+    if (dias < 0 || dias >= JANELA_VOLUME_DIAS) continue;
     const aparelho = aparelhoPorId(s.aparelhoId);
-    if (aparelho) total[aparelho.grupo] += 1;
+    if (!aparelho || aparelho.cardio) continue;
+    total[aparelho.grupo] += 1;
+    for (const g of aparelho.secundarios ?? []) total[g] += PESO_SERIE_SECUNDARIA;
   }
   return total;
 }
 
-/** Cada série vale 1 ponto de fadiga no grupo muscular do aparelho, no dia em que foi feita. */
+/** Série de musculação vale 1 ponto por grupo; cardio vale 1 ponto a cada MINUTOS_POR_PONTO_CARDIO em cada grupo envolvido. */
 export function cargasAcademiaPorGrupo(series: SerieAcademia[]): CargasPorGrupo {
   const cargas = cargasVazias();
   for (const s of series) {
     const aparelho = aparelhoPorId(s.aparelhoId);
-    if (aparelho) cargas[aparelho.grupo].push({ data: s.data, pontos: 1 });
+    if (!aparelho) continue;
+    const pontos = pontosDaSerie(s);
+    for (const g of gruposDoAparelho(aparelho)) cargas[g].push({ data: s.data, pontos });
   }
   return cargas;
 }

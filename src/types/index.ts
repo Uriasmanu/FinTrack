@@ -291,6 +291,10 @@ export interface SerieAcademia {
   data: string;
   carga: number;
   reps: number;
+  /** Só em cardio: tempo feito, com carga e reps em 0. */
+  minutos?: number;
+  /** Só em cardio: nível/intensidade da máquina, opcional. */
+  nivel?: number;
   serie: number;
   criadoEm: string;
   /** Execução em que a série foi registrada; ausente em séries de antes dessa funcionalidade. */

@@ -56,6 +56,7 @@ const completo: DadosApp = {
   treinosAcademia: [{ id: "tr1", nome: "Treino A — Peito e tríceps", aparelhoIds: ["supino-reto", "triceps-polia"] }],
   seriesAcademia: [
     { id: "sa1", treinoId: "tr1", aparelhoId: "supino-reto", data: "2026-12-19", carga: 40, reps: 10, serie: 1, criadoEm: "2026-12-19T10:00:00Z", execucaoId: "ex1" },
+    { id: "sa2", treinoId: "tr1", aparelhoId: "bicicleta", data: "2026-12-19", carga: 0, reps: 0, minutos: 30, nivel: 5, serie: 1, criadoEm: "2026-12-19T10:30:00Z", execucaoId: "ex1" },
   ],
   execucoesTreino: [
     { id: "ex1", treinoId: "tr1", data: "2026-12-19", aparelhoIds: ["supino-reto", "triceps-polia"], inicio: "2026-12-19T10:00:00Z", fim: "2026-12-19T10:48:00Z", duracaoSegundos: 2880 },

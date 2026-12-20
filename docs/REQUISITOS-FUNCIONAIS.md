@@ -210,7 +210,8 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 ## 13. Academia
 
 ### 13.1 Catálogo de aparelhos
-- O sistema deve manter um catálogo fixo de 13 aparelhos comuns de academia (estilo rede Bluefit), cada um com nome, grupo muscular real (peitoral, costas, ombros, bíceps, tríceps, abdômen, quadríceps ou posterior de coxa), texto de instrução de execução e, quando disponível, imagem de execução com crédito da fonte (banco aberto wger.de).
+- O sistema deve manter um catálogo fixo de 15 exercícios comuns de academia (estilo rede Bluefit): 13 aparelhos de musculação e 2 de cardio (Bicicleta e Escada), cada um com nome, grupo muscular real (peitoral, costas, ombros, bíceps, tríceps, abdômen, quadríceps ou posterior de coxa), texto de instrução de execução e, quando disponível, imagem de execução com crédito da fonte (banco aberto wger.de).
+- Os exercícios de cardio devem ser identificados como tal no catálogo e envolver os grupos quadríceps e posterior de coxa.
 
 ### 13.2 Treino montado (modelo)
 - O sistema deve permitir criar, editar e excluir um Treino com nome e uma lista de aparelhos escolhidos do catálogo.
@@ -222,18 +223,27 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 - O sistema deve permitir finalizar a execução, mediante confirmação, calculando e salvando a duração total (diferença entre início e fim); as séries registradas continuam no histórico, e uma execução já finalizada não pode ser finalizada de novo.
 - O sistema deve manter um histórico das execuções já finalizadas de cada treino, com data, horário de início e fim e duração, e mostrar por treino a quantidade de execuções, a duração média e o último treino ("Hoje", "Ontem" ou a data). A tela de treinos deve mostrar o total de treinos, o total de execuções finalizadas e a data do último treino.
 - Em qualquer aparelho da execução ativa, o sistema deve permitir registrar uma Série com carga (kg, ajustada de 2,5 em 2,5, nunca negativa) e número de repetições (de 1 em 1, no mínimo 1), com o número da série atribuído automaticamente, vinculada ao treino, ao aparelho, à data e à execução em questão. Os valores iniciais vêm da última série feita no aparelho na própria execução ou, se não houver, da última de uma execução anterior (10 repetições e carga zero quando nunca houve).
-- O sistema deve mostrar, ao abrir o aparelho, a última vez em que ele foi registrado em outra execução (data, carga e repetições), para comparação simples de progresso, listar as séries já feitas hoje no aparelho e permitir excluir uma série individualmente.
+- Em um exercício de cardio, o sistema deve permitir registrar, no lugar de carga e repetições, o tempo em minutos (de 5 em 5, mínimo 5, 20 por padrão) e o nível da máquina (de 1 em 1, a partir de 0), com o número do registro atribuído automaticamente. Os valores iniciais vêm do último registro do exercício.
+- O sistema deve mostrar, ao abrir o aparelho, a última vez em que ele foi registrado em outra execução (data, carga e repetições, ou minutos e nível no cardio), para comparação simples de progresso, listar as séries já feitas hoje no aparelho e permitir excluir uma série individualmente.
 
 ### 13.4 Histórico e evolução
 - O sistema deve ter uma seção própria de Histórico onde o usuário escolhe um aparelho do catálogo que já tenha série registrada e vê: o recorde de carga, a variação percentual da carga máxima do primeiro dia para a do último ("Desde o início", só com pelo menos 2 dias de registro e carga inicial maior que zero) e o número de sessões (dias com registro).
 - O Histórico deve exibir um gráfico de linha, em ordem cronológica, alternável entre "Carga máxima" do dia e "Volume total" do dia (soma de carga × repetições das séries do dia), e a lista de todos os registros de série daquele aparelho, do mais recente para o mais antigo (data, carga, repetições, número da série).
+- Para exercícios de cardio, o Histórico deve trocar "Carga máxima" por "Nível máximo" e "Volume total" por "Tempo total" (soma de minutos do dia), e listar cada registro com minutos e nível.
 - O sistema deve mostrar uma aba de Catálogo com os aparelhos, o grupo muscular, o texto de execução, a imagem (quando houver) e o crédito da imagem.
 
 ### 13.5 Fadiga muscular
-- O sistema deve calcular a fadiga de cada grupo muscular somando pontos de estímulo: cada série da Academia vale 1 ponto no grupo muscular do aparelho, no dia em que foi feita, e cada grupo marcado numa sessão de Jiu-jitsu vale 7 pontos no dia da sessão (10 se a sessão teve luta). As duas fontes se somam antes de classificar (não se usa o maior nível entre elas).
+- O sistema deve calcular a fadiga de cada grupo muscular somando pontos de estímulo: cada série de musculação vale 1 ponto no grupo muscular do aparelho, no dia em que foi feita; cada registro de cardio vale 1 ponto a cada 10 minutos (arredondando para cima, no mínimo 1) em cada grupo que ele envolve (quadríceps e posterior de coxa); e cada grupo marcado numa sessão de Jiu-jitsu vale 7 pontos no dia da sessão (10 se a sessão teve luta). As duas fontes se somam antes de classificar (não se usa o maior nível entre elas).
 - O sistema deve tomar o dia do estímulo mais recente (até hoje) de cada grupo, somar os pontos desse dia e dos 2 dias anteriores a ele, e classificar em 4 níveis: sem treino (0 pontos), baixa (1 a 6), média (7 a 12) ou alta (13 ou mais). Cada dia decorrido desde esse estímulo mais recente até hoje baixa 1 nível, até chegar a "sem treino".
 - O sistema deve exibir essa fadiga combinada visualmente sobre um boneco anatômico (frente/costas), colorindo cada grupo muscular conforme o nível de fadiga, além de uma lista com barra de progresso por grupo.
-- O sistema deve mostrar também o volume por grupo muscular: a quantidade de séries da Academia feitas nos últimos 3 dias (incluindo hoje), com barra proporcional ao grupo de maior volume.
+- O sistema deve mostrar também o volume semanal por grupo muscular: a quantidade de séries de musculação feitas nos últimos 7 dias (incluindo hoje; o cardio não entra nessa contagem), com barra de progresso até a meta de 15 a 20 séries por grupo (cor padrão abaixo de 15, verde de 15 a 20, alerta acima de 20) e o texto "n/15-20".
+- O volume semanal deve usar contagem fracionada: cada série de musculação vale 1 série no grupo principal do aparelho e meia série (0,5) em cada músculo secundário cadastrado no aparelho (ex.: supino soma 1 no peitoral e 0,5 em tríceps e ombros; puxada e remada somam 0,5 no bíceps). O valor pode ser decimal e é exibido com vírgula. A fadiga não usa os secundários.
+- Critério adotado pelo usuário: para hipertrofia, 15 a 20 séries semanais por grupo muscular, bem executadas, com carga adequada e até a falha mecânica. A faixa de 15 a 20 é a referência do usuário, não um resultado direto dos artigos abaixo.
+- Referências do critério de volume:
+  - Schoenfeld, Ogborn e Krieger (J Sports Sci, 2016), meta-análise: mais séries semanais, mais hipertrofia (testado até cerca de 10 séries por grupo). https://pubmed.ncbi.nlm.nih.gov/27433992/
+  - Pelland e colaboradores (2024), meta-regressão em preprint (sem revisão por pares): a contagem fracionada de séries teve o maior respaldo entre os métodos testados. https://sportrxiv.org/index.php/server/preprint/view/460
+  - Revisão sobre volumes moderados (12 a 20 séries) versus altos (mais de 20). https://pmc.ncbi.nlm.nih.gov/articles/PMC8884877
+  - O peso de 0,5 por secundário é convenção prática, não valor medido por exercício.
 
 ## 14. Início (painel do mês)
 
