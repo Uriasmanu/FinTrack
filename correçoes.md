@@ -125,3 +125,21 @@ Teste novo adicionado; ainda não rodei.
 **Correção:** [cartao-credito.tsx](src/components/cartoes/cartao-credito.tsx) agora mostra "Fatura de Fevereiro/2027 (aberta)", o ciclo ("Ciclo 16/12 a 15/01") e quando vence ("Vence 05/02"). O mês segue o vencimento, como nos apps de banco. Reaproveitei `cicloDoCartao`, `vencimentoDoCiclo` e `nomeDoMes`/`periodoDe`; nenhuma lógica nova. Analogia: o cartão é uma caixa de correspondência com a etiqueta "fatura de tal mês", em vez de só "fatura".
 **Como validar:** cartão com fechamento dia 15 e vencimento dia 5, hoje 20/12: deve aparecer "Fatura de Fevereiro/2027 (aberta)", "Ciclo 16/12 a 15/01" e "Vence 05/02".
 Requisito atualizado em [REQUISITOS-FUNCIONAIS.md](docs/REQUISITOS-FUNCIONAIS.md).
+
+
+---
+
+# Editar compra de cotas (investimentos)
+
+- [x] Editar a quantidade de cotas de uma compra de FII
+
+**Causa:** só existia Comprar e Excluir; para corrigir era preciso excluir e lançar de novo.
+
+**O que foi feito (reaproveitando o que existia):**
+- [formulario-compra-fii.tsx](src/components/investimentos/formulario-compra-fii.tsx): o mesmo formulário de compra aceita uma compra existente (prop `compra`), vem preenchido e o título vira "Editar compra".
+- [visao-ativo-fii.tsx](src/components/investimentos/visao-ativo-fii.tsx): ícone de lápis ao lado da lixeira em cada compra.
+- [fii.ts](src/lib/fii.ts) `editarCompra` e [fii-transacoes.ts](src/lib/fii-transacoes.ts) `editarCompraComDespesa`: trocam os dados da compra mantendo o mesmo id e atualizam a despesa ligada (mesma transação, com o novo valor, data e conta). Sem preço, a despesa é removida. Store: `editarCompraFii`; tela: [investimentos.tsx](app/investimentos.tsx).
+Analogia: em vez de rasgar a nota e escrever outra, você corrige o número na própria nota e o lançamento do caixa acompanha.
+**Como validar:** Investimentos > ativo > aba Compras > lápis; mude a quantidade e salve: a posição e a despesa em Investimentos no extrato refletem a nova quantidade, sem despesa duplicada.
+**Atenção:** dividendos já registrados guardam o valor calculado na época; editar a quantidade não os recalcula (reregistre o dividendo do mês, que atualiza a receita).
+Testes novos; ainda não rodei.

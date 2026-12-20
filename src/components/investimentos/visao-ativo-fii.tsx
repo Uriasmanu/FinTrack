@@ -17,7 +17,7 @@ import {
 } from "@/lib/calculos-fii";
 import { rotuloSegmentoFii } from "@/lib/fii-formato";
 import { useCores } from "@/tema";
-import type { AtivoFii } from "@/types";
+import type { AtivoFii, CompraFii } from "@/types";
 
 type Props = {
   ativo: AtivoFii;
@@ -28,6 +28,7 @@ type Props = {
   onExcluir: () => void;
   onEditarDividendoEsperado: (valorPorCota: number) => Promise<void>;
   onEditarPrecoAtual: (precoCota: number) => Promise<void>;
+  onEditarCompra: (compra: CompraFii) => void;
   onExcluirCompra: (compraId: string) => Promise<void>;
   onExcluirDividendo: (dividendoId: string) => Promise<void>;
 };
@@ -44,6 +45,7 @@ export function VisaoAtivoFii({
   onExcluir,
   onEditarDividendoEsperado,
   onEditarPrecoAtual,
+  onEditarCompra,
   onExcluirCompra,
   onExcluirDividendo,
 }: Props) {
@@ -169,6 +171,9 @@ export function VisaoAtivoFii({
                   <Text className="text-base font-bold text-texto">
                     {c.precoCota === null ? "preço não informado" : formatarMoeda(c.precoCota * c.quantidadeCotas)}
                   </Text>
+                  <Pressable onPress={() => onEditarCompra(c)} accessibilityLabel="Editar compra">
+                    <Ionicons name="create-outline" size={18} color={cores.suave} />
+                  </Pressable>
                   <Pressable onPress={() => void excluirCompra(c.id)}>
                     <Ionicons name="trash-outline" size={18} color={cores.suave} />
                   </Pressable>

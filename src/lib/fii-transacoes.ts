@@ -4,6 +4,7 @@ import { quantidadeCotasAtual } from "@/lib/calculos-fii";
 import {
   adicionarAtivo,
   editarAtivo,
+  editarCompra,
   registrarCompra,
   registrarDividendo,
   removerAtivo,
@@ -107,6 +108,29 @@ export function registrarCompraComDespesa(
   if (entrada.precoCota === null || entrada.precoCota <= 0) return { ...novo, transacoes: estado.transacoes };
   const despesa: Transacao = { ...montarDespesaCompra(ativo, compra, opcoes), id: ids.novoId(), criadoEm: ids.agora };
   return { ...novo, transacoes: [...estado.transacoes, despesa] };
+}
+
+/** Mantém a compra e a despesa ligada (mesmo id), recalculando valor, data e conta; some a despesa se o preço ficou desconhecido. */
+export function editarCompraComDespesa(
+  estado: EstadoFiiTransacoes,
+  ativoId: string,
+  compraId: string,
+  entrada: EntradaCompraFii,
+  opcoes: OpcoesTransacaoFii,
+  ids: Ids
+): EstadoFiiTransacoes {
+  const novo = editarCompra(estado, ativoId, compraId, entrada);
+  const ativo = novo.ativosFii.find((a) => a.id === ativoId)!;
+  const compra = ativo.compras.find((c) => c.id === compraId)!;
+  const antiga = estado.transacoes.find((t) => t.compraFiiId === compraId);
+  const semDespesa = estado.transacoes.filter((t) => t.compraFiiId !== compraId);
+  if (entrada.precoCota === null || entrada.precoCota <= 0) return { ...novo, transacoes: semDespesa };
+  const despesa: Transacao = {
+    ...montarDespesaCompra(ativo, compra, opcoes),
+    id: antiga?.id ?? ids.novoId(),
+    criadoEm: antiga?.criadoEm ?? ids.agora,
+  };
+  return { ...novo, transacoes: antiga ? estado.transacoes.map((t) => (t.id === antiga.id ? despesa : t)) : [...semDespesa, despesa] };
 }
 
 export function removerCompraComDespesa(estado: EstadoFiiTransacoes, ativoId: string, compraId: string): EstadoFiiTransacoes {

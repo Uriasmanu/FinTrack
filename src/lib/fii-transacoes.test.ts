@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   adicionarAtivoFii,
+  editarCompraComDespesa,
   registrarCompraComDespesa,
   registrarDividendoComReceita,
   removerAtivoFiiComTransacoes,
@@ -39,6 +40,37 @@ describe("registrarCompraComDespesa", () => {
     expect(r.transacoes).toEqual([]);
     expect(r.ativosFii[0].compras).toHaveLength(1);
     expect(r.ativosFii[0].compras[0].precoCota).toBeNull();
+  });
+});
+
+describe("editarCompraComDespesa", () => {
+  function comCompra() {
+    const estado = comAtivo();
+    const ativoId = estado.ativosFii[0].id;
+    const com = registrarCompraComDespesa(estado, ativoId, { data: "2026-12-01", quantidadeCotas: 10, precoCota: 100 }, opcoes, ids);
+    return { com, ativoId, compraId: com.ativosFii[0].compras[0].id };
+  }
+
+  it("corrige a quantidade e recalcula a mesma despesa ligada, sem duplicar", () => {
+    const { com, ativoId, compraId } = comCompra();
+    const despesaId = com.transacoes[0].id;
+    const r = editarCompraComDespesa(com, ativoId, compraId, { data: "2026-12-01", quantidadeCotas: 7, precoCota: 100 }, opcoes, ids);
+    expect(r.ativosFii[0].compras).toHaveLength(1);
+    expect(r.ativosFii[0].compras[0]).toMatchObject({ id: compraId, quantidadeCotas: 7 });
+    expect(r.transacoes).toHaveLength(1);
+    expect(r.transacoes[0]).toMatchObject({ id: despesaId, valor: 700, compraFiiId: compraId });
+  });
+
+  it("aplica nova data e conta na despesa", () => {
+    const { com, ativoId, compraId } = comCompra();
+    const r = editarCompraComDespesa(com, ativoId, compraId, { data: "2026-11-20", quantidadeCotas: 10, precoCota: 100 }, { contaId: "c2", confirmada: false }, ids);
+    expect(r.transacoes[0]).toMatchObject({ data: "2026-11-20", contaId: "c2", confirmada: false });
+  });
+
+  it("remove a despesa quando o preço passa a ser desconhecido", () => {
+    const { com, ativoId, compraId } = comCompra();
+    const r = editarCompraComDespesa(com, ativoId, compraId, { data: "2026-12-01", quantidadeCotas: 10, precoCota: null }, opcoes, ids);
+    expect(r.transacoes).toEqual([]);
   });
 });
 

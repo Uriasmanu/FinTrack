@@ -13,21 +13,22 @@ import type { OpcoesTransacaoFii } from "@/lib/fii-transacoes";
 import { rotuloConta } from "@/lib/rotulos";
 import { SeletorData } from "@/components/seletor-data";
 import { validarCompraFii, valorDigitado } from "@/lib/validacao";
-import type { AtivoFii, Conta } from "@/types";
+import type { AtivoFii, CompraFii, Conta } from "@/types";
 
 type Props = {
   ativo: AtivoFii;
+  compra?: CompraFii;
   contas: Conta[];
   opcoesIniciais: OpcoesTransacaoFii;
   onFechar: () => void;
   onSalvar: (entrada: EntradaCompraFii, opcoes: OpcoesTransacaoFii) => Promise<void>;
 };
 
-export function FormularioCompraFii({ ativo, contas, opcoesIniciais, onFechar, onSalvar }: Props) {
-  const [data, setData] = useState(hojeISO());
-  const [quantidadeCotas, setQuantidadeCotas] = useState("");
-  const [precoCota, setPrecoCota] = useState("");
-  const [semPreco, setSemPreco] = useState(false);
+export function FormularioCompraFii({ ativo, compra, contas, opcoesIniciais, onFechar, onSalvar }: Props) {
+  const [data, setData] = useState(compra?.data ?? hojeISO());
+  const [quantidadeCotas, setQuantidadeCotas] = useState(compra ? String(compra.quantidadeCotas).replace(".", ",") : "");
+  const [precoCota, setPrecoCota] = useState(compra?.precoCota ? String(compra.precoCota).replace(".", ",") : "");
+  const [semPreco, setSemPreco] = useState(compra ? compra.precoCota === null : false);
   const [contaId, setContaId] = useState(opcoesIniciais.contaId);
   const [confirmada, setConfirmada] = useState(opcoesIniciais.confirmada);
   const [erros, setErros] = useState<ReturnType<typeof validarCompraFii>>({});
@@ -58,7 +59,7 @@ export function FormularioCompraFii({ ativo, contas, opcoesIniciais, onFechar, o
 
   return (
     <ModalFormulario onFechar={onFechar}>
-      <Text className="text-2xl font-bold tracking-tight text-texto">Comprar cotas ({ativo.ticker})</Text>
+      <Text className="text-2xl font-bold tracking-tight text-texto">{compra ? "Editar compra" : "Comprar cotas"} ({ativo.ticker})</Text>
       <SeletorData rotulo="Data" valor={data} onChange={setData} erro={erros.data} />
       <Campo
         rotulo="Quantidade de cotas"

@@ -19,7 +19,7 @@ import {
 import { opcoesSegmentoFii } from "@/lib/fii-formato";
 import { opcoesPadraoFii } from "@/lib/fii-transacoes";
 import { useFinanceStore } from "@/stores/useFinanceStore";
-import type { AtivoFii, SegmentoFii } from "@/types";
+import type { AtivoFii, CompraFii, SegmentoFii } from "@/types";
 
 export default function TelaInvestimentos() {
   const router = useRouter();
@@ -28,6 +28,7 @@ export default function TelaInvestimentos() {
   const editarAtivoFii = useFinanceStore((s) => s.editarAtivoFii);
   const excluirAtivoFii = useFinanceStore((s) => s.excluirAtivoFii);
   const registrarCompraFii = useFinanceStore((s) => s.registrarCompraFii);
+  const editarCompraFii = useFinanceStore((s) => s.editarCompraFii);
   const excluirCompraFii = useFinanceStore((s) => s.excluirCompraFii);
   const registrarDividendoFii = useFinanceStore((s) => s.registrarDividendoFii);
   const excluirDividendoFii = useFinanceStore((s) => s.excluirDividendoFii);
@@ -36,6 +37,7 @@ export default function TelaInvestimentos() {
   const [selecionado, setSelecionado] = useState<AtivoFii | null>(null);
   const [formularioAtivo, setFormularioAtivo] = useState<{ ativo?: AtivoFii } | null>(null);
   const [comprando, setComprando] = useState<AtivoFii | null>(null);
+  const [editandoCompra, setEditandoCompra] = useState<{ ativo: AtivoFii; compra: CompraFii } | null>(null);
   const [registrandoDividendo, setRegistrandoDividendo] = useState<AtivoFii | null>(null);
   const [erroCotacoes, setErroCotacoes] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<SegmentoFii | "todos">("todos");
@@ -50,6 +52,10 @@ export default function TelaInvestimentos() {
 
   const ativos = dados.ativosFii.filter((a) => a.ativo);
   const opcoes = opcoesPadraoFii(dados);
+  const opcoesDaCompra = (compraId: string) => {
+    const ligada = dados.transacoes.find((t) => t.compraFiiId === compraId);
+    return ligada ? { contaId: ligada.contaId, confirmada: ligada.confirmada } : opcoes;
+  };
 
   async function excluir(ativo: AtivoFii) {
     const quantidade = ativo.compras.length + ativo.dividendos.length;
@@ -151,6 +157,7 @@ export default function TelaInvestimentos() {
           onEditarPrecoAtual={(precoCota) =>
             editarAtivoFii(ativoVisualizado.id, { precoAtualCota: precoCota, precoAtualCotaDaApi: false })
           }
+          onEditarCompra={(compra) => setEditandoCompra({ ativo: ativoVisualizado, compra })}
           onExcluirCompra={(compraId) => excluirCompraFii(ativoVisualizado.id, compraId)}
           onExcluirDividendo={(dividendoId) => excluirDividendoFii(ativoVisualizado.id, dividendoId)}
         />
@@ -174,6 +181,17 @@ export default function TelaInvestimentos() {
           opcoesIniciais={opcoes}
           onFechar={() => setComprando(null)}
           onSalvar={(entrada, opts) => registrarCompraFii(comprando.id, entrada, opts)}
+        />
+      ) : null}
+
+      {editandoCompra ? (
+        <FormularioCompraFii
+          ativo={editandoCompra.ativo}
+          compra={editandoCompra.compra}
+          contas={dados.contas}
+          opcoesIniciais={opcoesDaCompra(editandoCompra.compra.id)}
+          onFechar={() => setEditandoCompra(null)}
+          onSalvar={(entrada, opts) => editarCompraFii(editandoCompra.ativo.id, editandoCompra.compra.id, entrada, opts)}
         />
       ) : null}
 

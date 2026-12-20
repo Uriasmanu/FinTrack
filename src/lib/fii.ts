@@ -47,6 +47,14 @@ export function registrarCompra(estado: EstadoFii, ativoId: string, entrada: Ent
   };
 }
 
+export function editarCompra(estado: EstadoFii, ativoId: string, compraId: string, entrada: EntradaCompraFii): EstadoFii {
+  return {
+    ativosFii: estado.ativosFii.map((a) =>
+      a.id === ativoId ? { ...a, compras: a.compras.map((c) => (c.id === compraId ? { ...c, ...entrada } : c)) } : a
+    ),
+  };
+}
+
 export function removerCompra(estado: EstadoFii, ativoId: string, compraId: string): EstadoFii {
   return {
     ativosFii: estado.ativosFii.map((a) =>

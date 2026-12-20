@@ -45,6 +45,7 @@ import {
   adicionarAtivoFii as adicionarAtivoFiiLib,
   editarAtivoFii as editarAtivoFiiLib,
   registrarCompraComDespesa as registrarCompraFiiComDespesa,
+  editarCompraComDespesa as editarCompraFiiComDespesa,
   registrarDividendoComReceita as registrarDividendoFiiComReceita,
   removerAtivoFiiComTransacoes,
   removerCompraComDespesa as removerCompraFiiComDespesa,
@@ -116,6 +117,7 @@ interface FinanceState {
   editarAtivoFii: (id: string, dados: Partial<EntradaAtivoFii>) => Promise<void>;
   excluirAtivoFii: (id: string) => Promise<void>;
   registrarCompraFii: (ativoId: string, entrada: EntradaCompraFii, opcoes: OpcoesTransacaoFii) => Promise<void>;
+  editarCompraFii: (ativoId: string, compraId: string, entrada: EntradaCompraFii, opcoes: OpcoesTransacaoFii) => Promise<void>;
   excluirCompraFii: (ativoId: string, compraId: string) => Promise<void>;
   registrarDividendoFii: (ativoId: string, entrada: EntradaDividendoFii, opcoes: OpcoesTransacaoFii) => Promise<void>;
   excluirDividendoFii: (ativoId: string, dividendoId: string) => Promise<void>;
@@ -915,6 +917,13 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
     if (!state) return;
     const ids = { novoId: gerarId, agora: new Date().toISOString() };
     await gravarFii(set, state, registrarCompraFiiComDespesa(state, ativoId, entrada, opcoes, ids));
+  },
+
+  editarCompraFii: async (ativoId, compraId, entrada, opcoes) => {
+    const state = get().dados;
+    if (!state) return;
+    const ids = { novoId: gerarId, agora: new Date().toISOString() };
+    await gravarFii(set, state, editarCompraFiiComDespesa(state, ativoId, compraId, entrada, opcoes, ids));
   },
 
   excluirCompraFii: async (ativoId, compraId) => {
