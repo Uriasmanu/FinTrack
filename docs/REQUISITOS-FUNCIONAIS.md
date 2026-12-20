@@ -210,7 +210,7 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 ## 13. Academia
 
 ### 13.1 Catálogo de aparelhos
-- O sistema deve manter um catálogo fixo de 61 exercícios comuns de academia (estilo rede Bluefit): aparelhos de musculação, exercícios com barra livre, halteres e peso corporal, e 3 de cardio (Bicicleta, Escada e Corda de pular). Cada um tem nome, grupo muscular real (peitoral, costas, ombros, bíceps, tríceps, abdômen, quadríceps, posterior de coxa, glúteos, panturrilhas ou adutores), texto de instrução de execução e, quando disponível, imagem de execução com crédito da fonte (banco aberto wger.de).
+- O sistema deve manter um catálogo fixo de 72 exercícios comuns de academia (estilo rede Bluefit): aparelhos de musculação, exercícios com barra livre, halteres e peso corporal, e 3 de cardio (Bicicleta, Escada e Corda de pular). Cada um tem nome, grupo muscular real (peitoral, costas, ombros, bíceps, tríceps, abdômen, quadríceps, posterior de coxa, glúteos, panturrilhas ou adutores), texto de instrução de execução e, quando disponível, imagem de execução com crédito da fonte (banco aberto wger.de).
 - Os exercícios de cardio devem ser identificados como tal no catálogo. A Bicicleta envolve quadríceps e posterior de coxa; a Escada envolve também glúteos.
 - Exercícios de peso corporal (Flexão de braço, Barra fixa, Barra fixa supinada, Elevação de pernas e Abdominal infra) usam a carga como peso extra, com valor inicial zero, e o rótulo "Carga extra (kg)".
 - A Corda de pular é cardio e envolve panturrilhas e quadríceps. Cadeira abdutora e Elevação pélvica têm glúteos como grupo principal; a Cadeira adutora, adutores; as Panturrilhas em pé e sentado, panturrilhas.
