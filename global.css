@@ -18,6 +18,8 @@
     --despesa: 196 69 47;
     --alerta: 178 116 20;
     --azul: 37 99 235;
+    --naval: 30 58 138;
+    --naval-fundo: 225 232 247;
   }
 
   .dark:root {
@@ -34,5 +36,7 @@
     --despesa: 239 123 102;
     --alerta: 224 169 74;
     --azul: 96 165 250;
+    --naval: 96 135 220;
+    --naval-fundo: 17 26 51;
   }
 }

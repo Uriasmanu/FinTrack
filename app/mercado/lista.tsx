@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -61,7 +61,6 @@ export default function ListaDeCompras() {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
   const dados = useFinanceStore((s) => s.dados);
-  const adicionarAoCatalogo = useFinanceStore((s) => s.adicionarProdutoCatalogoMercado);
   const renomearProduto = useFinanceStore((s) => s.renomearProdutoMercado);
   const definirRepoeRegularmente = useFinanceStore((s) => s.definirRepoeRegularmenteMercado);
   const definirQuantidadeCostumeira = useFinanceStore((s) => s.definirQuantidadeCostumeiraMercado);
@@ -143,6 +142,21 @@ export default function ListaDeCompras() {
     setRascunho((r) => definirLinhaPega(r, { nome: item.nome, marca: item.marca }, !item.linha?.pego));
   }
 
+  function adicionarManualExistente(produtoId: string) {
+    const produto = produtos!.find((p) => p.id === produtoId);
+    if (!produto) return;
+    setRascunho((r) => adicionarProdutoAoRascunho(r, produto, ultimoItemComprado(produto.id, compras!)));
+  }
+
+  async function adicionarManualNovo(campos: { nome: string; marca?: string; departamentoId?: string }) {
+    const chave = chaveProduto(campos.nome, campos.marca);
+    const existente = produtos!.find((p) => chaveProduto(p.nome, p.marca) === chave);
+    const produto: ProdutoMercado = existente ?? { id: "", ...campos };
+    const ultimo = existente ? ultimoItemComprado(existente.id, compras!) : null;
+    setRascunho((r) => adicionarProdutoAoRascunho(r, produto, ultimo));
+    return "ok" as const;
+  }
+
   const acoes = selecionado
     ? [
         {
@@ -161,26 +175,21 @@ export default function ListaDeCompras() {
       ]
     : [];
 
-  function linhaDisponivel(item: Item, mostrarAcabando = true) {
-    const e = estoqueDe(item);
-    const acabando = mostrarAcabando && !!e && devePedirReposicao(e);
+  function linhaDestaque(item: Item, detalhe: ReactNode) {
     return (
       <Pressable
         key={item.chave}
-        onPress={() => selecionar(item)}
         onLongPress={() => item.produto && setSelecionado(item.produto)}
-        className="active:opacity-80"
+        onPress={() => selecionar(item)}
+        className="flex-row items-center justify-between gap-2 active:opacity-80"
       >
-        <Cartao>
-          <View className="flex-row items-center gap-3">
-            <Marcador ativo={false} />
-            <View className="flex-1">
-              <Text className="text-base font-semibold text-texto">{rotuloItem(item.nome, item.marca)}</Text>
-              <DicaPreco resumo={resumoDe(item)} />
-            </View>
-            {acabando ? <Text className="text-xs font-bold text-alerta">acabando</Text> : null}
-          </View>
-        </Cartao>
+        <View className="flex-1">
+          <Text className="text-base font-semibold text-texto">{rotuloItem(item.nome, item.marca)}</Text>
+          {detalhe}
+        </View>
+        <View className="rounded-xl bg-elevada px-3 py-2">
+          <Text className="text-sm font-bold text-texto">Adicionar</Text>
+        </View>
       </Pressable>
     );
   }
@@ -248,7 +257,8 @@ export default function ListaDeCompras() {
     <Text className="pt-1 text-xs font-semibold uppercase tracking-wide text-suave">{texto}</Text>
   );
 
-  const gruposPlanejar = agruparPorDepartamento([...naCompra, ...disponiveis]);
+  const gruposPlanejar = agruparPorDepartamento(naCompra);
+  const reposicao = disponiveis.filter((i) => !sugeridos.includes(i));
 
   return (
     <View className="flex-1 bg-fundo">
@@ -286,35 +296,36 @@ export default function ListaDeCompras() {
             </Cartao>
 
             {sugeridos.length > 0 ? (
-              <View className="gap-2 rounded-[20px] border border-alerta bg-superficie p-4">
+              <View className="gap-3 rounded-[20px] border border-alerta bg-superficie p-4">
                 <Text className="text-xs font-bold tracking-wide text-alerta">SUGERIDOS AGORA</Text>
-                {sugeridos.map((item) => (
-                  <View key={item.chave} className="flex-row items-center justify-between gap-2">
-                    <View className="flex-1">
-                      <Text className="text-base font-semibold text-texto">{rotuloItem(item.nome, item.marca)}</Text>
-                      <Text className="text-xs text-suave">{textoDiasRestantes(estoqueDe(item)!.diasRestantes)}</Text>
-                    </View>
-                    <Pressable
-                      onPress={() => selecionar(item)}
-                      className="rounded-xl bg-elevada px-3 py-2 active:opacity-70"
-                    >
-                      <Text className="text-sm font-bold text-texto">Adicionar</Text>
-                    </Pressable>
-                  </View>
-                ))}
+                {sugeridos.map((item) =>
+                  linhaDestaque(
+                    item,
+                    <Text className="text-xs text-suave">{textoDiasRestantes(estoqueDe(item)!.diasRestantes)}</Text>
+                  )
+                )}
               </View>
             ) : null}
 
-            {naCompra.length === 0 && disponiveis.length === 0 ? (
+            {reposicao.length > 0 ? (
+              <View className="gap-3 rounded-[20px] border border-naval bg-naval-fundo p-4">
+                <Text className="text-xs font-bold tracking-wide text-naval">REPÕE REGULARMENTE</Text>
+                {reposicao.map((item) => linhaDestaque(item, <DicaPreco resumo={resumoDe(item)} />))}
+              </View>
+            ) : null}
+
+            {naCompra.length === 0 ? (
               <Text className="py-6 text-center text-suave">
-                Nada marcado como "repõe regularmente" ainda. Toque em + para adicionar.
+                {disponiveis.length === 0
+                  ? 'Nada marcado como "repõe regularmente" ainda. Toque em + para adicionar.'
+                  : "Nenhum item na compra ainda. Toque em Adicionar nos itens acima."}
               </Text>
             ) : null}
 
             {gruposPlanejar.map((g) => (
               <View key={g.rotulo} className="gap-2">
                 {titulo(g.rotulo)}
-                {g.itens.map((item) => (item.linha ? linhaPlanejar(item) : linhaDisponivel(item)))}
+                {g.itens.map(linhaPlanejar)}
               </View>
             ))}
           </>
@@ -375,8 +386,9 @@ export default function ListaDeCompras() {
           produtos={produtos}
           compras={compras}
           onFechar={() => setAdicionando(false)}
-          onAdicionarExistente={(id) => definirRepoeRegularmente(id, true)}
-          onCriar={adicionarAoCatalogo}
+          jaNaCompra={(item) => item.produtos.some((p) => produtoSelecionadoNoRascunho(p, rascunho))}
+          onAdicionarExistente={adicionarManualExistente}
+          onCriar={adicionarManualNovo}
         />
       ) : null}
 

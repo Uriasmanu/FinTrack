@@ -36,6 +36,8 @@ module.exports = {
         despesa: cor("despesa"),
         alerta: cor("alerta"),
         azul: cor("azul"),
+        naval: cor("naval"),
+        "naval-fundo": cor("naval-fundo"),
       },
     },
   },

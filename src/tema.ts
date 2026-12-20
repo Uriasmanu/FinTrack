@@ -16,6 +16,8 @@ export const PALETAS = {
     despesa: "#c4452f",
     alerta: "#b27414",
     azul: "#2563eb",
+    naval: "#1e3a8a",
+    navalFundo: "#e1e8f7",
   },
   escuro: {
     fundo: "#0e0e14",
@@ -31,6 +33,8 @@ export const PALETAS = {
     despesa: "#ef7b66",
     alerta: "#e0a94a",
     azul: "#60a5fa",
+    naval: "#6087dc",
+    navalFundo: "#111a33",
   },
 } as const;
 

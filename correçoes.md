@@ -294,3 +294,25 @@ Mockups (pasta `mockup/`):
 - Categoria sugerida pelo nome: `sugerirDepartamento` pega a categoria mais comum entre produtos de nome igual ou parecido (um contem o outro, minimo 3 letras) e ja vem selecionada, com a nota "Sugerida pelo nome, como ...". Pode trocar. Se nao ha produto parecido, fica "Sem categoria". Limite: o mockup mostrava "Tomate, Alface, Cebola", mas a sugestao so usa nomes parecidos (Leite -> Leite de rosa), nao relaciona produtos diferentes.
 - Logica nova pequena e pura, em `mercado-catalogo.ts`: `buscarItensCatalogo` e `sugerirDepartamento`, com testes escritos (nao rodados). Reaproveitado: `montarCatalogo`, `chaveNome`, `definirRepoeRegularmenteMercado`, `adicionarProdutoCatalogoMercado`, `Seletor`, `ModalFormulario`.
 - Como validar: Lista de Compras > +: digite "Tap": aparece Tapioca (2 marcas) com Adicionar; toque e ela entra na lista. Digite "Leite de coco" (ou um nome parecido com um produto categorizado), toque em Criar: a categoria ja vem preenchida. Digite um item ja na lista: aparece "Ja na lista".
+
+
+### Ajuste: Lista de Compras vem vazia; reposicao recorrente em destaque
+- `app/mercado/lista.tsx` (fase Planejar): a lista por categoria agora mostra so o que ja entrou na compra (comeca vazia). Os produtos com "Repoe regularmente" ficam em um cartao de destaque "REPOE REGULARMENTE", com o mesmo visual do "SUGERIDOS AGORA" (borda destacada, botao Adicionar). Os sugeridos (estoque acabando) continuam no cartao proprio, e os demais de reposicao no segundo cartao, sem repeticao.
+- Tocar em Adicionar leva o item para a lista da compra (com embalagem, quantidade e preco da ultima compra) e ele sai do destaque. Segurar o dedo num item do destaque continua abrindo editar, quantidade costumeira e tirar da lista.
+- Sem item na compra aparece "Nenhum item na compra ainda. Toque em Adicionar nos itens acima.".
+- Nenhuma logica nova: so mudou a tela. Typecheck sem erros.
+- Como validar: abrir a Lista com a compra vazia: so os cartoes de destaque aparecem, com os itens de reposicao; toque em Adicionar na Batata: ela sai do destaque e aparece na lista por categoria com quantidade e subtotal; tire-a (toque) e ela volta ao destaque.
+
+### Ajuste: destaque "Repoe regularmente" em azul naval
+- Novas cores no tema (claro e escuro): `naval` (borda e titulo) e `naval-fundo` (fundo do cartao), em `global.css`, `src/tema.ts` e `tailwind.config.js` (os tres precisam ficar iguais, como ja era a regra do projeto).
+- Aplicado so no cartao "REPOE REGULARMENTE" de `app/mercado/lista.tsx`; "SUGERIDOS AGORA" continua amarelo (alerta), para diferenciar o que e urgente do que e recorrente.
+- Como validar: abrir a Lista de Compras: o cartao Repoe regularmente com borda e titulo azuis e fundo azul escuro (no tema claro, fundo azul bem claro). Como o Tailwind mudou, reinicie o Metro com cache limpo (`npx expo start --dev-client -c`).
+
+
+### Ajuste: itens adicionados manualmente nao entram no "Repoe regularmente"
+- Antes, o botao + criava o produto ja marcado como Repoe regularmente (ou marcava o existente), e ele aparecia no cartao azul. Agora o + coloca o item direto na lista da compra (rascunho) e nao mexe na marcacao.
+- `lista.tsx`: `adicionarManualExistente` usa `adicionarProdutoAoRascunho` + `ultimoItemComprado` (embalagem, quantidade e preco da ultima compra); `adicionarManualNovo` cria a linha so no rascunho (se o nome+marca ja existe no catalogo, reaproveita o produto e a ultima compra). O produto novo so entra no catalogo quando a compra e salva (o `resolverProdutos` ja faz isso hoje).
+- `formulario-adicionar-lista.tsx`: o aviso de item repetido agora e "Ja na compra" (antes "Ja na lista"), usando a lista da compra.
+- A marcacao Repoe regularmente continua so no interruptor do detalhe do produto (e em "Tirar da lista" no toque longo).
+- A acao da store `adicionarProdutoCatalogoMercado` nao e mais usada pela tela; deixei no lugar. Posso remover se quiser.
+- Como validar: Lista > +: adicione "Tapioca" (existente) e "Pastel" (novo): ambos aparecem na lista da compra por categoria e NAO no cartao azul. Adicione de novo a Tapioca: mostra "Ja na compra". No detalhe da Batata ligue Repoe regularmente: ela vai para o cartao azul.
