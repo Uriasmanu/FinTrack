@@ -74,6 +74,7 @@ export default function RootLayout() {
         <Stack.Screen name="contas" options={{ title: "Contas" }} />
         <Stack.Screen name="carro" options={{ title: "Carro" }} />
         <Stack.Screen name="investimentos" options={{ title: "Investimentos" }} />
+        <Stack.Screen name="investimentos/ranking" options={{ title: "Ranking por DY" }} />
         <Stack.Screen name="jiujitsu" options={{ title: "Jiu-jitsu" }} />
         <Stack.Screen name="academia" options={{ title: "Academia" }} />
         <Stack.Screen name="mercado/[chave]" options={{ title: "Produto" }} />

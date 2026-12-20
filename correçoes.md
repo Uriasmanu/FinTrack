@@ -76,3 +76,34 @@ Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` dep
 - Abre o catálogo de técnicas comuns do BJJ a partir do treino de hoje.
 - Escolher uma técnica abre o cadastro com nome e tipo preenchidos, e o usuário ainda pode ajustar antes de salvar.
 - Não salva a técnica automaticamente e não altera o catálogo.
+
+---
+
+- [x] Investimentos: o "Ranking por DY" tem que ficar em outra tela.
+
+**Linha de raciocínio:** a tela principal ficou pesada (resumo, filtros, ativos e ranking). O ranking só serve para comparar, então virou uma tela própria. Analogia: é como tirar a tabela de classificação do placar principal e colocá-la numa página à parte, com um botão "ver classificação" no placar.
+
+**O que mudou:**
+- Nova tela `app/investimentos/ranking.tsx` (rota `/investimentos/ranking`), com a mesma lista de antes. Reaproveita `rankingPorDy` de `calculos-fii.ts`, sem lógica nova.
+- `app/investimentos.tsx`: o ranking saiu; no lugar entrou o botão "Ver ranking por DY" (só aparece com ativos cadastrados).
+- `app/_layout.tsx`: título "Ranking por DY" registrado para a nova tela.
+
+**Atenção (comportamentos que mudaram):**
+- O ranking na nova tela considera todos os ativos ativos; ele não segue mais o filtro de segmento (Tijolo/Papel/Híbrido) da tela principal.
+- As linhas do ranking não abrem mais os detalhes do ativo. Para ver detalhes, volte para a lista "Seus ativos".
+- O código movido ainda usa `px` entre colchetes (`rounded-[14px]` etc.), igual ao que já existia. Posso converter para tokens em rem se quiser.
+
+**Como validar:** Investimentos com ao menos um ativo: a tela não deve mais mostrar o ranking e deve ter o botão "Ver ranking por DY". Tocar abre a tela com posição, ticker, barra e DY; o voltar do sistema retorna a Investimentos.
+
+**Requisito funcional:**
+- Mostra o ranking de DY de todos os ativos ativos, do maior para o menor, com barra proporcional ao maior.
+- Mostra mensagem quando não há ativo com dividendo esperado.
+- Não filtra por segmento, não abre detalhes do ativo e não altera dados.
+
+- [x] Ranking por DY: adicionada uma explicação curta do que é DY no topo da tela (`app/investimentos/ranking.tsx`).
+
+**Raciocínio:** o texto descreve a conta real do app (`dyAnualAtual`: último dividendo por cota ÷ preço atual × 12), para não prometer um cálculo diferente do exibido. Analogia: DY é o "juros" da cota, quanto ela rende por ano em relação ao que custa.
+
+**Como validar:** abrir Investimentos > Ver ranking por DY e ler o texto abaixo do título; o valor de um ativo deve bater com (último dividendo ÷ preço) × 12.
+
+**Requisito funcional:** a tela explica o que é DY e como o valor é calculado; não altera dados.

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import { Botao } from "@/components/botao";
 import { alertar, confirmar } from "@/components/confirmacao";
 import { FormularioAtivoFii } from "@/components/investimentos/formulario-ativo-fii";
@@ -14,7 +15,6 @@ import {
   calcularDyMedioCarteira,
   calcularValorCarteiraFii,
   dividendoEsperadoTotal,
-  rankingPorDy,
 } from "@/lib/calculos-fii";
 import { opcoesSegmentoFii } from "@/lib/fii-formato";
 import { opcoesPadraoFii } from "@/lib/fii-transacoes";
@@ -22,6 +22,7 @@ import { useFinanceStore } from "@/stores/useFinanceStore";
 import type { AtivoFii, SegmentoFii } from "@/types";
 
 export default function TelaInvestimentos() {
+  const router = useRouter();
   const dados = useFinanceStore((s) => s.dados);
   const adicionarAtivoFii = useFinanceStore((s) => s.adicionarAtivoFii);
   const editarAtivoFii = useFinanceStore((s) => s.editarAtivoFii);
@@ -68,8 +69,6 @@ export default function TelaInvestimentos() {
 
   const filtrados = filtro === "todos" ? ativos : ativos.filter((a) => a.segmento === filtro);
   const segmentosPresentes = opcoesSegmentoFii.filter((o) => ativos.some((a) => a.segmento === o.valor));
-  const ranking = rankingPorDy(filtrados);
-  const maiorDy = ranking[0]?.dy ?? 0;
   const maiorDividendo = [...ativos].sort((a, b) => dividendoEsperadoTotal(b) - dividendoEsperadoTotal(a))[0];
 
   return (
@@ -122,24 +121,8 @@ export default function TelaInvestimentos() {
         </>
       )}
 
-      {ranking.length > 0 ? (
-        <>
-          <Text className="text-xs font-bold uppercase text-suave">Ranking por DY</Text>
-          {ranking.map(({ ativo, dy }, i) => (
-            <Pressable
-              key={ativo.id}
-              onPress={() => setSelecionado(ativo)}
-              className="flex-row items-center gap-3 rounded-[14px] border border-borda bg-superficie px-3.5 py-[11px] active:opacity-80"
-            >
-              <Text className="w-[18px] text-[12.5px] font-extrabold text-suave">{i + 1}</Text>
-              <Text className="flex-1 text-[13px] font-bold text-texto">{ativo.ticker}</Text>
-              <View className="h-[7px] overflow-hidden rounded bg-elevada" style={{ flex: 1.6 }}>
-                <View className="h-full bg-marca" style={{ width: `${maiorDy > 0 ? (dy / maiorDy) * 100 : 0}%` }} />
-              </View>
-              <Text className="w-12 text-right text-xs font-bold text-receita">{dy.toFixed(1).replace(".", ",")}%</Text>
-            </Pressable>
-          ))}
-        </>
+      {ativos.length > 0 ? (
+        <Botao titulo="Ver ranking por DY" variante="secundario" onPress={() => router.push("/investimentos/ranking" as never)} />
       ) : null}
 
       {ativoVisualizado ? (
