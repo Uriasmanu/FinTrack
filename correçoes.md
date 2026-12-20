@@ -316,3 +316,13 @@ Mockups (pasta `mockup/`):
 - A marcacao Repoe regularmente continua so no interruptor do detalhe do produto (e em "Tirar da lista" no toque longo).
 - A acao da store `adicionarProdutoCatalogoMercado` nao e mais usada pela tela; deixei no lugar. Posso remover se quiser.
 - Como validar: Lista > +: adicione "Tapioca" (existente) e "Pastel" (novo): ambos aparecem na lista da compra por categoria e NAO no cartao azul. Adicione de novo a Tapioca: mostra "Ja na compra". No detalhe da Batata ligue Repoe regularmente: ela vai para o cartao azul.
+
+### Tela principal do Mercado: so graficos
+- Removidos busca, filtro de origem, lista "Produtos ja cadastrados" e produtos sem compra de `app/(tabs)/mercado.tsx`. Ficam: atalhos, resumo do mes e os dois graficos (dia e categoria). Sem compras, aparece uma mensagem.
+- Analogia: a tela virou o painel do carro (so os mostradores); a lista de produtos tem o seu lugar proprio em Produtos.
+- Para validar: aba Mercado deve terminar no grafico "Gasto por categoria". Em conta sem compras, deve mostrar "Registre a primeira compra para ver os gráficos.".
+- Pendente (aguarda sua decisao): a rota `app/mercado/[chave].tsx` (consulta de preco por nome) e `FiltroOrigemMercado` ficaram sem entrada pela UI; posso remover.
+
+### Tela Produtos: campo Buscar
+- Campo "Buscar produto" no topo de `app/mercado/produtos.tsx`, reaproveitando `buscarItensCatalogo` (a mesma busca do Adicionar a lista), sem limite de resultados.
+- Para validar: Mercado > Produtos, digite "tap": so a Tapioca aparece; digite "zzz": aparece "Nenhum produto encontrado.".
