@@ -141,6 +141,12 @@ export function formatarDuracao(segundos: number): string {
   return `${horas}h ${String(resto).padStart(2, "0")}min`;
 }
 
+/** Hora local "HH:mm" de um instante ISO. */
+export function formatarHorario(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
 export interface PontoEvolucao {
   data: string;
   cargaMaxima: number;

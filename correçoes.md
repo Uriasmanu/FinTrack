@@ -190,3 +190,20 @@ Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` dep
 - Cada dia sem treinar o grupo baixa um nível; após 3 dias parado, o grupo fica sem fadiga.
 - Não altera dados salvos nem o card de volume por séries.
 - Os pesos (1 ponto por série, 7 por sessão de Jiu-jitsu) e as faixas são calibrados e podem ser ajustados.
+
+---
+
+- [x] Academia: mostrar hora de início e de fim do treino, além da duração. (Fadiga mantida como está; Jiu-jitsu fica sem horário por decisão sua.)
+
+**Raciocínio:** cada execução já guardava `inicio` e `fim` (instantes completos) e `duracaoSegundos`; só não eram exibidos. Não precisou de dado novo nem mexer em backup. Criei `formatarHorario` (`src/lib/academia.ts`) que converte o instante para "HH:mm" no fuso do aparelho. Analogia: o cronômetro já anotava a hora de entrada e de saída no caderno, faltava mostrar a página.
+
+**O que mudou:**
+- `tela-academia.tsx`: no "Histórico de execuções", abaixo da data aparece "18:30 – 19:35".
+- `painel-execucao.tsx`: durante o treino, abaixo do cronômetro aparece "Início às 18:30".
+
+**Como validar:** Academia > Treinos > abrir um treino > Começar treino: deve aparecer "Início às HH:mm" sob o cronômetro. Finalize e confira, no histórico de execuções, data com "início – fim" e a duração à direita (fim - início deve bater com a duração). Execuções sem fim mostram só o início.
+
+**Requisito funcional:**
+- Mostra a hora de início do treino em andamento.
+- O histórico de execuções mostra data, hora de início e fim, e duração.
+- Horários no fuso local do aparelho; não altera dados salvos nem o Jiu-jitsu.

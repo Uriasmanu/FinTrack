@@ -9,6 +9,7 @@ import {
   aparelhoPorId,
   CATALOGO_APARELHOS,
   formatarDuracao,
+  formatarHorario,
   proximaSerie,
   ROTULOS_GRUPO,
   ultimaSerie,
@@ -217,6 +218,7 @@ export function PainelExecucao({ execucao, series, aparelhoIdsPlanejados }: Prop
           <Ionicons name="time-outline" size={28} color={cores.texto} />
           <Text className="text-4xl font-bold tabular-nums text-texto">{formatarDuracao(decorridoSegundos)}</Text>
         </View>
+        <Text className="text-center text-xs text-suave">Início às {formatarHorario(execucao.inicio)}</Text>
         {execucao.aparelhoIds.length > 0 ? (
           <View className="h-1 overflow-hidden rounded-full bg-elevada">
             <View

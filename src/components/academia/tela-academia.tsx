@@ -20,6 +20,7 @@ import {
   execucaoAtivaDoTreino,
   cargasAcademiaPorGrupo,
   formatarDuracao,
+  formatarHorario,
   seriesPorGrupo,
   resumoHistoricoAparelho,
   rotuloUltimoTreino,
@@ -295,7 +296,13 @@ export function TelaAcademia() {
                   const maiorDuracao = Math.max(...execucoesPassadas.map((e) => e.duracaoSegundos ?? 0), 1);
                   return execucoesPassadas.map((e, i) => (
                     <View key={e.id} className={`flex-row items-center gap-3 py-2.5 ${i > 0 ? "border-t border-borda" : ""}`}>
-                      <Text className="w-20 text-sm text-texto">{e.data}</Text>
+                      <View className="w-28">
+                        <Text className="text-sm text-texto">{e.data}</Text>
+                        <Text className="text-xs text-suave">
+                          {formatarHorario(e.inicio)}
+                          {e.fim ? ` – ${formatarHorario(e.fim)}` : ""}
+                        </Text>
+                      </View>
                       <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-elevada">
                         <View
                           className="h-full rounded-full bg-marca"
