@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
-import { Chips } from "@/components/chips";
 import { alertar, confirmar } from "@/components/confirmacao";
 import { EscolhaProduto } from "@/components/mercado/escolha-produto";
 import { Interruptor } from "@/components/interruptor";
 import { ModalFormulario } from "@/components/modal-formulario";
+import { Seletor } from "@/components/seletor";
 import {
   CATALOGO_TECNICAS_BJJ,
   CONFIANCA_MAXIMA,
@@ -16,6 +17,7 @@ import {
   TIPOS_TECNICA,
   trocaApagaContadores,
 } from "@/lib/jiujitsu";
+import { useCores } from "@/tema";
 import type { ContextoTecnica, EntradaTecnica, Tecnica, TipoTecnica } from "@/types";
 
 type Props = {
@@ -26,32 +28,24 @@ type Props = {
   onExcluir?: () => Promise<"ok">;
 };
 
-function Passo({ rotulo, onPress }: { rotulo: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} className="h-9 w-9 items-center justify-center rounded-full bg-elevada active:opacity-70">
-      <Text className="text-lg font-semibold text-texto">{rotulo}</Text>
-    </Pressable>
-  );
-}
+type EscalaNotaProps = { valor: number | undefined; onChange: (nota: number | undefined) => void; limpavel?: boolean };
 
-type NotaContextoProps = { rotulo: string; nota: number | undefined; inicial: number; onChange: (nota: number | undefined) => void };
-
-function NotaContexto({ rotulo, nota, inicial, onChange }: NotaContextoProps) {
+/** Fileira de 0 a CONFIANCA_MAXIMA; com limpavel, tocar na nota escolhida a remove. */
+function EscalaNota({ valor, onChange, limpavel }: EscalaNotaProps) {
   return (
-    <View className="flex-row items-center justify-between">
-      <Text className="flex-1 text-base text-texto">{rotulo}</Text>
-      <View className="flex-row items-center gap-3">
-        <Passo rotulo="−" onPress={() => onChange(Math.max(0, (nota ?? inicial) - (nota === undefined ? 0 : 1)))} />
-        <Text className="w-8 text-center text-xl font-bold text-texto">{nota ?? "—"}</Text>
-        <Passo rotulo="+" onPress={() => onChange(Math.min(CONFIANCA_MAXIMA, (nota ?? inicial) + (nota === undefined ? 0 : 1)))} />
-        <Pressable
-          onPress={() => onChange(undefined)}
-          disabled={nota === undefined}
-          className={`h-9 justify-center rounded-full bg-elevada px-3 active:opacity-70 ${nota === undefined ? "opacity-40" : ""}`}
-        >
-          <Text className="text-sm font-semibold text-texto">Limpar</Text>
-        </Pressable>
-      </View>
+    <View className="flex-row gap-1">
+      {Array.from({ length: CONFIANCA_MAXIMA + 1 }, (_, n) => {
+        const ativo = valor === n;
+        return (
+          <Pressable
+            key={n}
+            onPress={() => onChange(limpavel && ativo ? undefined : n)}
+            className={`aspect-square flex-1 items-center justify-center rounded-lg active:opacity-70 ${ativo ? "bg-marca" : "bg-elevada"}`}
+          >
+            <Text className={`text-xs ${ativo ? "font-extrabold text-marca-sobre" : "text-suave"}`}>{n}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -89,6 +83,8 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
   const [erro, setErro] = useState<string | undefined>();
   const [salvando, setSalvando] = useState(false);
   const [escolhendoCatalogo, setEscolhendoCatalogo] = useState(false);
+  const [contextosAbertos, setContextosAbertos] = useState(false);
+  const cores = useCores();
 
   const ehFinalizacao = tipo === "finalizacao";
 
@@ -125,7 +121,24 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
   }
 
   return (
-    <ModalFormulario onFechar={onFechar}>
+    <ModalFormulario
+      onFechar={onFechar}
+      rodape={
+        <>
+          <Botao titulo={salvando ? "Salvando..." : "Salvar"} desabilitado={salvando} onPress={() => void salvar()} />
+          <View className="flex-row gap-2">
+            <View className="flex-1">
+              <Botao titulo="Cancelar" variante="secundario" onPress={onFechar} />
+            </View>
+            {onExcluir ? (
+              <View className="flex-1">
+                <Botao titulo="Excluir" variante="perigo" onPress={() => void excluir()} />
+              </View>
+            ) : null}
+          </View>
+        </>
+      }
+    >
       <Text className="text-2xl font-bold tracking-tight text-texto">{tecnica ? "Editar técnica" : "Nova técnica"}</Text>
       <Campo rotulo="Nome" valor={nome} onChangeText={setNome} erro={erro} />
       {!tecnica ? (
@@ -133,7 +146,8 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
           <Text className="text-sm font-semibold text-marca">Escolher de uma lista de técnicas comuns do BJJ</Text>
         </Pressable>
       ) : null}
-      <Chips<TipoTecnica>
+      <Seletor<TipoTecnica>
+        rotulo="Tipo"
         opcoes={TIPOS_TECNICA.map((t) => ({ valor: t, texto: ROTULOS_TIPO_TECNICA[t] }))}
         valor={tipo}
         onChange={setTipo}
@@ -141,36 +155,60 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
       <Interruptor rotulo="Só defesa (não executo)" valor={soDefesa} onChange={setSoDefesa} />
       {!soDefesa ? (
         <>
-      <View className="gap-2">
-        <Text className="text-sm font-semibold text-suave">Confiança (faixa branca, parceiro leve)</Text>
-        <View className="flex-row items-center gap-4">
-          <Passo rotulo="−" onPress={() => setConfianca((c) => Math.max(0, c - 1))} />
-          <Text className="w-10 text-center text-2xl font-bold text-texto">{confianca}</Text>
-          <Passo rotulo="+" onPress={() => setConfianca((c) => Math.min(CONFIANCA_MAXIMA, c + 1))} />
-        </View>
-      </View>
-      <View className="gap-3">
-        <Text className="text-sm font-semibold text-suave">Em outros contextos (opcional)</Text>
-        {CONTEXTOS_TECNICA.map((c) => (
-          <NotaContexto
-            key={c}
-            rotulo={ROTULOS_CONTEXTO[c]}
-            nota={contextos[c]}
-            inicial={confianca}
-            onChange={(nota) =>
-              setContextos((atual) => {
-                const { [c]: _removido, ...resto } = atual;
-                return nota === undefined ? resto : { ...resto, [c]: nota };
-              })
-            }
-          />
-        ))}
-      </View>
+          <Text className="text-base font-bold text-texto">Execução</Text>
+          <View className="gap-3 rounded-2xl border border-borda bg-superficie p-3.5">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-base font-bold text-texto">{ROTULOS_CONTEXTO.base}</Text>
+              <Text className="text-xs text-suave">parceiro leve</Text>
+            </View>
+            <EscalaNota valor={confianca} onChange={(n) => setConfianca(n ?? 0)} />
+            <Text className="text-xs text-suave">0 = não sei fazer, 10 = faço com qualquer um.</Text>
+          </View>
+          <View className="gap-3 rounded-2xl border border-borda bg-superficie p-3.5">
+            <Pressable onPress={() => setContextosAbertos((v) => !v)} className="flex-row items-center justify-between active:opacity-70">
+              <View>
+                <Text className="text-sm font-semibold text-texto">Outros contextos</Text>
+                <Text className="text-xs text-suave">Pesado e faixas azul a preta (opcional)</Text>
+              </View>
+              <View className="flex-row items-center gap-2">
+                {Object.keys(contextos).length > 0 ? (
+                  <Text className="text-xs text-suave">
+                    {Object.keys(contextos).length} {Object.keys(contextos).length === 1 ? "nota" : "notas"}
+                  </Text>
+                ) : null}
+                <Ionicons name={contextosAbertos ? "chevron-up" : "chevron-down"} size={18} color={cores.suave} />
+              </View>
+            </Pressable>
+            {contextosAbertos
+              ? CONTEXTOS_TECNICA.map((c) => (
+                  <View key={c} className="gap-2 border-t border-borda pt-3">
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-sm text-texto">{ROTULOS_CONTEXTO[c]}</Text>
+                      <Text className="text-xs text-suave">{contextos[c] === undefined ? "sem nota" : contextos[c]}</Text>
+                    </View>
+                    <EscalaNota
+                      valor={contextos[c]}
+                      limpavel
+                      onChange={(nota) =>
+                        setContextos((atual) => {
+                          const { [c]: _removido, ...resto } = atual;
+                          return nota === undefined ? resto : { ...resto, [c]: nota };
+                        })
+                      }
+                    />
+                  </View>
+                ))
+              : null}
+          </View>
         </>
       ) : null}
-      <View className="gap-2">
-        <Text className="text-sm font-semibold text-suave">Defesa (opcional)</Text>
-        <NotaContexto rotulo="Quando fazem em mim" nota={defesa} inicial={5} onChange={setDefesa} />
+      <Text className="text-base font-bold text-texto">Defesa</Text>
+      <View className="gap-3 rounded-2xl border border-borda bg-superficie p-3.5">
+        <View className="flex-row items-center justify-between">
+          <Text className="text-sm text-texto">Quando fazem em mim</Text>
+          <Text className="text-xs text-suave">{defesa === undefined ? "sem nota" : defesa}</Text>
+        </View>
+        <EscalaNota valor={defesa} onChange={setDefesa} limpavel />
       </View>
       {ehFinalizacao ? (
         <View className="flex-row gap-3">
@@ -188,10 +226,6 @@ export function FolhaTecnica({ tecnica, tipoInicial, onFechar, onSalvar, onExclu
           />
         </View>
       ) : null}
-      <Botao titulo={salvando ? "Salvando..." : "Salvar"} desabilitado={salvando} onPress={() => void salvar()} />
-      <Botao titulo="Cancelar" variante="secundario" onPress={onFechar} />
-      {onExcluir ? <Botao titulo="Excluir" variante="perigo" onPress={() => void excluir()} /> : null}
-
       <EscolhaProduto
         visivel={escolhendoCatalogo}
         titulo="Técnicas comuns do BJJ"

@@ -305,3 +305,22 @@ Pendências para você: posso apagar o mockup `treinos-lista-combinado.html` dep
 - Não altera dados salvos.
 
 - [x] Catálogo de posições: os tipos agora começam abertos (antes começavam recolhidos). O estado guarda os tipos FECHADOS (`tiposFechados`), então o padrão é tudo aberto e você recolhe o que não quer ver. Com busca preenchida, continuam todos abertos. Para validar: Treino de hoje > Catálogo, todos os tipos abertos; toque num cabeçalho para recolher.
+
+---
+
+- [x] Jiu-jitsu, tela "Editar técnica / Nova técnica": opção 6 do mockup (`mockup/tecnica-opcao6-tipo-em-seletor.html`), sem scroll horizontal.
+
+**Raciocínio:** os 7 chips de tipo ocupavam 3 linhas (e a primeira versão tinha rolagem lateral, que você não gosta). Agora o tipo é uma linha "Tipo" que abre a lista (reaproveita o componente `Seletor` do app). As notas viraram uma fileira 0 a 10 em que se toca direto na nota (antes eram − e + e um "Limpar" sempre visível). A Faixa branca fica à vista na seção "Execução"; "Outros contextos" (Pesado e faixas azul a preta) começa recolhido e mostra quantas notas existem; nos contextos e na Defesa, tocar na nota já escolhida remove a nota. Salvar, Cancelar e Excluir ficam num rodapé fixo (nova prop opcional `rodape` do `ModalFormulario`; as outras folhas não mudam). A linha "Base" aparece como "Faixa branca" e há uma explicação da escala. Analogia: antes cada nota era um controle de volume com botões; agora é uma régua de 0 a 10 em que você aponta o valor.
+
+**O que mudou:** `src/components/jiujitsu/folha-tecnica.tsx` (Seletor de tipo, componente `EscalaNota`, seções Execução/Defesa; removidos `Passo` e `NotaContexto`) e `src/components/modal-formulario.tsx` (prop `rodape`). A forma de salvar e calcular as notas não mudou.
+
+**Como validar:** Jiu-jitsu > abrir uma técnica. O tipo é um seletor de uma linha. Toque em um número da Faixa branca: ele fica roxo. Abra "Outros contextos", dê uma nota em "Faixa azul" e toque nela de novo: a nota some ("sem nota"). Ligue "Só defesa": só a seção Defesa fica. Salvar, Cancelar e Excluir ficam visíveis embaixo mesmo rolando. Reabra a técnica e confira que as notas persistiram e que o radar reflete.
+
+**Requisito funcional:**
+- O tipo da técnica é escolhido em um seletor, sem rolagem horizontal.
+- Faixa branca, contextos e Defesa recebem nota de 0 a 10 tocando na fileira; contextos e Defesa permitem remover a nota tocando nela de novo.
+- Faixa branca sempre tem valor.
+- Outros contextos ficam recolhidos por padrão e mostram a quantidade de notas.
+- Com "Só defesa" ligado, só a Defesa é editável.
+- Salvar, Cancelar e Excluir ficam fixos embaixo.
+- Não muda como as notas são salvas nem calculadas.
