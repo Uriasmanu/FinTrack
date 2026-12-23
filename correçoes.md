@@ -65,3 +65,5 @@ Com 8 categorias, a lista ocupa quase a tela toda e empurra "Próximas transaç�
 3. Em Categorias, toque em uma e confira se a soma dos lançamentos bate com o total.
 4. No fim da tela, confira as 3 próximas transações e efetive uma.
 5. No Extrato, confira se "Por dia / Por categoria" continua funcionando.
+
+Os mockups foram apagados em 23/12/2026, depois da implementação; os passos acima que citam `mockup/` não se aplicam mais.

@@ -20,7 +20,7 @@ export const PALETAS = {
     navalFundo: "#e1e8f7",
   },
   escuro: {
-    fundo: "#05050a",
+    fundo: "#0e0e14",
     superficie: "#16161e",
     elevada: "#1e1e28",
     borda: "#292935",
