@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import { Alternador } from "@/components/alternador";
 import { Botao } from "@/components/botao";
 import { useEfetivar } from "@/components/carro/use-efetivar";
 import { Cartao } from "@/components/cartao";
@@ -30,29 +31,6 @@ function filtrosDoPeriodo(p: Periodo): FiltrosTransacao {
 }
 
 type Vista = "dia" | "categoria";
-
-function AlternadorVista({ valor, onChange }: { valor: Vista; onChange: (v: Vista) => void }) {
-  const opcoes: { valor: Vista; texto: string }[] = [
-    { valor: "dia", texto: "Por dia" },
-    { valor: "categoria", texto: "Por categoria" },
-  ];
-  return (
-    <View className="flex-row rounded-xl border border-borda bg-superficie p-[3px]">
-      {opcoes.map((o) => {
-        const ativo = o.valor === valor;
-        return (
-          <Pressable
-            key={o.valor}
-            onPress={() => onChange(o.valor)}
-            className={`flex-1 rounded-[9px] py-2 ${ativo ? "bg-marca" : ""}`}
-          >
-            <Text className={`text-center text-xs font-bold ${ativo ? "text-marca-sobre" : "text-suave"}`}>{o.texto}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
 
 function corSaldo(valor: number): string {
   return Math.round(valor * 100) / 100 >= 0 ? "text-receita" : "text-despesa";
@@ -179,7 +157,14 @@ export default function TelaTransacoes() {
           contas={dados.contas}
         />
         <Text className="text-xs font-semibold text-suave">{extrato.total} transação(ões)</Text>
-        <AlternadorVista valor={vista} onChange={setVista} />
+        <Alternador<Vista>
+          opcoes={[
+            { valor: "dia", texto: "Por dia" },
+            { valor: "categoria", texto: "Por categoria" },
+          ]}
+          valor={vista}
+          onChange={setVista}
+        />
         {extrato.total === 0 ? (
           <Text className="p-4 text-center text-suave">Nenhuma transação encontrada</Text>
         ) : vista === "dia" ? (

@@ -251,13 +251,20 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 
 ## 14. Início (painel do mês)
 
-- O sistema deve mostrar, na aba Início, um seletor de mês (anterior, próximo e "Voltar para hoje" quando fora do mês atual) que governa todo o painel, e um atalho para Configurações.
-- O painel deve mostrar o saldo em conta corrente até hoje (só contas correntes e transações confirmadas, sem compras no cartão) e as receitas e despesas do mês, incluindo as ainda não confirmadas e excluindo transferências.
-- O sistema deve indicar o ritmo de gasto do mês comparando a fração da receita já gasta (despesas ÷ receitas do mês) com a fração do mês decorrida, com tolerância de 5 pontos percentuais: "Gastando acima do ritmo", "No ritmo", "Abaixo do esperado" ou, sem receitas no mês, "Sem receitas no mês". Mostra também o dia atual do mês e os percentuais.
-- O painel deve mostrar um resumo das transações confirmadas do mês: média de gasto por dia (despesas ÷ dias já passados, ou todos os dias de um mês encerrado), maior transação, economia em % ((receitas − despesas) ÷ receitas, zero sem receitas) e quantidade de transações efetivadas. Transferências ficam fora de receitas e despesas.
-- O painel deve listar as 3 maiores categorias de despesa do mês, com valor e percentual do total de despesas, e as 3 próximas transações pendentes (no mês atual, apenas de hoje em diante), cada uma com o botão "Efetivar" e o atalho "Ver extrato".
+### Faz
 
----
+- Mostra um seletor de mês (anterior, próximo e "Voltar para hoje") que governa todo o painel, e um atalho para Configurações.
+- Mostra no topo o saldo em conta corrente de hoje e as receitas, despesas e sobra do mês.
+- Divide o restante em duas abas, que ficam visíveis ao rolar: Resumo e Categorias.
+- Resumo: média de gasto por dia, maior transação, economia, e a maior categoria de despesa.
+- Categorias: todas as categorias com despesa no mês, da maior para a menor, com valor e percentual (abaixo de 1% aparece "menos de 1%"). Tocar numa categoria lista os lançamentos dela no mês.
+- Abaixo das abas, sempre visíveis: as 3 próximas transações pendentes do mês (no mês atual, de hoje em diante), cada uma com "Efetivar", e o atalho "Ver extrato".
+
+### Não faz
+
+- Não mostra mais o anel e o selo de ritmo de gasto.
+- Não abre o Extrato já filtrado pela categoria.
+- Não mostra pendências atrasadas em Próximas transações no mês atual.
 
 ## Observações sobre o levantamento
 

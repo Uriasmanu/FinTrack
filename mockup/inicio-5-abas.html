@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Início 5 - Abas</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Roboto,system-ui,sans-serif}
+:root{--fundo:#0e0e14;--sup:#16161e;--elev:#1e1e28;--borda:#292935;--texto:#eeeef5;--suave:#9696a8;--marca:#a5a0ff;--sobre:#17154a;--clara:#25224d;--receita:#4cc58a;--despesa:#ef7b66}
+body.claro{--fundo:#f5f5f9;--sup:#fff;--elev:#ecebf3;--borda:#e2e1ec;--texto:#1a1a26;--suave:#67667a;--marca:#4338ca;--sobre:#fff;--clara:#e3e1f8;--receita:#1b8a57;--despesa:#c4452f}
+body{background:#05050a;display:flex;justify-content:center;overflow-x:hidden}
+.fone{width:100%;max-width:390px;height:100vh;background:var(--fundo);color:var(--texto);display:flex;flex-direction:column;position:relative;overflow:hidden}
+button{background:none;border:0;color:inherit;cursor:pointer;font-size:inherit}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--borda)}
+header .mes{display:flex;gap:6px;align-items:center;font-weight:700;font-size:17px}
+header button{min-width:36px;min-height:36px}
+main{flex:1;overflow-y:auto;overflow-x:hidden;padding:16px 20px 32px;display:flex;flex-direction:column;gap:18px}
+nav{display:flex;justify-content:space-around;align-items:center;background:var(--sup);border-top:1px solid var(--borda);padding:10px 6px}
+nav button{font-size:11px;color:var(--suave);display:flex;flex-direction:column;align-items:center;gap:4px;min-width:60px}
+nav button.ativo{color:var(--marca);font-weight:700}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+nav .mais{background:var(--marca);color:var(--sobre);width:58px;height:58px;border-radius:20px;font-size:30px;justify-content:center}
+.cartao{background:var(--sup);border:1px solid var(--borda);border-radius:20px;padding:16px}
+.suave{color:var(--suave);font-size:12px}.grande{font-size:30px;font-weight:700}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.receita{color:var(--receita)}.despesa{color:var(--despesa)}
+h2{font-size:14px}
+.barra{height:6px;background:var(--elev);border-radius:4px;overflow:hidden;margin-top:6px}
+.barra i{display:block;height:100%;border-radius:4px}
+.ponto{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;flex:none}
+.cat{width:100%;text-align:left;padding:8px 0}
+.link{color:var(--marca);font-weight:700;font-size:12px;padding:8px 0}
+.pilula{background:var(--clara);color:var(--marca);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700}
+.folha{position:absolute;inset:0;background:#000a;display:none;align-items:flex-end;z-index:5}
+.folha.aberta{display:flex}
+.folha>div{background:var(--sup);width:100%;border-radius:22px 22px 0 0;padding:20px;display:flex;flex-direction:column;gap:12px;max-height:75%;overflow-y:auto}
+.botao{background:var(--marca);color:var(--sobre);border-radius:14px;padding:13px;font-weight:700}
+.aviso{position:absolute;bottom:92px;left:20px;right:20px;background:var(--texto);color:var(--fundo);padding:12px;border-radius:12px;font-size:13px;text-align:center;display:none;z-index:6}
+.abas{display:grid;grid-template-columns:repeat(3,1fr);background:var(--sup);border:1px solid var(--borda);border-radius:14px;padding:4px;position:sticky;top:-16px;z-index:2;flex:none}.abas button{padding:10px 0;border-radius:10px;font-size:12px;font-weight:700;color:var(--suave)}.abas .sel{background:var(--marca);color:var(--sobre)}button.cartao{width:100%}</style>
+</head>
+<body>
+<div class="fone">
+<header>
+<div class="mes"><button aria-label="Mês anterior" onclick="mudarMes(-1)">&lsaquo;</button><span id="mes"></span><button aria-label="Próximo mês" onclick="mudarMes(1)">&rsaquo;</button></div>
+<button class="pilula" onclick="document.body.classList.toggle('claro')">Tema</button>
+</header>
+<main></main>
+<nav><button class="ativo" onclick="fechar();$('main').scrollTop=0"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10H5z"/></svg>Início</button><button onclick="avisar('Abriria o Extrato')"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h0M3 12h0M3 18h0"/></svg>Extrato</button><button class="mais" aria-label="Nova transação" onclick="abrir('<h2>Nova transação</h2><div class=suave>Abriria o formulário de transação.</div>')">+</button><button onclick="avisar('Abriria o Mercado')"><svg viewBox="0 0 24 24"><path d="M3 4h3l3 11h9l3-8H7M10 20h0M18 20h0"/></svg>Mercado</button><button onclick="avisar('Abriria o menu Mais')"><svg viewBox="0 0 24 24"><path d="M5 12h0M12 12h0M19 12h0"/></svg>Mais</button></nav>
+<div class="folha" onclick="if(event.target===this)fechar()"><div></div></div>
+<div class="aviso"></div>
+</div>
+<script>
+const MESES=[
+ {nome:"Novembro 2026",saldo:1640.2,rec:6890,cats:[["Moradia",1762.49,"#8b5cf6"],["Transporte",980,"#3b82f6"],["Alimentacao",812.4,"#f97316"],["Lazer",210,"#ec4899"],["Saude",90,"#10b981"]],media:128.5,maior:1762.49},
+ {nome:"Dezembro 2026",saldo:1842.35,rec:7036.17,cats:[["Transporte",2401.71,"#3b82f6"],["Moradia",1762.49,"#8b5cf6"],["Alimentacao",645.87,"#f97316"],["Combustivel",140.9,"#f59e0b"],["Educacao",120.79,"#06b6d4"],["Saude",115,"#10b981"],["Lazer",63.8,"#ec4899"],["Outros",6,"#6b7280"]],media:213.71,maior:3218}];
+let mes=1;
+const prox=[["recarga","25/12",25,false],["internet","28/12",99.9,false],["academia","30/12",110,false]];
+const $=s=>document.querySelector(s);
+const brl=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const M=()=>MESES[mes];
+const total=()=>M().cats.reduce((a,c)=>a+c[1],0);
+const pct=v=>{const p=v/total()*100;return p<1?"menos de 1%":Math.round(p)+"%"};
+const barra=(v,cor)=>`<div class="barra"><i style="width:${v/total()*100}%;background:${cor}"></i></div>`;
+const linhaCat=(c,i)=>`<button class="cat" onclick="detalhe(${i})"><div class="linha"><span><span class="ponto" style="background:${c[2]}"></span>${c[0]}</span><span class="suave">${brl(c[1])} · <b>${pct(c[1])}</b></span></div>${barra(c[1],c[2])}</button>`;
+let tempo;
+function avisar(t){const a=$(".aviso");a.textContent=t;a.style.display="block";clearTimeout(tempo);tempo=setTimeout(()=>a.style.display="none",1800)}
+function abrir(html){$(".folha>div").innerHTML=html+'<button class="botao" onclick="fechar()">Fechar</button>';$(".folha").classList.add("aberta")}
+function fechar(){$(".folha").classList.remove("aberta")}
+function detalhe(i){const c=M().cats[i];abrir(`<h2><span class="ponto" style="background:${c[2]}"></span>${c[0]}</h2><div class="grande">${brl(c[1])}</div><div class="suave">${pct(c[1])} das despesas de ${M().nome}</div>`+[["Primeiro lançamento",.6],["Segundo lançamento",.4]].map(x=>`<div class="linha"><span>${x[0]}</span><span class="despesa">${brl(c[1]*x[1])}</span></div>`).join("")+`<button class="link" onclick="avisar('Abriria o Extrato filtrado por ${c[0]}')">Ver no extrato</button>`)}
+function mudarMes(d){const n=mes+d;if(n<0||n>=MESES.length)return avisar("O mockup só tem novembro e dezembro");mes=n;fechar();desenhar()}
+function efetivar(i){prox[i][3]=!prox[i][3];avisar(prox[i][3]?"Transação efetivada":"Efetivação desfeita");desenhar()}
+const proximas=()=>`<div><div class="linha"><h2>Próximas transações</h2><button class="link" onclick="avisar('Abriria o Extrato')">Ver extrato</button></div>${prox.map((p,i)=>`<div class="linha" style="padding:8px 0"><div><b>${p[0]}</b><div class="suave">${p[1]}/2026</div></div><div style="text-align:right"><div class="despesa">− ${brl(p[2])}</div><button class="pilula" onclick="efetivar(${i})">${p[3]?"Efetivada":"Efetivar"}</button></div></div>`).join("")}</div>`;
+const resumo=()=>`<div class="cartao"><div class="suave">Saldo em conta corrente</div><div class="grande">${brl(M().saldo)}</div><div class="linha" style="margin-top:12px"><div><div class="suave">Receitas</div><b class="receita">${brl(M().rec)}</b></div><div><div class="suave">Despesas</div><b class="despesa">${brl(total())}</b></div><div><div class="suave">Sobra</div><b>${brl(M().rec-total())}</b></div></div></div>`;
+const indicadores=()=>`<div class="linha">${[["Média/dia",brl(M().media)],["Maior transação",brl(M().maior)],["Economia",((M().rec-total())/M().rec*100).toFixed(1).replace(".",",")+"%"]].map(x=>`<div class="cartao" style="flex:1;text-align:center;padding:12px 4px;border-radius:14px"><div class="suave">${x[0]}</div><b style="font-size:14px">${x[1]}</b></div>`).join("")}</div>`;
+function desenhar(){$("#mes").textContent=M().nome;const y=$("main").scrollTop;$("main").innerHTML=tela();$("main").scrollTop=y}
+
+let aba=0;
+function tela(){const pend=prox.filter(p=>!p[3]).length,m=M();
+const corpo=[()=>indicadores()+`<div class="cartao"><h2>Maior gasto do mês</h2>${linhaCat(m.cats[0],0)}<button class="link" onclick="aba=1;desenhar()">Ver as ${m.cats.length} categorias</button></div><button class="cartao linha" onclick="aba=2;desenhar()"><span>Transações a efetivar</span><b class="pilula">${pend}</b></button>`,
+()=>`<div><h2>Para onde foi o dinheiro</h2>${m.cats.map(linhaCat).join("")}</div>`,proximas][aba]();
+return resumo()+`<div class="abas">${["Resumo","Categorias","A efetivar"].map((t,i)=>`<button class="${i===aba?"sel":""}" onclick="aba=${i};desenhar()">${t}</button>`).join("")}</div>`+corpo}
+
+desenhar();
+</script>
+</body>
+</html>
