@@ -12,7 +12,7 @@ import type { Conta, TipoConta } from "@/types";
 type Props = {
   inicial?: Conta;
   onFechar: () => void;
-  onSalvar: (dados: { banco: string; saldoInicial: number; tipo: TipoConta; meta: number | undefined }) => Promise<void>;
+  onSalvar: (dados: { banco: string; saldoInicial: number; tipo: TipoConta; saldoMinimo: number | undefined }) => Promise<void>;
 };
 
 const TIPOS = (Object.keys(ROTULO_TIPO_CONTA) as TipoConta[]).map((valor) => ({
@@ -24,18 +24,18 @@ export function FormularioConta({ inicial, onFechar, onSalvar }: Props) {
   const [banco, setBanco] = useState(inicial?.banco ?? "");
   const [saldoInicial, setSaldoInicial] = useState(inicial ? String(inicial.saldoInicial).replace(".", ",") : "0");
   const [tipo, setTipo] = useState<TipoConta>(inicial?.tipo ?? "corrente");
-  const [meta, setMeta] = useState(inicial?.meta ? String(inicial.meta).replace(".", ",") : "");
-  const [erroMeta, setErroMeta] = useState<string | undefined>();
+  const [minimo, setMinimo] = useState(inicial?.saldoMinimo ? String(inicial.saldoMinimo).replace(".", ",") : "");
+  const [erroMinimo, setErroMinimo] = useState<string | undefined>();
   const [erros, setErros] = useState<ReturnType<typeof validarConta>>({});
   const [salvando, setSalvando] = useState(false);
 
   async function salvar() {
     const encontrados = validarConta({ banco, saldoInicial });
     setErros(encontrados);
-    const metaNumero = meta.trim() === "" ? undefined : valorDigitado(meta);
-    const metaInvalida = metaNumero !== undefined && (!Number.isFinite(metaNumero) || metaNumero <= 0);
-    setErroMeta(metaInvalida ? "Informe um valor maior que zero, ou deixe em branco" : undefined);
-    if (Object.keys(encontrados).length > 0 || metaInvalida) return;
+    const minimoNumero = minimo.trim() === "" ? undefined : valorDigitado(minimo);
+    const minimoInvalido = minimoNumero !== undefined && (!Number.isFinite(minimoNumero) || minimoNumero <= 0);
+    setErroMinimo(minimoInvalido ? "Informe um valor maior que zero, ou deixe em branco" : undefined);
+    if (Object.keys(encontrados).length > 0 || minimoInvalido) return;
 
     setSalvando(true);
     try {
@@ -43,7 +43,7 @@ export function FormularioConta({ inicial, onFechar, onSalvar }: Props) {
         banco: banco.trim(),
         saldoInicial: saldoInicial.trim() === "" ? 0 : valorDigitado(saldoInicial),
         tipo,
-        meta: metaNumero,
+        saldoMinimo: minimoNumero,
       });
       onFechar();
     } catch {
@@ -67,12 +67,12 @@ export function FormularioConta({ inicial, onFechar, onSalvar }: Props) {
         teclado="decimal-pad"
       />
       <Campo
-        rotulo="Meta de saldo (opcional)"
-        valor={meta}
-        onChangeText={setMeta}
-        erro={erroMeta}
+        rotulo="Saldo mínimo (opcional)"
+        valor={minimo}
+        onChangeText={setMinimo}
+        erro={erroMinimo}
         teclado="decimal-pad"
-        placeholder="Ex: 1600"
+        placeholder="Ex: 500"
       />
       <View className="gap-1.5">
         <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Tipo</Text>

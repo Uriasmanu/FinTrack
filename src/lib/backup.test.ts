@@ -136,10 +136,11 @@ describe("parseBackup", () => {
     expect(d!.transacoes).toHaveLength(1);
     expect(d!.contas).toHaveLength(1);
   });
-  it("preserva a meta de saldo da conta", () => {
-    const d = parseBackup('{"transacoes": [], "contas": [{"id": "c", "meta": 1600}]}');
-    expect(d!.contas[0].meta).toBe(1600);
+  it("preserva o saldo mínimo da conta", () => {
+    const d = parseBackup('{"transacoes": [], "contas": [{"id": "c", "saldoMinimo": 500}]}');
+    expect(d!.contas[0].saldoMinimo).toBe(500);
   });
+
   it("descarta itens que não são objetos nas listas", () => {
     const d = parseBackup('{"transacoes": [null, {"id": "a"}, 3], "contas": [null, {"id": "c"}], "categorias": ["x"]}');
     expect(d!.transacoes).toEqual([{ id: "a" }]);

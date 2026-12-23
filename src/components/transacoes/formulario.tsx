@@ -16,10 +16,12 @@ import { deduzirAbastecimento } from "@/lib/abastecimento";
 import { ehDespesaDeCombustivel } from "@/lib/carro";
 import { formatarMoeda } from "@/lib/calculos";
 import { hojeISO } from "@/lib/datas";
+import { mascararMoeda } from "@/lib/mascara-moeda";
 import type { DadosFormTransacao } from "@/lib/edicao-transacao";
 import { CATEGORIA_ALIMENTACAO, SUBTIPO_IDS } from "@/lib/categorias-ids";
 import { resumoRecorrencia } from "@/lib/resumo-recorrencia";
 import { rotuloConta } from "@/lib/rotulos";
+import { avisoSaldoMinimo, saldoProjetado } from "@/lib/saldo-minimo";
 import { sugerirDescricoes, ultimaCategoriaPorDescricao } from "@/lib/sugestao-descricao";
 import { idOuVazio, valorDigitado, validarTransacao, validarTransferencia } from "@/lib/validacao";
 import { useFinanceStore } from "@/stores/useFinanceStore";
@@ -55,7 +57,7 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
   const transferencia = modo === "transferencia";
   const tipo: TipoTransacao = transferencia ? "despesa" : modo;
   const [descricao, setDescricao] = useState(inicial?.descricao ?? "");
-  const [valor, setValor] = useState(inicial ? String(inicial.valor).replace(".", ",") : "");
+  const [valor, setValor] = useState(inicial ? mascararMoeda(inicial.valor.toFixed(2)) : "");
   const [data, setData] = useState(inicial?.data ?? hojeISO());
   const [categoriaId, setCategoriaId] = useState(() =>
     idOuVazio(
@@ -131,6 +133,30 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
       : !precoLitro.trim()
         ? `Preço por litro: R$ ${String(deduzido.precoPorLitro).replace(".", ",")}`
         : null;
+
+  function situacaoDoMinimo() {
+    const conta = dados!.contas.find((c) => c.id === (transferencia ? contaOrigemId : contaId));
+    if (!conta || tipo !== "despesa" || cartaoId || !(valorParcela > 0)) return null;
+    const outras = dados!.transacoes.filter((t) => t.id !== inicial?.id);
+    const nova = { tipo, valor: valorParcela, data, contaId: conta.id, cartaoId: null };
+    const aviso = avisoSaldoMinimo(conta, [...outras, nova], data);
+    if (!aviso) return null;
+    return { conta, saldoAntes: saldoProjetado(conta, outras, data) };
+  }
+
+  const abaixoDoMinimo = situacaoDoMinimo();
+
+  function fatosDoMinimo() {
+    if (!abaixoDoMinimo) return [];
+    const { conta, saldoAntes } = abaixoDoMinimo;
+    const saldoDepois = saldoAntes - valorParcela;
+    return [
+      `Conta: ${conta.banco}`,
+      `Saldo projetado do mês sem este lançamento: ${formatarMoeda(saldoAntes)}`,
+      `Saldo projetado com este lançamento: ${formatarMoeda(saldoDepois)}`,
+      `Seu mínimo: ${formatarMoeda(conta.saldoMinimo!)}`,
+    ];
+  }
 
   function mudarModo(novo: ModoFormulario) {
     setModo(novo);
@@ -253,9 +279,9 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
           <Text className={`text-2xl font-bold ${transferencia ? "text-texto" : tipo === "receita" ? "text-receita" : "text-despesa"}`}>R$</Text>
           <TextInput
             value={valor}
-            onChangeText={setValor}
+            onChangeText={(texto) => setValor(mascararMoeda(texto))}
             editable={!compraMercadoId}
-            keyboardType="decimal-pad"
+            keyboardType="number-pad"
             placeholder="0,00"
             placeholderTextColor={cores.suave}
             className={`min-w-[120px] text-center text-5xl font-bold ${transferencia ? "text-texto" : tipo === "receita" ? "text-receita" : "text-despesa"}`}
@@ -276,10 +302,10 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         ) : null}
         {calculadoraAberta ? (
           <CalculadoraValor
-            valorInicial={valor}
+            valorInicial={valor.replace(/\./g, "")}
             onFechar={() => setCalculadoraAberta(false)}
             onUsar={(v) => {
-              setValor(String(v).replace(".", ","));
+              setValor(mascararMoeda(v.toFixed(2)));
               setCalculadoraAberta(false);
             }}
           />
@@ -287,6 +313,18 @@ export function Formulario({ inicial, rotuloBotao, mensagemErro, onSalvar }: Pro
         {resumoParcelado && !transferencia ? <Text className="text-sm font-semibold text-suave">Total: {resumoParcelado}</Text> : null}
         {(transferencia ? errosTransferencia.valor : erros.valor) ? (
           <Text className="text-xs text-despesa">{transferencia ? errosTransferencia.valor : erros.valor}</Text>
+        ) : null}
+        {abaixoDoMinimo ? (
+          <View className="gap-1.5 self-stretch rounded-2xl bg-alerta/15 px-3.5 py-3">
+            <Text className="text-sm font-bold text-alerta">
+              {`Tem certeza que quer gastar ${formatarMoeda(valorParcela)}?`}
+            </Text>
+            {fatosDoMinimo().map((fato) => (
+              <Text key={fato} className="text-[13px] text-texto">
+                {fato}
+              </Text>
+            ))}
+          </View>
         ) : null}
       </View>
       <View className="gap-1.5">
