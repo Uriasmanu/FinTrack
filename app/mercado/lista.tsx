@@ -262,7 +262,7 @@ export default function ListaDeCompras() {
 
   return (
     <View className="flex-1 bg-fundo">
-      <RolagemSegura className="flex-1" contentContainerClassName="gap-3 p-4">
+      <RolagemSegura comRodape className="flex-1" contentContainerClassName="gap-3 p-4">
         <View className="flex-row items-center gap-3">
           <View className="flex-1">
             <Chips<Fase> opcoes={[...FASES]} valor={fase} onChange={setFase} />

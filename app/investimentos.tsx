@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Botao } from "@/components/botao";
+import { Chips } from "@/components/chips";
 import { alertar, confirmar } from "@/components/confirmacao";
 import { FormularioAtivoFii } from "@/components/investimentos/formulario-ativo-fii";
 import { FormularioCompraFii } from "@/components/investimentos/formulario-compra-fii";
@@ -100,20 +101,11 @@ export default function TelaInvestimentos() {
       ) : null}
 
       {segmentosPresentes.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-          {[{ valor: "todos" as const, texto: "Todos" }, ...segmentosPresentes].map((o) => {
-            const ativo = filtro === o.valor;
-            return (
-              <Pressable
-                key={o.valor}
-                onPress={() => setFiltro(o.valor)}
-                className={`rounded-full px-3.5 py-2 ${ativo ? "bg-marca" : "bg-elevada"}`}
-              >
-                <Text className={`text-[12.5px] font-semibold ${ativo ? "text-marca-sobre" : "text-texto"}`}>{o.texto}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <Chips
+          opcoes={[{ valor: "todos" as const, texto: "Todos" }, ...segmentosPresentes]}
+          valor={filtro}
+          onChange={setFiltro}
+        />
       ) : null}
 
       {ativos.length === 0 ? (

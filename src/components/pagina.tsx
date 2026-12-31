@@ -1,17 +1,29 @@
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, Text, View, type ScrollViewProps } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+  type ScrollViewProps,
+} from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCores } from "@/tema";
 
-/** ScrollView que reserva espaço abaixo do conteúdo para a barra de navegação do sistema. */
-export function RolagemSegura({ contentContainerStyle, ...props }: ScrollViewProps) {
+/** ScrollView que termina acima da barra de navegação; use comRodape quando um rodapé já reserva esse espaço. */
+export function RolagemSegura({
+  style,
+  contentContainerStyle,
+  comRodape,
+  ...props
+}: ScrollViewProps & { comRodape?: boolean }) {
   const { bottom } = useSafeAreaInsets();
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
       {...props}
-      contentContainerStyle={[contentContainerStyle, { paddingBottom: bottom + 16 }]}
+      style={[style, { marginBottom: comRodape ? 0 : bottom }]}
+      contentContainerStyle={[contentContainerStyle, { paddingBottom: 16 }]}
     />
   );
 }
@@ -31,7 +43,9 @@ export function Cabecalho({ titulo, onAdicionar }: CabecalhoProps) {
   const cores = useCores();
   return (
     <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
-      <Text className="text-3xl font-bold tracking-tight text-texto">{titulo}</Text>
+      <Text className="text-3xl font-bold tracking-tight text-texto">
+        {titulo}
+      </Text>
       {onAdicionar ? (
         <Pressable
           onPress={onAdicionar}

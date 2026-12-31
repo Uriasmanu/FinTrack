@@ -79,7 +79,7 @@ export default function DetalheProdutoCatalogo() {
 
   return (
     <View className="flex-1 bg-fundo">
-      <RolagemSegura className="flex-1" contentContainerClassName="gap-3 p-4">
+      <RolagemSegura comRodape className="flex-1" contentContainerClassName="gap-3 p-4">
         <Cartao>
           <Text className="text-2xl font-bold tracking-tight text-texto">
             {item.nome}

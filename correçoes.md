@@ -174,3 +174,218 @@ Os lançamentos e o histórico nesses mockups são inventados.
 2. Feche o app por completo e abra de novo.
 3. No Extrato deve aparecer "Dividendo (TICKER)" como pendente. Efetive.
 4. Abra o app outra vez: não pode duplicar.
+
+---
+
+## Mockups de "Adicionar à lista" (31/12/2026) - aguardando sua escolha
+
+- [x] 5 mockups interativos em `mockup/`. Esta etapa não mudou o código do app.
+- [x] Mockup escolhido: 9 (lista de marcar).
+- [x] Implementado o mockup 9 (falta validar no aparelho e rodar os testes).
+
+### O problema
+A tela fecha a cada produto adicionado. É como ir ao mercado e passar no caixa a cada item colocado no carrinho.
+
+### As 5 opções
+| Arquivo | Ideia | Analogia | Ponto fraco |
+|---|---|---|---|
+| `adicionar-1-grade-multipla.html` | Marca vários cards e confirma uma vez | Carrinho: enche e passa no caixa uma vez | Sem escolha de quantidade |
+| `adicionar-2-lista-quantidade.html` | Lista com botões de menos e mais | Comanda de restaurante | Cabem menos produtos na tela |
+| `adicionar-3-sanfona.html` | Categorias que abrem e fecham | Armário com portas | Um toque a mais para ver os produtos |
+| `adicionar-4-sugestoes-primeiro.html` | O que está acabando aparece primeiro | Bilhete na geladeira | Depende do histórico de compras |
+| `adicionar-5-cesta.html` | O que você marcou fica no topo | Cesta no braço, sempre à vista | A cesta grande empurra os produtos para baixo |
+
+### Como validar
+Abra cada arquivo no navegador, busque, marque, confirme, cancele e crie um produto que não existe.
+Os prazos de "acabando" e as categorias Limpeza e Higiene são inventados para o exemplo.
+
+### Mais 5 opções (6 a 10)
+| Arquivo | Ideia | Analogia | Ponto fraco |
+|---|---|---|---|
+| `adicionar-6-indice.html` | Filtro pela primeira letra | Agenda de telefone | Precisa saber o nome do produto |
+| `adicionar-7-marcas.html` | Escolhe a marca ao marcar | Prateleira do mercado | Um toque a mais nos produtos com várias marcas |
+| `adicionar-8-orcamento.html` | Total estimado enquanto marca | Taxímetro | Produto sem histórico fica fora da soma |
+| `adicionar-9-checklist.html` | Lista fina com caixas de marcar | Lista de papel | Não mostra preço nem marca |
+| `adicionar-10-repetir-ultima.html` | Marca de uma vez os itens da última compra | "O de sempre" na padaria | Só ajuda quem repete as compras |
+
+Marcas, preços e a última compra nesses mockups são inventados.
+
+### Mais 5 opções (11 a 15)
+| Arquivo | Ideia | Analogia | Ponto fraco |
+|---|---|---|---|
+| `adicionar-11-grade-com-total.html` | Junta a 1 e a 8: marca vários e vê o total | Carrinho com calculadora | Sem escolha de quantidade |
+| `adicionar-12-mais-comprados.html` | Os mais comprados ficam no topo | Música mais tocada | Depende do histórico |
+| `adicionar-13-duas-etapas.html` | Primeiro escolhe, depois ajusta quantidades | Encher a cesta e conferir antes do caixa | Dois passos |
+| `adicionar-14-mosaico.html` | Três colunas com a inicial do produto | Teclado de atalhos | Não mostra preço nem marca |
+| `adicionar-15-digitar-lista.html` | Escreve vários nomes de uma vez | Bilhete de compras | Nome escrito errado não é encontrado |
+
+Preços e quantidades de compras nesses mockups são inventados.
+
+### O que mudou no app
+Arquivo: `src/components/mercado/formulario-adicionar-lista.tsx`.
+
+### Raciocínio
+- Analogia: é a lista de papel. Você marca tudo o que precisa e só no fim entrega.
+- A tela guarda o que foi marcado em uma lista separada da busca (`marcados`). Por isso, filtrar pelo nome não apaga o que você já marcou.
+- Nada é gravado enquanto você marca; só o botão "Adicionar N itens" grava. Assim o Cancelar não precisa desfazer nada.
+- Reaproveitei `Marcador` (a caixinha), `agruparPorDepartamento` (os títulos) e `onAdicionarExistente` (a mesma função de antes, chamada uma vez por item marcado).
+- Criar um produto novo também adiciona o que já estava marcado, para a escolha não se perder.
+
+### Como validar
+1. Em Mercado, abra a Lista de Compras e toque em +.
+2. Marque dois produtos, busque um terceiro, marque e apague a busca: os três continuam marcados.
+3. Toque em "Adicionar 3 itens" e confira se os três estão na compra.
+4. Abra o + de novo: eles aparecem como "Já na compra".
+5. Marque um, toque em Cancelar e confira que ele não entrou.
+6. Marque um, crie um produto novo e confira que os dois entraram.
+
+
+## Lista de marcar em cards (31/12/2026) - aguardando sua escolha
+
+- [x] 5 mockups interativos em `mockup/`. O app usava o mockup 9 nesta etapa.
+- [x] Mockup escolhido: 19 (cards com marca e preço).
+- [x] Implementado (falta validar no aparelho e rodar os testes).
+
+| Arquivo | Ideia | Analogia | Ponto fraco |
+|---|---|---|---|
+| `adicionar-16-cards-em-linha.html` | Um card por produto, um embaixo do outro | Fichas empilhadas | Cabem menos produtos |
+| `adicionar-17-cards-duas-colunas.html` | Cards com caixa em duas colunas | Cartela de bingo | Nomes longos quebram linha |
+| `adicionar-18-card-por-categoria.html` | Um card grande por categoria | Uma folha por corredor | Produtos menos separados |
+| `adicionar-19-cards-com-preco.html` | Card com marca e preço | Etiqueta de prateleira | Mais informação para ler |
+| `adicionar-20-cards-com-quantidade.html` | O card marcado mostra a quantidade | Gaveta que abre | A lista muda de tamanho ao marcar |
+
+Na opção 20, a quantidade escolhida ainda não existe no app e precisaria de lógica nova.
+
+### Raciocínio
+- Analogia: é a etiqueta da prateleira. Cada produto tem o seu cartão, com nome, marca e preço.
+- Só o visual da linha mudou. Marcar, buscar e confirmar continuam como no mockup 9.
+- A marca e o preço vêm da mesma função que a tela usava nos primeiros cards (`resumoDoItem`).
+
+### Como validar
+1. Toque em + na Lista de Compras: cada produto aparece em um card, com marca e preço.
+2. Marque um card: a caixa enche e a borda muda de cor.
+3. Repita os passos de validação do mockup 9.
+
+---
+
+## Telas cheias sem passar pelas barras do sistema (31/12/2026)
+
+- [x] Ajustado `src/components/modal-formulario.tsx` (falta validar no aparelho).
+
+### Raciocínio
+- Analogia: é uma moldura de quadro. Antes a moldura rolava junto com a pintura; agora ela fica parada e só a pintura se mexe.
+- A margem da barra de notificação saiu do conteúdo que rola e foi para a tela. A dos botões de baixo também, quando não há rodapé.
+- Esse componente é usado por outros formulários do app, então o ajuste vale para todos.
+
+### Como validar
+1. Abra o + da Lista de Compras e role até o fim: nada deve aparecer atrás do relógio nem dos botões de baixo.
+2. Abra outro formulário, como o de transação, e role do mesmo jeito.
+
+### Demais telas
+- [x] Ajustado `RolagemSegura`, em `src/components/pagina.tsx` (falta validar no aparelho).
+- Analogia: antes havia um espaço em branco no fim do rolo de papel; agora a janela termina antes dos botões.
+- As telas com rodapé fixo (Lista de Compras, Compra e detalhe do produto) usam `comRodape`, para não sobrar espaço em dobro.
+
+Como validar: em Contas, Categorias, Configurações e Nova transação, role até o fim e confira que nada passa atrás dos botões de baixo. Nas três telas com rodapé, confira que não apareceu um vão acima do botão.
+
+### Filtro de Investimentos sem rolagem horizontal
+- [x] `app/investimentos.tsx` usa o `Chips` que já existe, no lugar da rolagem para o lado (falta validar no aparelho).
+- Analogia: em vez de um trilho onde os botões se escondem, é uma prateleira que continua na linha de baixo.
+
+Como validar: em Investimentos, com ativos de mais de um segmento, confira que todos os filtros aparecem e que cada um filtra a lista.
+
+
+---
+
+## Mockups da tela de Investimentos (31/12/2026) - aguardando sua escolha
+
+- [x] 5 mockups interativos em `mockup/`. Nenhum código do app mudou.
+- [ ] Escolher um mockup.
+- [ ] Implementar (depois de revisar o que dá para reaproveitar e de você autorizar).
+
+| Arquivo | Ideia | Analogia | Ponto fraco |
+|---|---|---|---|
+| `investimentos-1-pomar.html` | Cada ativo é uma árvore; você colhe o dividendo | Pomar | Ocupa muito espaço com muitos ativos |
+| `investimentos-2-bola-de-neve.html` | Simula o reinvestimento ao longo dos meses | Bola de neve descendo o morro | É uma projeção com preço e dividendo parados |
+| `investimentos-3-contas-pagas.html` | Mostra quais contas a renda já paga | Encher copos em fila | Precisaria escolher de onde vêm as contas |
+| `investimentos-4-calendario.html` | Dia em que cada dividendo cai | Folhinha na parede | Dois ativos no mesmo dia dividem a cor |
+| `investimentos-5-aporte.html` | Digite o aporte e compare os ativos | Comparar preços na prateleira | Ordena só por rendimento, não é recomendação |
+
+Ativos, preços e contas são inventados. "Colher", as contas pagas, a projeção e o aporte seriam lógica nova.
+
+### Mais 5 opções (6 a 10)
+| Arquivo | Ideia | Analogia | Ponto fraco |
+|---|---|---|---|
+| `investimentos-6-predio.html` | Janelas acendem conforme as cotas aumentam | Prédio de aluguel | Precisa de uma legenda para entender |
+| `investimentos-7-renda-correndo.html` | Renda por hora, dia e mês, com contador | Taxímetro | É uma média, o dinheiro cai uma vez por mês |
+| `investimentos-8-meta.html` | Meta de renda e quanto falta investir | Termômetro de campanha | A meta precisaria ser salva e ir no backup |
+| `investimentos-9-cartas.html` | Cartas que viram para mostrar detalhes | Baralho | Os detalhes ficam escondidos |
+| `investimentos-10-terreno.html` | Blocos do tamanho do peso de cada ativo | Mapa de terrenos | Ativos pequenos viram blocos apertados |
+
+Ativos e preços são inventados.
+
+### Mais 5 opções (11 a 15)
+| Arquivo | Ideia | Analogia | Ponto fraco |
+|---|---|---|---|
+| `investimentos-11-orbita.html` | Ativos giram em volta da renda | Sistema solar | Mais bonito que prático; cabem até 5 órbitas |
+| `investimentos-12-cupom.html` | Renda do mês em formato de recibo | Notinha de mercado | Sem gráfico |
+| `investimentos-13-corrida.html` | Ativos disputam por renda, rendimento ou posição | Corrida | Lista longa com muitos ativos |
+| `investimentos-14-potes.html` | Pote enche até o dividendo pagar uma cota | Cofrinho | Não mostra a posição |
+| `investimentos-15-historico.html` | Barras com a renda de cada mês | Régua de crescimento | Precisa de meses registrados |
+
+Ativos, preços e o histórico são inventados.
+
+### Mais 5 opções (16 a 20)
+| Arquivo | Ideia | Analogia | Ponto fraco |
+|---|---|---|---|
+| `investimentos-16-semaforo.html` | Avisa quando um ativo pesa demais | Semáforo | O limite precisaria ser salvo |
+| `investimentos-17-retrospectiva.html` | Resumo da carteira em passos | Retrospectiva de fim de ano | Um número por vez |
+| `investimentos-18-conversa.html` | Toque em uma pergunta e a tela responde | Conversa com o gerente | Só responde o que está pronto |
+| `investimentos-19-balanca.html` | Compara dois ativos | Balança de feira | Compara só dois por vez |
+| `investimentos-20-rosca-segmentos.html` | Rosca por segmento que filtra a lista | Pizza | Fatias pequenas são difíceis de tocar |
+
+Ativos e preços são inventados.
+
+### Mais 5 opções (21 a 25)
+| Arquivo | Ideia | Analogia | Ponto fraco |
+|---|---|---|---|
+| `investimentos-21-aquario.html` | Cada ativo é um peixe do tamanho da posição | Aquário | Mais decorativo que informativo |
+| `investimentos-22-trem.html` | Avance os meses e veja a renda acumular | Trem passando por estações | É uma projeção |
+| `investimentos-23-galinheiro.html` | Recolha o ovo de cada ativo | Galinha dos ovos de ouro | O recolhimento seria lógica nova |
+| `investimentos-24-rios.html` | Rios deságuam na renda; feche um para simular | Afluentes de um lago | Muitos ativos embolam os rios |
+| `investimentos-25-album.html` | Complete a página de cada ativo | Álbum de figurinhas | Página longa com muitos ativos |
+
+Ativos e preços são inventados.
+
+### Mais 5 opções (26 a 30)
+| Arquivo | Ideia | Analogia | Ponto fraco |
+|---|---|---|---|
+| `investimentos-26-trilha.html` | Marcos de renda mensal a conquistar | Trilha de mapa do tesouro | Marcos fixos, inventados |
+| `investimentos-27-equalizador.html` | Arraste as cotas e ouça o efeito na renda | Mesa de som | É uma simulação, não grava compra |
+| `investimentos-28-ceu.html` | Cada cota é uma estrela | Céu estrelado | Mostra no máximo 150 estrelas por ativo |
+| `investimentos-29-jornal.html` | A carteira contada como notícia | Jornal da manhã | Mais texto para ler |
+| `investimentos-30-escada.html` | Degraus de despesas que a renda cobre | Escada | Os valores dos degraus precisariam ser seus |
+
+Ativos, preços, marcos e despesas são inventados.
+
+### Mais 5 opções (31 a 35)
+| Arquivo | Ideia | Analogia | Ponto fraco |
+|---|---|---|---|
+| `investimentos-31-relogio.html` | Ponteiro passa pelos dias de pagamento | Relógio | Dois ativos no mesmo dia se sobrepõem |
+| `investimentos-32-pizzaria.html` | Fatias do tamanho de cada posição | Pizza | Fatias pequenas ficam sem espaço para o nome |
+| `investimentos-33-tempo-livre.html` | Converte a renda em horas de trabalho | Banco de horas | Precisa saber o seu salário |
+| `investimentos-34-feira.html` | Gaste os dividendos em produtos | Ir à feira com mesada | Poderia usar os preços do Mercado, com lógica nova |
+| `investimentos-35-antes-depois.html` | Compara hoje com daqui a 12 meses | Foto de antes e depois | É uma projeção simples |
+
+Ativos, preços de ativos e salário são inventados.
+
+### Mais 5 opções (36 a 40)
+| Arquivo | Ideia | Analogia | Ponto fraco |
+|---|---|---|---|
+| `investimentos-36-foguete.html` | O foguete sobe conforme a renda chega na meta | Lançamento de foguete | A meta é fixa no exemplo |
+| `investimentos-37-colmeia.html` | Favos mostram quanto cada ativo rende | Colmeia | Valores aproximados |
+| `investimentos-38-ano.html` | Grade de ativos por mês | Calendário de parede do ano | Quadrados pequenos para tocar |
+| `investimentos-39-ingressos.html` | Cada pagamento é um ingresso a conferir | Ingresso de cinema | A conferência seria lógica nova |
+| `investimentos-40-torre.html` | Blocos empilhados formam o patrimônio | Brinquedo de montar | Torre alta com muita posição |
+
+Ativos, preços, meta e histórico são inventados.

@@ -7,11 +7,11 @@ type Props = { onFechar: () => void; children: ReactNode; rodape?: ReactNode };
 function Conteudo({ children, rodape }: { children: ReactNode; rodape?: ReactNode }) {
   const { top, bottom } = useSafeAreaInsets();
   return (
-    <View className="flex-1 bg-fundo">
+    <View className="flex-1 bg-fundo" style={{ paddingTop: top, paddingBottom: rodape ? 0 : bottom }}>
       <ScrollView
         className="flex-1"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: top + 16, paddingBottom: rodape ? 16 : bottom + 16 }}
+        contentContainerStyle={{ paddingVertical: 16 }}
       >
         <View className="gap-4 p-4">{children}</View>
       </ScrollView>

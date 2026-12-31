@@ -156,7 +156,7 @@ export default function TelaCompra() {
 
   return (
     <View className="flex-1 bg-fundo">
-      <RolagemSegura className="flex-1" contentContainerClassName="gap-4 p-4">
+      <RolagemSegura comRodape className="flex-1" contentContainerClassName="gap-4 p-4">
         <SeletorData
           rotulo="Data"
           valor={rascunho.data}
