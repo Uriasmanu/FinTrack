@@ -49,7 +49,11 @@ function montarDespesaCompra(
   };
 }
 
-function montarReceitaDividendo(
+export function idPrevisto(ativoId: string, competencia: string): string {
+  return `previsto-${ativoId}-${competencia}`;
+}
+
+export function montarReceitaDividendo(
   ativo: EstadoFii["ativosFii"][number],
   dividendo: EstadoFii["ativosFii"][number]["dividendos"][number],
   opcoes: OpcoesTransacaoFii
@@ -89,7 +93,9 @@ export function removerAtivoFiiComTransacoes(estado: EstadoFiiTransacoes, ativoI
   const comprasIds = new Set(ativo.compras.map((c) => c.id));
   const dividendosIds = new Set(ativo.dividendos.map((d) => d.id));
   const transacoes = estado.transacoes.filter(
-    (t) => !(t.compraFiiId && comprasIds.has(t.compraFiiId)) && !(t.dividendoFiiId && dividendosIds.has(t.dividendoFiiId))
+    (t) =>
+      !(t.compraFiiId && comprasIds.has(t.compraFiiId)) &&
+      !(t.dividendoFiiId && (dividendosIds.has(t.dividendoFiiId) || t.dividendoFiiId.startsWith(idPrevisto(ativoId, ""))))
   );
   return { ...novo, transacoes };
 }
@@ -149,9 +155,12 @@ export function registrarDividendoComReceita(
   const novo = registrarDividendo(estado, ativoId, entrada, ids);
   const ativo = novo.ativosFii.find((a) => a.id === ativoId)!;
   const dividendo = ativo.dividendos.find((d) => d.competencia === entrada.competencia)!;
-  const semReceitaAntiga = estado.transacoes.filter((t) => t.dividendoFiiId !== dividendo.id);
+  const previsto = idPrevisto(ativoId, entrada.competencia);
+  const semReceitaAntiga = estado.transacoes.filter((t) => t.dividendoFiiId !== dividendo.id && t.dividendoFiiId !== previsto);
   const receita: Transacao = { ...montarReceitaDividendo(ativo, dividendo, opcoes), id: ids.novoId(), criadoEm: ids.agora };
-  return { ...novo, transacoes: [...semReceitaAntiga, receita] };
+  const geradas = [...new Set([...(ativo.receitasGeradas ?? []), entrada.competencia])];
+  const ativosFii = novo.ativosFii.map((a) => (a.id === ativoId ? { ...a, receitasGeradas: geradas } : a));
+  return { ativosFii, transacoes: [...semReceitaAntiga, receita] };
 }
 
 export function removerDividendoComReceita(estado: EstadoFiiTransacoes, ativoId: string, dividendoId: string): EstadoFiiTransacoes {

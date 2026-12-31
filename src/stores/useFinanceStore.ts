@@ -41,6 +41,7 @@ import {
 import { registrarDividendo as registrarDividendoFiiSemReceita, type EstadoFii } from "@/lib/fii";
 import type { EntradaAtivoFii, EntradaCompraFii, EntradaDividendoFii } from "@/lib/fii";
 import { buscarCotacoesFii } from "@/lib/cotacoes-fii";
+import { sincronizarReceitasDividendos } from "@/lib/fii-receitas";
 import {
   adicionarAtivoFii as adicionarAtivoFiiLib,
   editarAtivoFii as editarAtivoFiiLib,
@@ -339,6 +340,12 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       const comFaturas = faturas(dados.cartoes, dados.transacoes);
       if (comFaturas !== dados.transacoes) {
         dados.transacoes = comFaturas;
+        houveMudanca = true;
+      }
+
+      const comDividendos = sincronizarReceitasDividendos(dados, hojeISO(), { novoId: gerarId, agora: new Date().toISOString() });
+      if (comDividendos.transacoes !== dados.transacoes) {
+        Object.assign(dados, comDividendos);
         houveMudanca = true;
       }
 
@@ -989,7 +996,8 @@ export const useFinanceStore = create<FinanceState>((set, get) => ({
       }
     }
 
-    await gravarFii(set, atual, { ativosFii: fiiState.ativosFii, transacoes: atual.transacoes });
+    const comReceitas = sincronizarReceitasDividendos({ ...atual, ativosFii: fiiState.ativosFii }, hojeISO(), ids);
+    await gravarFii(set, atual, comReceitas);
     return { atualizados: Object.keys(precos).length, erro };
   },
 

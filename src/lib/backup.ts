@@ -138,6 +138,9 @@ function normalizarAtivoFii(a: Objeto): DadosApp["ativosFii"][number] | null {
       const dividendo = normalizarDividendoFii(d);
       return dividendo ? [dividendo] : [];
     }),
+    ...(Array.isArray(a.receitasGeradas)
+      ? { receitasGeradas: a.receitasGeradas.filter((m): m is string => typeof m === "string") }
+      : {}),
     ...(typeof a.observacoes === "string" && a.observacoes.trim() ? { observacoes: a.observacoes } : {}),
     ...(ehNumeroFinito(a.dividendoEsperadoPorCota) && (a.dividendoEsperadoPorCota as number) >= 0
       ? { dividendoEsperadoPorCota: a.dividendoEsperadoPorCota as number }

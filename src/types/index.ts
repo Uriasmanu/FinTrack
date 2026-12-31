@@ -192,6 +192,8 @@ export interface AtivoFii {
   diaDividendo: number;
   compras: CompraFii[];
   dividendos: DividendoFii[];
+  /** Meses (AAAA-MM) que já tiveram receita criada; apagar a receita não a recria. */
+  receitasGeradas?: string[];
   observacoes?: string;
   /** Editado livremente no card; usado para projetar o recebimento quando não é igual ao último dividendo registrado. */
   dividendoEsperadoPorCota?: number;

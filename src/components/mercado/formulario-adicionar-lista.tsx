@@ -8,6 +8,7 @@ import { Seletor } from "@/components/seletor";
 import { DEPARTAMENTOS_MERCADO, ROTULO_SEM_DEPARTAMENTO, rotuloDepartamento } from "@/lib/departamentos-mercado";
 import { buscarItensCatalogo, montarCatalogo, sugerirDepartamento, type ItemCatalogo } from "@/lib/mercado-catalogo";
 import { textoPrecoBase } from "@/lib/mercado-formato";
+import { agruparPorDepartamento } from "@/lib/mercado-lista";
 import type { CompraMercado, ProdutoMercado } from "@/types";
 
 const OPCOES_DEPARTAMENTO = [
@@ -26,7 +27,7 @@ type Props = {
 
 function resumoDoItem(item: ItemCatalogo): string {
   const marcas = new Set(item.produtos.map((p) => p.marca ?? "")).size;
-  const partes = [rotuloDepartamento(item.departamentoId), marcas > 1 ? `${marcas} marcas` : undefined];
+  const partes = [marcas > 1 ? `${marcas} marcas` : item.produtos[0].marca];
   if (item.ultimo && item.unidadeBase) {
     partes.push(textoPrecoBase(item.ultimo.ponto.precoPorUnidadeBase, item.unidadeBase));
   }
@@ -64,6 +65,31 @@ export function FormularioAdicionarLista({
       setSalvando(false);
     }
   }
+
+  function cartaoDoItem(item: ItemCatalogo) {
+    const naLista = jaNaCompra(item);
+    const resumo = resumoDoItem(item);
+    return (
+      <Pressable
+        key={item.chave}
+        disabled={naLista || salvando}
+        onPress={() => void adicionar(item)}
+        className={`w-[48.5%] justify-between gap-2 rounded-2xl border border-borda bg-superficie p-3 active:opacity-80 ${naLista ? "opacity-60" : ""}`}
+      >
+        <View>
+          <Text className="text-base font-semibold text-texto">{item.nome}</Text>
+          {resumo ? <Text className="text-xs text-suave">{resumo}</Text> : null}
+        </View>
+        <Text className={`text-sm font-bold ${naLista ? "text-suave" : "text-marca"}`}>
+          {naLista ? "Já na compra" : "Adicionar"}
+        </Text>
+      </Pressable>
+    );
+  }
+
+  const grade = (itens: ItemCatalogo[]) => (
+    <View className="flex-row flex-wrap justify-between gap-y-2">{itens.map(cartaoDoItem)}</View>
+  );
 
   async function criar() {
     if (!nome.trim()) {
@@ -121,25 +147,7 @@ export function FormularioAdicionarLista({
 
       {nome.trim() ? (
         <View className="gap-2">
-          {resultados.map((item) => {
-            const naLista = jaNaCompra(item);
-            return (
-              <Pressable
-                key={item.chave}
-                disabled={naLista || salvando}
-                onPress={() => void adicionar(item)}
-                className={`flex-row items-center justify-between gap-3 rounded-2xl border border-borda bg-superficie px-4 py-3 active:opacity-80 ${naLista ? "opacity-60" : ""}`}
-              >
-                <View className="flex-1">
-                  <Text className="text-base font-semibold text-texto">{item.nome}</Text>
-                  <Text className="text-xs text-suave">{resumoDoItem(item)}</Text>
-                </View>
-                <Text className={`text-sm font-bold ${naLista ? "text-suave" : "text-marca"}`}>
-                  {naLista ? "Já na compra" : "Adicionar"}
-                </Text>
-              </Pressable>
-            );
-          })}
+          {grade(resultados)}
           {!criando ? (
             <Pressable
               onPress={() => setCriando(true)}
@@ -156,6 +164,15 @@ export function FormularioAdicionarLista({
           ) : null}
         </View>
       ) : null}
+
+      {!nome.trim()
+        ? agruparPorDepartamento(catalogo).map((g) => (
+            <View key={g.rotulo} className="gap-2">
+              <Text className="text-xs font-semibold uppercase tracking-wide text-suave">{g.rotulo}</Text>
+              {grade(g.itens)}
+            </View>
+          ))
+        : null}
 
       {criando ? (
         <View className="gap-4">
