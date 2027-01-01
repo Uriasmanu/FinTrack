@@ -218,7 +218,7 @@ Este documento descreve o comportamento esperado de cada módulo do ponto de vis
 - Exercícios parecidos devem contar os mesmos secundários: hack squat, agachamento búlgaro e avanço contam glúteos e posterior de coxa; os três stiffs contam glúteos e costas; terra sumô conta também costas. Agachamento livre, agachamento sumô, terra e terra sumô contam abdômen como estabilizador (0,5), e as remadas curvadas (barra e barra W) contam posterior de coxa (0,5). Os demais estabilizadores isométricos não são contados.
 
 ### 13.2 Treino montado (modelo)
-- O sistema deve permitir criar, editar e excluir um Treino com nome e uma lista de aparelhos escolhidos do catálogo.
+- O sistema deve permitir criar, editar e excluir um Treino com nome e uma lista de aparelhos escolhidos do catálogo. A lista pode ser filtrada por parte do corpo (grupo muscular principal) ou Cardio; o filtro não desmarca os aparelhos já escolhidos.
 - Um treino deve ter pelo menos um aparelho; o sistema deve impedir dois treinos com o mesmo nome (comparação sem diferenciar maiúsculas/espaços).
 
 ### 13.3 Treino executado (separado do montado)

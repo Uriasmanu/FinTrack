@@ -5,10 +5,28 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { IMAGENS_APARELHOS } from "@/components/academia/imagens-aparelhos";
 import { Botao } from "@/components/botao";
 import { Campo } from "@/components/campo";
+import { Chips } from "@/components/chips";
 import { alertar, confirmar } from "@/components/confirmacao";
-import { CATALOGO_APARELHOS, ROTULOS_GRUPO, type AparelhoAcademia } from "@/lib/academia";
+import {
+  CATALOGO_APARELHOS,
+  GRUPOS_MUSCULARES,
+  ROTULOS_GRUPO,
+  type AparelhoAcademia,
+  type GrupoMuscular,
+} from "@/lib/academia";
 import { useCores } from "@/tema";
 import type { EntradaTreinoAcademia, TreinoAcademia } from "@/types";
+
+type Filtro = GrupoMuscular | "todos" | "cardio";
+
+const noFiltro = (a: AparelhoAcademia, filtro: Filtro) =>
+  filtro === "todos" || (filtro === "cardio" ? !!a.cardio : !a.cardio && a.grupo === filtro);
+
+const OPCOES_FILTRO: { valor: Filtro; texto: string }[] = [
+  { valor: "todos" as const, texto: "Todos" },
+  ...GRUPOS_MUSCULARES.map((g) => ({ valor: g, texto: ROTULOS_GRUPO[g] })),
+  { valor: "cardio" as const, texto: "Cardio" },
+].filter((o) => CATALOGO_APARELHOS.some((a) => noFiltro(a, o.valor)));
 
 type Props = {
   treino?: TreinoAcademia;
@@ -23,6 +41,7 @@ export function FolhaTreino({ treino, onFechar, onSalvar, onExcluir }: Props) {
   const [aparelhoExpandido, setAparelhoExpandido] = useState<string | null>(null);
   const [erro, setErro] = useState<string | undefined>();
   const [salvando, setSalvando] = useState(false);
+  const [filtro, setFiltro] = useState<Filtro>("todos");
   const cores = useCores();
   const { top, bottom } = useSafeAreaInsets();
 
@@ -99,10 +118,17 @@ export function FolhaTreino({ treino, onFechar, onSalvar, onExcluir }: Props) {
           <View className="gap-4 px-4 pb-2">
             <Text className="text-2xl font-bold tracking-tight text-texto">{treino ? "Editar treino" : "Novo treino"}</Text>
             <Campo rotulo="Nome" valor={nome} onChangeText={setNome} erro={erro} placeholder="Ex: Treino A — Peito e tríceps" />
-            <Text className="text-xs font-semibold uppercase tracking-wide text-suave">Aparelhos deste treino</Text>
+            <Text className="text-xs font-semibold uppercase tracking-wide text-suave">
+              Aparelhos deste treino ({aparelhoIds.length})
+            </Text>
           </View>
           <FlatList
-            data={CATALOGO_APARELHOS}
+            data={CATALOGO_APARELHOS.filter((a) => noFiltro(a, filtro))}
+            ListHeaderComponent={
+              <View className="border-b border-borda py-3">
+                <Chips opcoes={OPCOES_FILTRO} valor={filtro} onChange={setFiltro} />
+              </View>
+            }
             keyExtractor={(a) => a.id}
             renderItem={renderAparelho}
             className="flex-1 rounded-2xl border border-borda bg-superficie"
