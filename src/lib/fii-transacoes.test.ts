@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   adicionarAtivoFii,
+  editarAtivoFii,
   editarCompraComDespesa,
   registrarCompraComDespesa,
   registrarDividendoComReceita,
@@ -131,5 +132,17 @@ describe("removerAtivoFiiComTransacoes", () => {
     const r = removerAtivoFiiComTransacoes(estado, ativoId);
     expect(r.ativosFii).toEqual([]);
     expect(r.transacoes).toEqual([]);
+  });
+});
+
+describe("conta do dividendo", () => {
+  it("trocar a conta do ativo move as receitas pendentes e preserva as efetivadas", () => {
+    const base = comAtivo();
+    const ativoId = base.ativosFii[0].id;
+    const entrada = { competencia: "2026-11", dataRecebimento: "2026-11-15", valorPorCota: 1 };
+    const pendente = registrarDividendoComReceita(base, ativoId, entrada, { contaId: "c1", confirmada: false }, ids);
+    const ambas = registrarDividendoComReceita(pendente, ativoId, { ...entrada, competencia: "2026-12" }, opcoes, ids);
+    const r = editarAtivoFii(ambas, ativoId, { contaDividendoId: "c2" });
+    expect(r.transacoes.map((t) => t.contaId)).toEqual(["c2", "c1"]);
   });
 });

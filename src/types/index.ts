@@ -190,6 +190,7 @@ export interface AtivoFii {
   ticker: string;
   segmento: SegmentoFii;
   diaDividendo: number;
+  contaDividendoId?: string;
   compras: CompraFii[];
   dividendos: DividendoFii[];
   /** Meses (AAAA-MM) que já tiveram receita criada; apagar a receita não a recria. */

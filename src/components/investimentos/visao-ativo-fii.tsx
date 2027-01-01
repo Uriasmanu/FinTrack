@@ -23,7 +23,6 @@ type Props = {
   ativo: AtivoFii;
   onFechar: () => void;
   onComprar: () => void;
-  onRegistrarDividendo: () => void;
   onEditar: () => void;
   onExcluir: () => void;
   onEditarDividendoEsperado: (valorPorCota: number) => Promise<void>;
@@ -40,7 +39,6 @@ export function VisaoAtivoFii({
   ativo,
   onFechar,
   onComprar,
-  onRegistrarDividendo,
   onEditar,
   onExcluir,
   onEditarDividendoEsperado,
@@ -138,7 +136,6 @@ export function VisaoAtivoFii({
 
       <View className="flex-row gap-2">
         <AcaoRapida icone="add-circle-outline" rotulo="Comprar" onPress={onComprar} />
-        <AcaoRapida icone="cash-outline" rotulo="Dividendo" onPress={onRegistrarDividendo} />
         <AcaoRapida icone="create-outline" rotulo="Editar" onPress={onEditar} />
         <AcaoRapida icone="trash-outline" rotulo="Excluir" onPress={onExcluir} cor={cores.despesa} />
       </View>

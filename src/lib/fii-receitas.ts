@@ -13,7 +13,9 @@ function dataNoMes(competencia: string, dia: number): string {
   return `${competencia}-${String(Math.min(dia, ultimo)).padStart(2, "0")}`;
 }
 
-function contaDoAtivo(ativo: AtivoFii, dados: Pick<DadosApp, "transacoes" | "contas">): string {
+/** Conta escolhida no ativo; sem ela, a da compra mais recente ou a conta padrão. */
+export function contaDoAtivo(ativo: AtivoFii, dados: Pick<DadosApp, "transacoes" | "contas">): string {
+  if (dados.contas.some((c) => c.id === ativo.contaDividendoId)) return ativo.contaDividendoId as string;
   for (const compra of [...ativo.compras].reverse()) {
     const despesa = dados.transacoes.find((t) => t.compraFiiId === compra.id);
     if (despesa && dados.contas.some((c) => c.id === despesa.contaId)) return despesa.contaId;

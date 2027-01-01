@@ -1,3 +1,5 @@
+import { registrarDividendoComReceita } from "@/lib/fii-transacoes";
+import type { EntradaDividendoFii } from "@/lib/fii";
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import { parseBackup } from "@/lib/backup";
 import type { DadosApp, Transacao } from "@/types";
@@ -106,6 +108,13 @@ describe("ações do MVP", () => {
   });
 });
 
+function comDividendo(ativoId: string, entrada: EntradaDividendoFii) {
+  const dados = useFinanceStore.getState().dados!;
+  const ids = { novoId: () => `div-${entrada.competencia}`, agora: "2026-12-01T00:00:00Z" };
+  const novo = registrarDividendoComReceita(dados, ativoId, entrada, { contaId: "c1", confirmada: true }, ids);
+  useFinanceStore.setState({ dados: { ...dados, ...novo } });
+}
+
 describe("FII", () => {
   beforeEach(() => {
     useFinanceStore.setState({ dados: dadosBase() });
@@ -129,7 +138,7 @@ describe("FII", () => {
     await useFinanceStore.getState().adicionarAtivoFii({ ticker: "XPTO11", segmento: "tijolo", diaDividendo: 15 });
     const ativoId = useFinanceStore.getState().dados!.ativosFii[0].id;
     await useFinanceStore.getState().registrarCompraFii(ativoId, { data: "2026-12-01", quantidadeCotas: 10, precoCota: 100 }, { contaId: "c1", confirmada: true });
-    await useFinanceStore.getState().registrarDividendoFii(ativoId, { competencia: "2026-12", dataRecebimento: "2026-12-10", valorPorCota: 1 }, { contaId: "c1", confirmada: true });
+    comDividendo(ativoId, { competencia: "2026-12", dataRecebimento: "2026-12-10", valorPorCota: 1 });
 
     await useFinanceStore.getState().excluirAtivoFii(ativoId);
     const d = useFinanceStore.getState().dados!;
@@ -149,9 +158,7 @@ describe("FII", () => {
     vi.mocked(storage.lerTokenBrapi).mockReturnValue("token");
     await useFinanceStore.getState().adicionarAtivoFii({ ticker: "XPTO11", segmento: "tijolo", diaDividendo: 15 });
     const ativoId = useFinanceStore.getState().dados!.ativosFii[0].id;
-    await useFinanceStore
-      .getState()
-      .registrarDividendoFii(ativoId, { competencia: "2026-11", dataRecebimento: "2026-11-10", valorPorCota: 1 }, { contaId: "c1", confirmada: true });
+    comDividendo(ativoId, { competencia: "2026-11", dataRecebimento: "2026-11-10", valorPorCota: 1 });
 
     vi.stubGlobal(
       "fetch",

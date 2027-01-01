@@ -8,6 +8,7 @@ export interface EntradaAtivoFii {
   ticker: string;
   segmento: SegmentoFii;
   diaDividendo: number;
+  contaDividendoId?: string;
   observacoes?: string;
   dividendoEsperadoPorCota?: number;
   precoAtualCota?: number;

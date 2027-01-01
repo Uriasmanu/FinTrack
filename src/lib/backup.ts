@@ -130,6 +130,7 @@ function normalizarAtivoFii(a: Objeto): DadosApp["ativosFii"][number] | null {
     ticker: a.ticker,
     segmento: SEGMENTOS_FII.includes(a.segmento as SegmentoFii) ? (a.segmento as SegmentoFii) : "tijolo",
     diaDividendo: a.diaDividendo as number,
+    ...(typeof a.contaDividendoId === "string" ? { contaDividendoId: a.contaDividendoId } : {}),
     compras: lista<Objeto>(a.compras).flatMap((c) => {
       const compra = normalizarCompraFii(c);
       return compra ? [compra] : [];

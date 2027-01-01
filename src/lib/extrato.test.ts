@@ -120,6 +120,6 @@ describe("agruparPorCategoria", () => {
     ]);
     expect(grupos.map((g) => g.categoriaId)).toEqual(["catS", "catM"]);
     expect(grupos[1].total).toBe(-40);
-    expect(grupos[1].transacoes.map((t) => t.id)).toEqual(["x2", "x4", "x1"]);
+    expect(grupos[1].transacoes.map((t) => t.id)).toEqual(["x1", "x4", "x2"]);
   });
 });

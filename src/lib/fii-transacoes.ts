@@ -81,8 +81,21 @@ export function adicionarAtivoFii(estado: EstadoFiiTransacoes, entrada: EntradaA
   return { ...adicionarAtivo(estado, entrada, ids), transacoes: estado.transacoes };
 }
 
+function ehReceitaDoAtivo(t: Transacao, ativo: EstadoFii["ativosFii"][number]): boolean {
+  const id = t.dividendoFiiId;
+  return !!id && (id.startsWith(idPrevisto(ativo.id, "")) || ativo.dividendos.some((d) => d.id === id));
+}
+
+/** Trocar a conta do dividendo leva junto as receitas pendentes; as efetivadas ficam onde caíram. */
 export function editarAtivoFii(estado: EstadoFiiTransacoes, id: string, dados: Partial<EntradaAtivoFii>): EstadoFiiTransacoes {
-  return { ...editarAtivo(estado, id, dados), transacoes: estado.transacoes };
+  const ativo = estado.ativosFii.find((a) => a.id === id);
+  const novo = editarAtivo(estado, id, dados);
+  const contaId = dados.contaDividendoId;
+  if (!ativo || !contaId || contaId === ativo.contaDividendoId) return { ...novo, transacoes: estado.transacoes };
+  const transacoes = estado.transacoes.map((t) =>
+    !t.confirmada && ehReceitaDoAtivo(t, ativo) ? { ...t, contaId } : t
+  );
+  return { ...novo, transacoes };
 }
 
 /** Remove o ativo e toda transação ligada às compras e aos dividendos dele. */

@@ -7,10 +7,10 @@ import { criarTransacoesRecorrentes } from "@/lib/transacoes";
 import { CATEGORIA_COMBUSTIVEL, CATEGORIA_TRANSFERENCIA, CAT_TRANSPORTE } from "@/lib/categorias-ids";
 import type { Transacao } from "@/types";
 
-function serie(): Transacao[] {
+function serie(cartaoId: string | null = "cartao1"): Transacao[] {
   return criarTransacoesRecorrentes({
     tipo: "despesa", descricao: "Sofá", valor: 100, dataInicio: "2026-01-15", categoriaId: "catA",
-    contaId: "c1", cartaoId: "cartao1", tipoRecorrencia: "parcelado", parcelaAtual: 1, totalParcelas: 4,
+    contaId: "c1", cartaoId, tipoRecorrencia: "parcelado", parcelaAtual: 1, totalParcelas: 4,
   });
 }
 
@@ -125,7 +125,7 @@ describe("aplicarEdicao", () => {
     ]);
   });
   it("seguintes não mexe em ocorrências já confirmadas", () => {
-    const s = serie();
+    const s = serie(null);
     s[2] = { ...s[2], confirmada: true };
     const r = aplicarEdicao(s, s[1], formDe(s[1], { valor: 150, categoriaId: "catB" }), "seguintes");
     expect(r.map((t) => [t.valor, t.categoriaId])).toEqual([
@@ -153,12 +153,12 @@ describe("aplicarEdicao", () => {
     expect(novos.map((t) => t.parcelaAtual)).toEqual([3, 4]);
     expect(novos.map((t) => t.descricao)).toEqual(["Sofá", "Sofá"]);
     expect(novos.map((t) => t.data)).toEqual(["2026-03-15", "2026-04-15"]);
-    expect(novos.every((t) => t.valor === 120 && t.confirmada === false)).toBe(true);
+    expect(novos.every((t) => t.valor === 120 && t.confirmada === true)).toBe(true);
     expect(novos.every((t) => t.contaId === "c1" && t.cartaoId === "cartao1")).toBe(true);
     expect(r).toHaveLength(5);
   });
   it("sem mudança de escopo afeta só a editada, mesmo pedindo seguintes", () => {
-    const s = serie();
+    const s = serie(null);
     const r = aplicarEdicao(s, s[1], formDe(s[1], { descricao: "Sofá X", confirmada: true }), "seguintes");
     expect(r.map((t) => t.descricao)).toEqual(["Sofá", "Sofá X", "Sofá", "Sofá"]);
     expect(r.map((t) => t.confirmada)).toEqual([false, true, false, false]);

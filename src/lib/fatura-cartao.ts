@@ -48,7 +48,7 @@ export function faturaAberta(cartao: Cartao, transacoes: Transacao[], hoje: stri
   return totalComprasNoCiclo(cartao.id, transacoes, cicloDoCartao(cartao, hoje));
 }
 
-/** Compras (inclusive parcelas futuras) cuja fatura ainda não foi efetivada consomem o limite. */
+/** Parcelas futuras consomem o limite até a fatura ser efetivada; contas de todo mês não consomem. */
 export function limiteUtilizado(cartao: Cartao, transacoes: Transacao[]): number {
   const pagos = new Set(
     transacoes
@@ -56,7 +56,7 @@ export function limiteUtilizado(cartao: Cartao, transacoes: Transacao[]): number
       .map((t) => t.vencimentoFatura ?? t.data)
   );
   return transacoes
-    .filter((t) => t.cartaoId === cartao.id && t.tipo === "despesa")
+    .filter((t) => t.cartaoId === cartao.id && t.tipo === "despesa" && t.tipoRecorrencia !== "recorrente")
     .filter((t) => !pagos.has(vencimentoDoCiclo(cartao, cicloDoCartao(cartao, t.data).fim)))
     .reduce((acc, t) => acc + t.valor, 0);
 }

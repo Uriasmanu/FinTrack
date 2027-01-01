@@ -6,23 +6,28 @@ import { alertar } from "@/components/confirmacao";
 import { ModalFormulario } from "@/components/modal-formulario";
 import { Seletor } from "@/components/seletor";
 import { opcoesSegmentoFii } from "@/lib/fii-formato";
+import { rotuloConta } from "@/lib/rotulos";
 import { validarAtivoFii, valorDigitado } from "@/lib/validacao";
-import type { AtivoFii, SegmentoFii } from "@/types";
+import type { AtivoFii, Conta, SegmentoFii } from "@/types";
 
 type Props = {
   inicial?: AtivoFii;
+  contas: Conta[];
+  contaInicial: string;
   onFechar: () => void;
   onSalvar: (dados: {
     ticker: string;
     segmento: SegmentoFii;
     diaDividendo: number;
+    contaDividendoId?: string;
     observacoes?: string;
     precoAtualCota?: number;
     precoAtualCotaDaApi?: boolean;
   }) => Promise<void>;
 };
 
-export function FormularioAtivoFii({ inicial, onFechar, onSalvar }: Props) {
+export function FormularioAtivoFii({ inicial, contas, contaInicial, onFechar, onSalvar }: Props) {
+  const [contaId, setContaId] = useState(contaInicial);
   const [ticker, setTicker] = useState(inicial?.ticker ?? "");
   const [segmento, setSegmento] = useState<SegmentoFii>(inicial?.segmento ?? "tijolo");
   const [diaDividendo, setDiaDividendo] = useState(String(inicial?.diaDividendo ?? 15));
@@ -45,6 +50,7 @@ export function FormularioAtivoFii({ inicial, onFechar, onSalvar }: Props) {
         ticker: ticker.trim().toUpperCase(),
         segmento,
         diaDividendo: Number(diaDividendo),
+        ...(contaId ? { contaDividendoId: contaId } : {}),
         ...(observacoes.trim() ? { observacoes: observacoes.trim() } : {}),
         ...(novoPreco !== undefined ? { precoAtualCota: novoPreco } : {}),
         ...(novoPreco !== undefined && novoPreco !== inicial?.precoAtualCota ? { precoAtualCotaDaApi: false } : {}),
@@ -68,6 +74,12 @@ export function FormularioAtivoFii({ inicial, onFechar, onSalvar }: Props) {
         onChangeText={setDiaDividendo}
         erro={erros.diaDividendo}
         teclado="number-pad"
+      />
+      <Seletor
+        rotulo="Conta que recebe o dividendo"
+        valor={contaId}
+        opcoes={contas.map((c) => ({ valor: c.id, texto: rotuloConta(c) }))}
+        onChange={setContaId}
       />
       <Campo
         rotulo="Preço atual da cota (R$)"

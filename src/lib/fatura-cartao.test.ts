@@ -179,6 +179,12 @@ describe("limite do cartão", () => {
     expect(limiteDisponivel(cartao, [...parcelas, paga])).toBe(1800);
   });
 
+  it("não desconta as contas que se repetem todo mês, mas mantém na fatura", () => {
+    const assinatura = tx({ id: "r", valor: 50, data: "2026-11-10", tipoRecorrencia: "recorrente" });
+    expect(limiteUtilizado(cartao, [...parcelas, assinatura])).toBe(300);
+    expect(faturaAberta(cartao, [assinatura], "2026-11-10")).toBe(50);
+  });
+
   it("ignora compras de outro cartão", () => {
     expect(limiteUtilizado(cartao, [tx({ cartaoId: "outro", valor: 500 })])).toBe(0);
   });

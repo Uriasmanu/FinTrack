@@ -6,7 +6,6 @@ import { Chips } from "@/components/chips";
 import { alertar, confirmar } from "@/components/confirmacao";
 import { FormularioAtivoFii } from "@/components/investimentos/formulario-ativo-fii";
 import { FormularioCompraFii } from "@/components/investimentos/formulario-compra-fii";
-import { FormularioDividendoFii } from "@/components/investimentos/formulario-dividendo-fii";
 import { LinhaAtivoFii } from "@/components/investimentos/linha-ativo-fii";
 import { VisaoAtivoFii } from "@/components/investimentos/visao-ativo-fii";
 import { RolagemSegura } from "@/components/pagina";
@@ -18,6 +17,7 @@ import {
   dividendoEsperadoTotal,
 } from "@/lib/calculos-fii";
 import { opcoesSegmentoFii } from "@/lib/fii-formato";
+import { contaDoAtivo } from "@/lib/fii-receitas";
 import { opcoesPadraoFii } from "@/lib/fii-transacoes";
 import { useFinanceStore } from "@/stores/useFinanceStore";
 import type { AtivoFii, CompraFii, SegmentoFii } from "@/types";
@@ -31,7 +31,6 @@ export default function TelaInvestimentos() {
   const registrarCompraFii = useFinanceStore((s) => s.registrarCompraFii);
   const editarCompraFii = useFinanceStore((s) => s.editarCompraFii);
   const excluirCompraFii = useFinanceStore((s) => s.excluirCompraFii);
-  const registrarDividendoFii = useFinanceStore((s) => s.registrarDividendoFii);
   const excluirDividendoFii = useFinanceStore((s) => s.excluirDividendoFii);
   const atualizarCotacoesFii = useFinanceStore((s) => s.atualizarCotacoesFii);
 
@@ -39,7 +38,6 @@ export default function TelaInvestimentos() {
   const [formularioAtivo, setFormularioAtivo] = useState<{ ativo?: AtivoFii } | null>(null);
   const [comprando, setComprando] = useState<AtivoFii | null>(null);
   const [editandoCompra, setEditandoCompra] = useState<{ ativo: AtivoFii; compra: CompraFii } | null>(null);
-  const [registrandoDividendo, setRegistrandoDividendo] = useState<AtivoFii | null>(null);
   const [erroCotacoes, setErroCotacoes] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<SegmentoFii | "todos">("todos");
 
@@ -131,10 +129,6 @@ export default function TelaInvestimentos() {
             setSelecionado(null);
             setComprando(ativoVisualizado);
           }}
-          onRegistrarDividendo={() => {
-            setSelecionado(null);
-            setRegistrandoDividendo(ativoVisualizado);
-          }}
           onEditar={() => {
             setSelecionado(null);
             setFormularioAtivo({ ativo: ativoVisualizado });
@@ -159,6 +153,8 @@ export default function TelaInvestimentos() {
         <FormularioAtivoFii
           key={formularioAtivo.ativo?.id ?? "novo"}
           inicial={formularioAtivo.ativo}
+          contas={dados.contas}
+          contaInicial={formularioAtivo.ativo ? contaDoAtivo(formularioAtivo.ativo, dados) : opcoes.contaId}
           onFechar={() => setFormularioAtivo(null)}
           onSalvar={(campos) =>
             formularioAtivo.ativo ? editarAtivoFii(formularioAtivo.ativo.id, campos) : adicionarAtivoFii(campos)
@@ -184,16 +180,6 @@ export default function TelaInvestimentos() {
           opcoesIniciais={opcoesDaCompra(editandoCompra.compra.id)}
           onFechar={() => setEditandoCompra(null)}
           onSalvar={(entrada, opts) => editarCompraFii(editandoCompra.ativo.id, editandoCompra.compra.id, entrada, opts)}
-        />
-      ) : null}
-
-      {registrandoDividendo ? (
-        <FormularioDividendoFii
-          ativo={registrandoDividendo}
-          contas={dados.contas}
-          opcoesIniciais={opcoes}
-          onFechar={() => setRegistrandoDividendo(null)}
-          onSalvar={(entrada, opts) => registrarDividendoFii(registrandoDividendo.id, entrada, opts)}
         />
       ) : null}
     </RolagemSegura>

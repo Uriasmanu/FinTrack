@@ -321,6 +321,10 @@ describe("parseBackup — FII", () => {
     expect(d.ativosFii[0].segmento).toBe("papel");
     expect(d.ativosFii[1].segmento).toBe("tijolo");
   });
+  it("preserva a conta que recebe o dividendo", () => {
+    const d = parseBackup(JSON.stringify({ transacoes: [], ativosFii: [ativo({ contaDividendoId: "c2" })] }))!;
+    expect(d.ativosFii[0].contaDividendoId).toBe("c2");
+  });
   it("preserva dividendoEsperadoPorCota quando válido e descarta quando negativo ou ausente", () => {
     const d = parseBackup(
       JSON.stringify({
